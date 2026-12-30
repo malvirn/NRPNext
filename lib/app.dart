@@ -14,11 +14,25 @@ class ZimBrainApp extends StatelessWidget {
         title: 'ZimBrain ERP',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFFB85C38),
-          ),
           useMaterial3: true,
-          scaffoldBackgroundColor: const Color(0xFFF7F6F2),
+          scaffoldBackgroundColor: const Color(0xFFF7F7F7),
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFF1595E5),
+            surface: Colors.white,
+          ),
+          appBarTheme: const AppBarTheme(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.white,
+            elevation: 0,
+          ),
+          cardTheme: CardThemeData(
+            color: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+              side: const BorderSide(color: Color(0xFFEAEAEA)),
+            ),
+          ),
         ),
         home: home ?? const AuthGate(),
       );
