@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../auth/data/auth_repository.dart';
 import '../../auth/presentation/login_page.dart';
+import '../../../core/widgets/bizflo_mark.dart';
 
 class _NavItem {
   const _NavItem(this.label, this.icon, {this.children = const []});
@@ -210,12 +211,7 @@ class _WorkspaceRail extends StatelessWidget {
         child: Column(
           children: [
             const SizedBox(height: 8),
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(color: const Color(0xFF1595E5), borderRadius: BorderRadius.circular(9)),
-              child: const Icon(Icons.menu_book_rounded, color: Colors.white, size: 22),
-            ),
+            const BizFloMark(size: 34),
             const SizedBox(height: 14),
             const Divider(height: 1, indent: 10, endIndent: 10),
             Expanded(
