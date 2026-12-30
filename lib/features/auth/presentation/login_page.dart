@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../data/auth_repository.dart';
-import '../../organisation/presentation/organisation_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -22,8 +21,7 @@ class _LoginPageState extends State<LoginPage> {
     setState(() { _busy = true; _error = null; });
     try {
       await _auth.signIn(email: _email.text, password: _password.text);
-      if (!mounted) return;
-      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const OrganisationPage()));
+      if (mounted) setState(() => _error = null);
     } catch (e) {
       if (mounted) setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
     } finally { if (mounted) setState(() => _busy = false); }
