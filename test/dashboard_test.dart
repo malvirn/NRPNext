@@ -11,7 +11,7 @@ void main() {
 
   testWidgets('Accounting home reproduces the ERPNext workspace structure',
       (tester) async {
-    await tester.view.setPhysicalSize(const Size(1440, 1000));
+    tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -40,7 +40,7 @@ void main() {
 
   testWidgets('compact layout exposes the workspace navigation drawer',
       (tester) async {
-    await tester.view.setPhysicalSize(const Size(480, 900));
+    tester.view.physicalSize = const Size(480, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
