@@ -45,6 +45,11 @@ void main() {
     );
 
     expect(find.text('ZimBrain ERP'), findsOneWidget);
+    expect(find.byType(Drawer), findsNothing);
+
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
     expect(find.byType(Drawer), findsOneWidget);
+    expect(find.text('Inventory'), findsWidgets);
   });
 }
