@@ -3,11 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zimbrain_erp/app.dart';
 
 void main() {
-  testWidgets('ZimBrain ERP application loads', (WidgetTester tester) async {
+  testWidgets('BizFlo application loads', (WidgetTester tester) async {
     await tester.pumpWidget(
-      const ZimBrainApp(
+      const BizFloApp(
         home: Scaffold(
-          body: Text('ZimBrain ERP'),
+          body: Text('BizFlo ERP'),
         ),
       ),
     );
