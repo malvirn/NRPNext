@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../data/auth_repository.dart';
+import '../../../core/widgets/bizflo_mark.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -33,8 +34,8 @@ class _LoginPageState extends State<LoginPage> {
       padding: const EdgeInsets.all(28), child: Form(key: _formKey, child: Column(
         mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Icon(Icons.account_balance, size: 42), const SizedBox(height: 14),
-          Text('ZimBrain ERP', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
+          const BizFloMark(size: 52), const SizedBox(height: 14),
+          Text('BizFlo ERP', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 6), const Text('Sign in to your workspace', textAlign: TextAlign.center),
           const SizedBox(height: 28),
           TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email'), validator: (v) => v == null || !v.contains('@') ? 'Enter a valid email address' : null),
