@@ -229,7 +229,7 @@ class _OrganisationPageState extends State<OrganisationPage> {
                         children: [
                           const Icon(Icons.business_outlined, size: 56),
                           const SizedBox(height: 18),
-                          Text('Welcome to ZimBrain ERP',
+                          Text('Welcome to BizFlo ERP',
                               style: Theme.of(context).textTheme.headlineSmall),
                           const SizedBox(height: 8),
                           const Text(
