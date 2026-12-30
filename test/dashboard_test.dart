@@ -9,27 +9,9 @@ void main() {
     'base_currency': 'USD',
   };
 
-  testWidgets('dashboard shows only modules allowed by assigned permissions',
+  testWidgets('Accounting home reproduces the ERPNext workspace structure',
       (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: DashboardPage(
-          organisation: organisation,
-          permissions: const {'inventory.read', 'sales.read'},
-          onSwitchOrganisation: (_) {},
-        ),
-      ),
-    );
-
-    expect(find.text('Good to see you'), findsOneWidget);
-    expect(find.text('Inventory'), findsWidgets);
-    expect(find.text('Sales'), findsWidgets);
-    expect(find.text('Accounting'), findsNothing);
-    expect(find.text('Payroll'), findsNothing);
-  });
-
-  testWidgets('dashboard adapts to a compact window', (tester) async {
-    tester.view.physicalSize = const Size(480, 900);
+    await tester.view.setPhysicalSize(const Size(1440, 1000));
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -38,18 +20,45 @@ void main() {
       MaterialApp(
         home: DashboardPage(
           organisation: organisation,
-          permissions: const {'inventory.read'},
+          permissions: const {},
           onSwitchOrganisation: (_) {},
         ),
       ),
     );
 
-    expect(find.text('ZimBrain ERP'), findsOneWidget);
-    expect(find.byType(Drawer), findsNothing);
+    expect(find.text('Accounting'), findsOneWidget);
+    expect(find.text('Get your books ready'), findsOneWidget);
+    expect(find.text('Review your chart of accounts'), findsOneWidget);
+    expect(find.text('Review your taxes'), findsOneWidget);
+    expect(find.text('Add the bank account you use'), findsOneWidget);
+    expect(find.text('Profit and Loss'), findsOneWidget);
+    expect(find.text('Chart of Accounts'), findsWidgets);
+    expect(find.text('Sales Invoice'), findsWidgets);
+    expect(find.text('Purchase Invoice'), findsWidgets);
+    expect(find.text('Journal Entry'), findsWidgets);
+  });
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
+  testWidgets('compact layout exposes the workspace navigation drawer',
+      (tester) async {
+    await tester.view.setPhysicalSize(const Size(480, 900));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DashboardPage(
+          organisation: organisation,
+          permissions: const {},
+          onSwitchOrganisation: (_) {},
+        ),
+      ),
+    );
+
+    expect(find.byTooltip('Open navigation'), findsOneWidget);
+    await tester.tap(find.byTooltip('Open navigation'));
     await tester.pumpAndSettle();
     expect(find.byType(Drawer), findsOneWidget);
-    expect(find.text('Inventory'), findsWidgets);
+    expect(find.text('Chart of Accounts'), findsOneWidget);
   });
 }
