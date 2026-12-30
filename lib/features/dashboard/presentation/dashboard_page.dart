@@ -5,6 +5,7 @@ class ErpModule {
   final String label;
   final String description;
   final IconData icon;
+  final String? permission;
 }
 
 const erpModules = <ErpModule>[
@@ -25,8 +26,15 @@ const erpModules = <ErpModule>[
 ];
 
 class DashboardPage extends StatefulWidget {
-  const DashboardPage({super.key, required this.organisation});
+  const DashboardPage({
+    super.key,
+    required this.organisation,
+    required this.permissions,
+    required this.onSwitchOrganisation,
+  });
   final Map<String, dynamic> organisation;
+  final Set<String> permissions;
+  final VoidCallback onSwitchOrganisation;
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
@@ -34,6 +42,14 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   int _selectedIndex = 0;
+
+  bool _canOpen(ErpModule module) =>
+      module.permission == null || widget.permissions.contains(module.permission);
+
+  List<int> get _visibleModuleIndexes => [
+        for (var i = 0; i < erpModules.length; i++)
+          if (_canOpen(erpModules[i])) i,
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -59,9 +75,7 @@ class _DashboardPageState extends State<DashboardPage> {
               PopupMenuButton<String>(
                 tooltip: 'Account options',
                 onSelected: (value) {
-                  if (value == 'organisations') {
-                    Navigator.of(context).pop();
-                  }
+                  if (value == 'organisations') onSwitchOrganisation();
                 },
                 itemBuilder: (context) => const [
                   PopupMenuItem(
@@ -95,6 +109,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     color: Theme.of(context).colorScheme.surface,
                     child: SafeArea(
                       child: _NavigationList(
+                        modules: _visibleModuleIndexes,
                         selectedIndex: _selectedIndex,
                         onSelected: (index) =>
                             setState(() => _selectedIndex = index),
@@ -122,11 +137,13 @@ class _DashboardPageState extends State<DashboardPage> {
 
 class _NavigationList extends StatelessWidget {
   const _NavigationList({
+    required this.modules,
     required this.selectedIndex,
     required this.onSelected,
     required this.organisationName,
   });
 
+  final List<int> modules;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
   final String organisationName;
@@ -163,20 +180,21 @@ class _NavigationList extends StatelessWidget {
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: erpModules.length,
+              itemCount: modules.length,
               itemBuilder: (context, index) {
-                final module = erpModules[index];
+                final moduleIndex = modules[index];
+                final module = erpModules[moduleIndex];
                 return Padding(
                   padding: const EdgeInsets.symmetric(
                       horizontal: 8, vertical: 2),
                   child: ListTile(
-                    selected: selectedIndex == index,
+                    selected: selectedIndex == moduleIndex,
                     leading: Icon(module.icon),
                     title: Text(module.label),
                     dense: true,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10)),
-                    onTap: () => onSelected(index),
+                    onTap: () => onSelected(moduleIndex),
                   ),
                 );
               },
