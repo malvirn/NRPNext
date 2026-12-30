@@ -16,7 +16,7 @@ void main() {
         home: DashboardPage(
           organisation: organisation,
           permissions: const {'inventory.read', 'sales.read'},
-          onSwitchOrganisation: () {},
+          onSwitchOrganisation: (_) {},
         ),
       ),
     );
