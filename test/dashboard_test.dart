@@ -39,7 +39,7 @@ void main() {
         home: DashboardPage(
           organisation: organisation,
           permissions: const {'inventory.read'},
-          onSwitchOrganisation: () {},
+          onSwitchOrganisation: (_) {},
         ),
       ),
     );
