@@ -3,29 +3,41 @@ import 'package:flutter/material.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../auth/presentation/login_page.dart';
 
-class ErpModule {
-  const ErpModule(this.label, this.description, this.icon, {this.permission});
+class _NavItem {
+  const _NavItem(this.label, this.icon, {this.children = const []});
   final String label;
-  final String description;
   final IconData icon;
-  final String? permission;
+  final List<String> children;
 }
 
-const erpModules = <ErpModule>[
-  ErpModule('Overview', 'Organisation activity and key indicators', Icons.dashboard_outlined),
-  ErpModule('Point of Sale', 'Sales transactions and cashier sessions', Icons.point_of_sale_outlined, permission: 'sales.write'),
-  ErpModule('Inventory', 'Products, warehouses and stock movements', Icons.inventory_2_outlined, permission: 'inventory.read'),
-  ErpModule('Procurement', 'Suppliers, purchase orders and receipts', Icons.local_shipping_outlined, permission: 'procurement.read'),
-  ErpModule('Sales', 'Customers, quotations and invoices', Icons.receipt_long_outlined, permission: 'sales.read'),
-  ErpModule('Accounting', 'Ledgers, journals and financial periods', Icons.account_balance_outlined, permission: 'accounting.read'),
-  ErpModule('Expenses', 'Expense claims, approvals and budgets', Icons.payments_outlined, permission: 'expenses.read'),
-  ErpModule('People', 'Employees, attendance and leave', Icons.groups_outlined, permission: 'people.read'),
-  ErpModule('Payroll', 'Payroll periods, runs and payslips', Icons.request_quote_outlined, permission: 'people.read'),
-  ErpModule('Assets', 'Fixed assets and depreciation', Icons.domain_outlined, permission: 'assets.read'),
-  ErpModule('Reports', 'Operational and financial reports', Icons.bar_chart_outlined, permission: 'reports.read'),
-  ErpModule('Approvals', 'Requests awaiting a decision', Icons.fact_check_outlined, permission: 'workflow.manage'),
-  ErpModule('Audit trail', 'Traceable organisation activity', Icons.history_outlined, permission: 'audit.read'),
-  ErpModule('Settings', 'Organisation, branches and access', Icons.settings_outlined, permission: 'settings.manage'),
+const _accountingNav = <_NavItem>[
+  _NavItem('Home', Icons.home_outlined),
+  _NavItem('Dashboard', Icons.bar_chart_outlined),
+  _NavItem('Chart of Accounts', Icons.account_tree_outlined),
+  _NavItem('Sales Invoice', Icons.receipt_long_outlined),
+  _NavItem('Purchase Invoice', Icons.description_outlined),
+  _NavItem('Payment Entry', Icons.payments_outlined),
+  _NavItem('Journal Entry', Icons.edit_note_outlined),
+  _NavItem('Reports', Icons.table_chart_outlined, children: ['General Ledger', 'Trial Balance', 'Accounts Receivable', 'Accounts Payable', 'Profit and Loss', 'Balance Sheet']),
+  _NavItem('Banking', Icons.account_balance_outlined, children: ['Bank Account', 'Bank Transaction', 'Bank Reconciliation']),
+  _NavItem('Taxes', Icons.percent_outlined, children: ['Tax Category', 'Tax Rule', 'Sales Taxes', 'Purchase Taxes']),
+  _NavItem('Budgeting', Icons.pie_chart_outline, children: ['Budget', 'Cost Center', 'Budget Variance']),
+  _NavItem('Setup', Icons.settings_outlined, children: ['Company', 'Fiscal Year', 'Accounting Period', 'Accounts Settings', 'Currency', 'Payment Terms']),
+];
+
+const _workspaces = <_NavItem>[
+  _NavItem('Accounts', Icons.calculate_outlined),
+  _NavItem('Selling', Icons.point_of_sale_outlined),
+  _NavItem('Buying', Icons.shopping_cart_outlined),
+  _NavItem('Stock', Icons.inventory_2_outlined),
+  _NavItem('Manufacturing', Icons.factory_outlined),
+  _NavItem('Projects', Icons.work_outline),
+  _NavItem('Support', Icons.support_agent_outlined),
+  _NavItem('CRM', Icons.people_outline),
+  _NavItem('Assets', Icons.apartment_outlined),
+  _NavItem('Human Resources', Icons.groups_outlined),
+  _NavItem('Payroll', Icons.request_quote_outlined),
+  _NavItem('Quality', Icons.verified_outlined),
 ];
 
 class DashboardPage extends StatefulWidget {
@@ -45,300 +57,538 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-  int _selectedIndex = 0;
+  String _workspace = 'Accounts';
+  String _page = 'Accounting';
+  final Set<String> _dismissed = {};
 
-  List<int> get _visibleIndexes => [
-        for (var i = 0; i < erpModules.length; i++)
-          if (erpModules[i].permission == null ||
-              widget.permissions.contains(erpModules[i].permission))
-            i,
-      ];
+  Future<void> _signOut(BuildContext context) async {
+    try {
+      await AuthRepository().signOut();
+      if (!context.mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LoginPage()),
+        (_) => false,
+      );
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not sign out: $error')),
+        );
+      }
+    }
+  }
+
+  void _selectWorkspace(String value) {
+    setState(() {
+      _workspace = value;
+      _page = value == 'Accounts' ? 'Accounting' : value;
+    });
+  }
+
+  void _selectPage(String value) => setState(() => _page = value);
 
   @override
   Widget build(BuildContext context) {
-    final organisationName =
-        widget.organisation['name'] as String? ?? 'Organisation';
-    final currency =
-        widget.organisation['base_currency'] as String? ?? 'USD';
-    final visible = _visibleIndexes;
-    if (!visible.contains(_selectedIndex)) _selectedIndex = 0;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 760;
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(compact ? 'ZimBrain ERP' : erpModules[_selectedIndex].label),
-            actions: [
-              if (!compact)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Center(child: Text(organisationName)),
-                ),
-              PopupMenuButton<String>(
-                tooltip: 'Workspace options',
-                onSelected: (value) async {
-                  if (value == 'switch') {
-                    widget.onSwitchOrganisation(context);
-                  } else if (value == 'signout') {
-                    try {
-                      await AuthRepository().signOut();
-                      if (context.mounted) {
-                        Navigator.of(context).pushAndRemoveUntil(
-                          MaterialPageRoute(builder: (_) => const LoginPage()),
-                          (_) => false,
-                        );
-                      }
-                    } catch (error) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Could not sign out: $error')),
-                        );
-                      }
-                    }
-                  }
-                },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'switch', child: Text('Switch organisation')),
-                  PopupMenuItem(value: 'signout', child: Text('Sign out')),
-                ],
-              ),
+    final compact = MediaQuery.sizeOf(context).width < 850;
+    final organisationName = widget.organisation['name'] as String? ?? 'Company';
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F7F7),
+      appBar: AppBar(
+        toolbarHeight: 50,
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        elevation: 0,
+        titleSpacing: 16,
+        title: Text(_page, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFF252525))),
+        leading: compact
+            ? Builder(builder: (context) => IconButton(
+                tooltip: 'Open navigation',
+                icon: const Icon(Icons.menu),
+                onPressed: () => Scaffold.of(context).openDrawer(),
+              ))
+            : null,
+        actions: [
+          IconButton(tooltip: 'Search', onPressed: () => _showSearch(context), icon: const Icon(Icons.search, size: 20)),
+          PopupMenuButton<String>(
+            tooltip: 'Workspace menu',
+            onSelected: (value) {
+              if (value == 'switch') widget.onSwitchOrganisation(context);
+              if (value == 'signout') _signOut(context);
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'switch', child: Text('Switch organisation')),
+              PopupMenuItem(value: 'signout', child: Text('Sign out')),
             ],
           ),
-          drawer: compact
-              ? Drawer(
-                  child: SafeArea(
-                    child: _NavigationList(
-                      visibleIndexes: visible,
-                      selectedIndex: _selectedIndex,
-                      organisationName: organisationName,
-                      onSelected: (index) {
-                        setState(() => _selectedIndex = index);
-                        Navigator.pop(context);
-                      },
-                    ),
-                  ),
-                )
-              : null,
-          body: Row(
-            children: [
-              if (!compact)
-                SizedBox(
-                  width: 248,
-                  child: Material(
-                    color: Theme.of(context).colorScheme.surface,
-                    child: SafeArea(
-                      child: _NavigationList(
-                        visibleIndexes: visible,
-                        selectedIndex: _selectedIndex,
-                        organisationName: organisationName,
-                        onSelected: (index) => setState(() => _selectedIndex = index),
-                      ),
-                    ),
-                  ),
-                ),
-              if (!compact) const VerticalDivider(width: 1),
-              Expanded(
-                child: _ModuleContent(
-                  selectedIndex: _selectedIndex,
-                  visibleIndexes: visible,
-                  organisationName: organisationName,
-                  currency: currency,
-                  onOpen: (index) => setState(() => _selectedIndex = index),
+          const SizedBox(width: 8),
+        ],
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, color: Color(0xFFE8E8E8)),
+        ),
+      ),
+      drawer: compact
+          ? Drawer(
+              child: SafeArea(
+                child: _SideNavigation(
+                  workspace: _workspace,
+                  page: _page,
+                  onWorkspace: (v) { _selectWorkspace(v); Navigator.pop(context); },
+                  onPage: (v) { _selectPage(v); Navigator.pop(context); },
+                  onSignOut: () => _signOut(context),
                 ),
               ),
-            ],
+            )
+          : null,
+      body: Row(
+        children: [
+          if (!compact) _WorkspaceRail(workspace: _workspace, onSelect: _selectWorkspace),
+          if (!compact) const VerticalDivider(width: 1, color: Color(0xFFE8E8E8)),
+          if (!compact)
+            SizedBox(
+              width: 232,
+              child: _SideNavigation(
+                workspace: _workspace,
+                page: _page,
+                onWorkspace: _selectWorkspace,
+                onPage: _selectPage,
+                onSignOut: () => _signOut(context),
+              ),
+            ),
+          if (!compact) const VerticalDivider(width: 1, color: Color(0xFFE8E8E8)),
+          Expanded(
+            child: _page == 'Accounting' || _page == 'Home'
+                ? _AccountingHome(
+                    organisationName: organisationName,
+                    dismissed: _dismissed,
+                    onDismiss: (key) => setState(() => _dismissed.add(key)),
+                    onOpen: _selectPage,
+                  )
+                : _WorkspacePage(
+                    title: _page,
+                    workspace: _workspace,
+                    onOpen: _selectPage,
+                  ),
           ),
-        );
-      },
+        ],
+      ),
     );
+  }
+
+  Future<void> _showSearch(BuildContext context) async {
+    final controller = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Search workspace'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: 'Search pages and reports'),
+          onSubmitted: (value) => Navigator.pop(context, value),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, controller.text), child: const Text('Search'))],
+      ),
+    );
+    controller.dispose();
+    if (result == null || result.trim().isEmpty || !mounted) return;
+    final all = [..._accountingNav.map((e) => e.label), ..._accountingNav.expand((e) => e.children)];
+    final match = all.where((e) => e.toLowerCase().contains(result.toLowerCase())).firstOrNull;
+    if (match != null) _selectPage(match);
   }
 }
 
-class _NavigationList extends StatelessWidget {
-  const _NavigationList({
-    required this.visibleIndexes,
-    required this.selectedIndex,
-    required this.organisationName,
-    required this.onSelected,
-  });
-
-  final List<int> visibleIndexes;
-  final int selectedIndex;
-  final String organisationName;
-  final ValueChanged<int> onSelected;
+class _WorkspaceRail extends StatelessWidget {
+  const _WorkspaceRail({required this.workspace, required this.onSelect});
+  final String workspace;
+  final ValueChanged<String> onSelect;
 
   @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) => Container(
+        width: 56,
+        color: const Color(0xFFFAFAFA),
+        child: Column(
+          children: [
+            const SizedBox(height: 8),
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(color: const Color(0xFF1595E5), borderRadius: BorderRadius.circular(9)),
+              child: const Icon(Icons.menu_book_rounded, color: Colors.white, size: 22),
+            ),
+            const SizedBox(height: 14),
+            const Divider(height: 1, indent: 10, endIndent: 10),
+            Expanded(
+              child: ListView(
+                children: [
+                  for (final item in _workspaces)
+                    Tooltip(
+                      message: item.label,
+                      child: IconButton(
+                        onPressed: () => onSelect(item.label),
+                        icon: Icon(item.icon, size: 19),
+                        color: workspace == item.label ? const Color(0xFF168FE0) : const Color(0xFF777777),
+                        style: IconButton.styleFrom(
+                          backgroundColor: workspace == item.label ? const Color(0xFFE8F4FC) : Colors.transparent,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const CircleAvatar(radius: 13, backgroundColor: Color(0xFFF0E4F7), child: Text('MG', style: TextStyle(fontSize: 9, color: Color(0xFF8A4CB5)))),
+            const SizedBox(height: 14),
+          ],
+        ),
+      );
+}
+
+class _SideNavigation extends StatelessWidget {
+  const _SideNavigation({
+    required this.workspace,
+    required this.page,
+    required this.onWorkspace,
+    required this.onPage,
+    required this.onSignOut,
+  });
+  final String workspace;
+  final String page;
+  final ValueChanged<String> onWorkspace;
+  final ValueChanged<String> onPage;
+  final VoidCallback onSignOut;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = workspace == 'Accounts'
+        ? _accountingNav
+        : <_NavItem>[
+            _NavItem('Home', Icons.home_outlined),
+            _NavItem('Dashboard', Icons.dashboard_outlined),
+            _NavItem('Transactions', Icons.receipt_long_outlined),
+            _NavItem('Reports', Icons.bar_chart_outlined),
+            _NavItem('Setup', Icons.settings_outlined),
+          ];
+    return Container(
+      color: Colors.white,
+      child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 18, 12, 18),
-            child: Row(
+          InkWell(
+            onTap: () => onWorkspace(workspace),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+              child: Row(
+                children: [
+                  Expanded(child: Text(workspace, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
+                  const Icon(Icons.keyboard_arrow_down, size: 19, color: Color(0xFF666666)),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
               children: [
-                const CircleAvatar(
-                  backgroundColor: Color(0xFFB85C38),
-                  child: Icon(Icons.account_balance, color: Colors.white),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('ZimBrain ERP',
-                          style: Theme.of(context).textTheme.titleMedium),
-                      Text(organisationName,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall),
-                    ],
+                for (final item in items)
+                  _NavigationTile(
+                    item: item,
+                    selected: page == item.label,
+                    expanded: item.children.contains(page),
+                    onTap: () => onPage(item.label),
+                    onChild: onPage,
                   ),
-                ),
               ],
             ),
           ),
           const Divider(height: 1),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              children: [
-                for (final index in visibleIndexes)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    child: ListTile(
-                      selected: selectedIndex == index,
-                      leading: Icon(erpModules[index].icon),
-                      title: Text(erpModules[index].label),
-                      dense: true,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10)),
-                      onTap: () => onSelected(index),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const Padding(
-            padding: EdgeInsets.all(14),
-            child: Text('Offline-ready workspace',
-                style: TextStyle(fontSize: 12, color: Colors.grey)),
+          ListTile(
+            dense: true,
+            leading: const Icon(Icons.logout, size: 18),
+            title: const Text('Sign out', style: TextStyle(fontSize: 13)),
+            onTap: onSignOut,
           ),
         ],
-      );
+      ),
+    );
+  }
 }
 
-class _ModuleContent extends StatelessWidget {
-  const _ModuleContent({
-    required this.selectedIndex,
-    required this.visibleIndexes,
-    required this.organisationName,
-    required this.currency,
-    required this.onOpen,
-  });
-
-  final int selectedIndex;
-  final List<int> visibleIndexes;
-  final String organisationName;
-  final String currency;
-  final ValueChanged<int> onOpen;
+class _NavigationTile extends StatelessWidget {
+  const _NavigationTile({required this.item, required this.selected, required this.expanded, required this.onTap, required this.onChild});
+  final _NavItem item;
+  final bool selected;
+  final bool expanded;
+  final VoidCallback onTap;
+  final ValueChanged<String> onChild;
 
   @override
-  Widget build(BuildContext context) {
-    final module = erpModules[selectedIndex];
-    final isOverview = selectedIndex == 0;
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        Text(isOverview ? 'Good to see you' : module.label,
-            style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: 6),
-        Text('$organisationName · $currency'),
-        const SizedBox(height: 24),
-        if (isOverview) ...[
-          Text('Workspace modules',
-              style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final count = constraints.maxWidth > 1100
-                  ? 4
-                  : constraints.maxWidth > 650
-                      ? 3
-                      : 1;
-              return GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: visibleIndexes.where((index) => index != 0).length,
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: count,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: count == 1 ? 4.2 : 2.1,
-                ),
-                itemBuilder: (context, position) {
-                  final index = visibleIndexes
-                      .where((item) => item != 0)
-                      .elementAt(position);
-                  final item = erpModules[index];
-                  return Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () => onOpen(index),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Row(
-                          children: [
-                            Icon(item.icon, size: 28,
-                                color: Theme.of(context).colorScheme.primary),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(item.label,
-                                      style: Theme.of(context).textTheme.titleSmall),
-                                  const SizedBox(height: 4),
-                                  Text(item.description, maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: Theme.of(context).textTheme.bodySmall),
-                                ],
-                              ),
-                            ),
-                            const Icon(Icons.chevron_right),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              );
-            },
-          ),
-        ] else
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => Column(
+        children: [
+          Container(
+            height: 34,
+            margin: const EdgeInsets.symmetric(vertical: 1),
+            decoration: BoxDecoration(
+              color: selected ? const Color(0xFFF4F4F4) : Colors.transparent,
+              border: selected ? Border.all(color: const Color(0xFFE4E4E4)) : null,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: onTap,
+              child: Row(
                 children: [
-                  Icon(module.icon, size: 38,
-                      color: Theme.of(context).colorScheme.primary),
-                  const SizedBox(height: 16),
-                  Text(module.description,
-                      style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'The module is registered in your workspace. Its operational screens and transactions are being implemented in stages.',
-                  ),
-                  const SizedBox(height: 18),
-                  const Chip(
-                    avatar: Icon(Icons.construction_outlined, size: 16),
-                    label: Text('Module foundation'),
-                  ),
+                  const SizedBox(width: 9),
+                  Icon(item.icon, size: 16, color: const Color(0xFF777777)),
+                  const SizedBox(width: 9),
+                  Expanded(child: Text(item.label, style: const TextStyle(fontSize: 13, color: Color(0xFF444444)))),
+                  if (item.children.isNotEmpty) Icon(expanded ? Icons.expand_more : Icons.chevron_right, size: 17, color: const Color(0xFF888888)),
+                  const SizedBox(width: 5),
                 ],
               ),
             ),
           ),
-      ],
+          if (expanded)
+            for (final child in item.children)
+              InkWell(
+                onTap: () => onChild(child),
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 35, top: 7, bottom: 7),
+                  child: Align(alignment: Alignment.centerLeft, child: Text(child, style: const TextStyle(fontSize: 12, color: Color(0xFF666666)))),
+                ),
+              ),
+        ],
+      );
+}
+
+class _AccountingHome extends StatelessWidget {
+  const _AccountingHome({required this.organisationName, required this.dismissed, required this.onDismiss, required this.onOpen});
+  final String organisationName;
+  final Set<String> dismissed;
+  final ValueChanged<String> onDismiss;
+  final ValueChanged<String> onOpen;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) {
+          final maxWidth = constraints.maxWidth > 1180 ? 890.0 : constraints.maxWidth - 48;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(24, 22, 24, 32),
+            children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: maxWidth),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (!dismissed.contains('setup'))
+                        _SetupCard(onDismiss: () => onDismiss('setup'), onOpen: onOpen),
+                      const SizedBox(height: 16),
+                      _ProfitLossCard(),
+                      const SizedBox(height: 18),
+                      _ShortcutSection(onOpen: onOpen),
+                      const SizedBox(height: 18),
+                      _ReportsMastersSection(onOpen: onOpen),
+                      const SizedBox(height: 18),
+                      Text(organisationName, style: const TextStyle(fontSize: 12, color: Color(0xFF999999))),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      );
+}
+
+class _SetupCard extends StatelessWidget {
+  const _SetupCard({required this.onDismiss, required this.onOpen});
+  final VoidCallback onDismiss;
+  final ValueChanged<String> onOpen;
+  @override
+  Widget build(BuildContext context) {
+    const steps = [
+      ('Review your chart of accounts', 'We set up a standard chart of accounts for your country. See how your accounts are grouped, and rename or add any to match how you report.', 'Chart of Accounts'),
+      ('Review your taxes', 'Set up the taxes and charges that apply to your business.', 'Taxes'),
+      ('Add the bank account you use', 'Add the bank account used to receive and make payments.', 'Banking'),
+      ("Enter a supplier's bill", 'Record a purchase invoice from a supplier.', 'Purchase Invoice'),
+      ('Post a journal entry', 'Record an adjustment or opening journal.', 'Journal Entry'),
+      ('Match your bank statement', 'Reconcile bank transactions against your statement.', 'Banking'),
+      ('Trace every posting', 'Review the general ledger entries created by transactions.', 'General Ledger'),
+      ('Check your profit', 'Review your profit and loss statement.', 'Profit and Loss'),
+      ('Know what you own and owe', 'Review your balance sheet.', 'Balance Sheet'),
+    ];
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
+      decoration: BoxDecoration(color: const Color(0xFFF7F7F7), borderRadius: BorderRadius.circular(12)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const SizedBox(width: 8),
+            const Expanded(child: Text('Get your books ready', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+            TextButton(onPressed: onDismiss, child: const Text('Dismiss', style: TextStyle(color: Color(0xFF222222)))),
+          ]),
+          const Padding(padding: EdgeInsets.only(left: 8, top: 1, bottom: 12), child: Text('0 of 3 steps done', style: TextStyle(fontSize: 13, color: Color(0xFF888888)))),
+          Row(children: List.generate(3, (i) => Expanded(child: Container(height: 3, margin: const EdgeInsets.symmetric(horizontal: 2), color: const Color(0xFFE8E8E8))))),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(padding: EdgeInsets.only(top: 3), child: Icon(Icons.radio_button_unchecked, size: 17)),
+                const SizedBox(width: 9),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Review your chart of accounts', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                  const SizedBox(height: 8),
+                  const Text('We set up a standard chart of accounts for your country. See how your accounts are grouped, and rename or add any to match how you report. See Chart of Accounts.', style: TextStyle(fontSize: 13, height: 1.45, color: Color(0xFF666666))),
+                  const SizedBox(height: 10),
+                  Wrap(spacing: 8, children: [
+                    FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: const Color(0xFF202020), foregroundColor: Colors.white, visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10)),
+                      onPressed: () => onOpen('Chart of Accounts'),
+                      child: const Text('Open Chart of Accounts'),
+                    ),
+                    TextButton(onPressed: () {}, child: const Text('Skip', style: TextStyle(color: Color(0xFF333333)))),
+                  ]),
+                ])),
+                if (MediaQuery.sizeOf(context).width > 1000)
+                  Container(
+                    width: 240,
+                    height: 126,
+                    margin: const EdgeInsets.only(left: 14),
+                    decoration: BoxDecoration(color: const Color(0xFFEAF4FB), border: Border.all(color: const Color(0xFF333333), width: 4), borderRadius: BorderRadius.circular(9)),
+                    child: const Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(Icons.play_circle_fill, size: 40, color: Color(0xFF444444)),
+                      SizedBox(height: 4),
+                      Text('Company and Accounts', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                      Text('Implementation guide', style: TextStyle(fontSize: 9, color: Color(0xFF777777))),
+                    ])),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (final step in steps.skip(1))
+            InkWell(
+              onTap: () => onOpen(step.$3),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+                child: Row(children: [
+                  const Icon(Icons.radio_button_unchecked, size: 17, color: Color(0xFF999999)),
+                  const SizedBox(width: 9),
+                  Expanded(child: Text(step.$1, style: const TextStyle(fontSize: 14))),
+                  const Text('Optional', style: TextStyle(fontSize: 12, color: Color(0xFF888888))),
+                ]),
+              ),
+            ),
+        ],
+      ),
     );
   }
+}
+
+class _ProfitLossCard extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFEAEAEA)), borderRadius: BorderRadius.circular(12)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Expanded(child: Text('Profit and Loss', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500))),
+            IconButton(tooltip: 'Filter', onPressed: () {}, icon: const Icon(Icons.filter_alt_outlined, size: 18), style: IconButton.styleFrom(backgroundColor: const Color(0xFFF5F5F5), minimumSize: const Size(34, 34))),
+            const SizedBox(width: 4),
+            IconButton(tooltip: 'More options', onPressed: () {}, icon: const Icon(Icons.more_horiz, size: 18), style: IconButton.styleFrom(backgroundColor: const Color(0xFFF5F5F5), minimumSize: const Size(34, 34))),
+          ]),
+          const SizedBox(height: 70),
+          const Center(child: Text('No financial activity to display yet', style: TextStyle(fontSize: 13, color: Color(0xFF999999)))),
+          const SizedBox(height: 42),
+        ]),
+      );
+}
+
+class _ShortcutSection extends StatelessWidget {
+  const _ShortcutSection({required this.onOpen});
+  final ValueChanged<String> onOpen;
+  @override
+  Widget build(BuildContext context) {
+    const names = ['Chart of Accounts', 'Sales Invoice', 'Purchase Invoice', 'Journal Entry', 'Payment Entry', 'Accounts Receivable', 'General Ledger', 'Trial Balance', 'Dashboard'];
+    return _SectionCard(title: 'Shortcuts', child: Wrap(spacing: 10, runSpacing: 10, children: names.map((name) => OutlinedButton.icon(onPressed: () => onOpen(name), icon: const Icon(Icons.open_in_new, size: 14), label: Text(name), style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF444444), side: const BorderSide(color: Color(0xFFE5E5E5))))).toList()));
+  }
+}
+
+class _ReportsMastersSection extends StatelessWidget {
+  const _ReportsMastersSection({required this.onOpen});
+  final ValueChanged<String> onOpen;
+  @override
+  Widget build(BuildContext context) {
+    const groups = {
+      'Accounting Masters': ['Company', 'Chart of Accounts', 'Fiscal Year', 'Accounting Period'],
+      'Payments': ['Payment Entry', 'Journal Entry', 'Mode of Payment'],
+      'Tax Masters': ['Tax Category', 'Tax Rule', 'Sales Taxes', 'Purchase Taxes'],
+      'Cost Center and Budgeting': ['Cost Center', 'Budget', 'Budget Variance'],
+      'Multi Currency': ['Currency', 'Exchange Rate'],
+      'Banking': ['Bank Account', 'Bank Reconciliation'],
+    };
+    return _SectionCard(title: 'Reports & Masters', child: LayoutBuilder(builder: (context, c) {
+      final columns = c.maxWidth > 760 ? 3 : c.maxWidth > 480 ? 2 : 1;
+      return GridView.count(
+        crossAxisCount: columns,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        crossAxisSpacing: 12,
+        mainAxisSpacing: 12,
+        childAspectRatio: 2.15,
+        children: groups.entries.map((entry) => Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(border: Border.all(color: const Color(0xFFEAEAEA)), borderRadius: BorderRadius.circular(9)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(entry.key, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            Expanded(child: Wrap(spacing: 8, runSpacing: 4, children: entry.value.map((v) => InkWell(onTap: () => onOpen(v), child: Text(v, style: const TextStyle(fontSize: 11, color: Color(0xFF666666))))).toList())),
+          ]),
+        )).toList(),
+      );
+    }));
+  }
+}
+
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({required this.title, required this.child});
+  final String title;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFEAEAEA)), borderRadius: BorderRadius.circular(12)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 14),
+          child,
+        ]),
+      );
+}
+
+class _WorkspacePage extends StatelessWidget {
+  const _WorkspacePage({required this.title, required this.workspace, required this.onOpen});
+  final String title;
+  final String workspace;
+  final ValueChanged<String> onOpen;
+  @override
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.all(28),
+        children: [
+          Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          Text('$workspace workspace', style: const TextStyle(color: Color(0xFF777777))),
+          const SizedBox(height: 24),
+          Wrap(spacing: 12, runSpacing: 12, children: [
+            for (final label in ['Home', 'Dashboard', 'Transactions', 'Reports', 'Setup'])
+              SizedBox(width: 210, child: OutlinedButton.icon(onPressed: () => onOpen(label), icon: const Icon(Icons.arrow_forward, size: 16), label: Text(label), style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft, padding: const EdgeInsets.all(16)))),
+          ]),
+          const SizedBox(height: 24),
+          const Text('Choose a workspace section from the navigation to continue.', style: TextStyle(color: Color(0xFF777777))),
+        ],
+      );
 }
