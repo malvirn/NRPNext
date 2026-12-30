@@ -1,10 +1,32 @@
-/.dart_tool/
-/.flutter-plugins
-/.flutter-plugins-dependencies
-/build/
-/.packages
-/pubspec.lock
-/.env
-*.iml
+# Dart and Flutter
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# IDE
 .idea/
+*.iml
 .vscode/
+
+# Generated documentation
+doc/api/
+
+# Operating system
+.DS_Store
+*.swp
+*.log
+
+# Android build outputs
+/android/app/debug
+/android/app/profile
+/android/app/release
