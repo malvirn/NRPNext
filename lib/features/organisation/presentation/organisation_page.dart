@@ -16,6 +16,7 @@ class _OrganisationPageState extends State<OrganisationPage> {
   final _repository = OrganisationRepository();
   late Future<List<Map<String, dynamic>>> _organisations;
   bool _busy = false;
+  bool _autoOpened = false;
 
   @override
   void initState() {
@@ -210,6 +211,13 @@ class _OrganisationPageState extends State<OrganisationPage> {
                 );
               }
               final rows = snapshot.data ?? [];
+              if (rows.length == 1 && !_autoOpened) {
+                _autoOpened = true;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) _openOrganisation(rows.first);
+                });
+                return const Center(child: CircularProgressIndicator());
+              }
               if (rows.isEmpty) {
                 return Center(
                   child: Padding(
