@@ -12,5 +12,5 @@ Future<void> main() async {
   final config = AppConfig.fromEnvironment();
   await Supabase.initialize(url: config.supabaseUrl, anonKey: config.supabaseAnonKey);
   await LocalDatabase.instance.initialize();
-  runApp(const ZimBrainApp());
+  runApp(const BizFloApp());
 }
