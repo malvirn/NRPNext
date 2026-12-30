@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../auth/data/auth_repository.dart';
+
 class ErpModule {
   const ErpModule(this.label, this.description, this.icon, {this.permission});
   final String label;
@@ -73,11 +75,24 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
               PopupMenuButton<String>(
                 tooltip: 'Workspace options',
-                onSelected: (value) {
-                  if (value == 'switch') widget.onSwitchOrganisation();
+                onSelected: (value) async {
+                  if (value == 'switch') {
+                    widget.onSwitchOrganisation();
+                  } else if (value == 'signout') {
+                    try {
+                      await AuthRepository().signOut();
+                    } catch (error) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Could not sign out: $error')),
+                        );
+                      }
+                    }
+                  }
                 },
                 itemBuilder: (_) => const [
                   PopupMenuItem(value: 'switch', child: Text('Switch organisation')),
+                  PopupMenuItem(value: 'signout', child: Text('Sign out')),
                 ],
               ),
             ],
