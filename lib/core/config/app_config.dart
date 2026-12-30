@@ -5,8 +5,14 @@ class AppConfig {
   final String supabaseUrl;
   final String supabaseAnonKey;
   factory AppConfig.fromEnvironment() {
-    final url = dotenv.env['SUPABASE_URL']?.trim() ?? '';
-    final key = dotenv.env['SUPABASE_ANON_KEY']?.trim() ?? '';
+    const buildUrl = String.fromEnvironment('SUPABASE_URL');
+    const buildKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+    final url = buildUrl.trim().isNotEmpty
+        ? buildUrl.trim()
+        : (dotenv.env['SUPABASE_URL']?.trim() ?? '');
+    final key = buildKey.trim().isNotEmpty
+        ? buildKey.trim()
+        : (dotenv.env['SUPABASE_ANON_KEY']?.trim() ?? '');
     if (url.isEmpty || key.isEmpty || key.startsWith('PASTE_')) {
       throw StateError('Configure SUPABASE_URL and SUPABASE_ANON_KEY in the .env file.');
     }
