@@ -52,8 +52,8 @@ class _OrganisationPageState extends State<OrganisationPage> {
           builder: (_) => DashboardPage(
             organisation: organisation,
             permissions: permissions,
-            onSwitchOrganisation: () {
-              Navigator.of(context).pushReplacement(
+            onSwitchOrganisation: (dashboardContext) {
+              Navigator.of(dashboardContext).pushReplacement(
                 MaterialPageRoute(
                     builder: (_) => const OrganisationPage()),
               );
