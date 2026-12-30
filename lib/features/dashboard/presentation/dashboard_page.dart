@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../auth/data/auth_repository.dart';
+import '../../auth/presentation/login_page.dart';
 
 class ErpModule {
   const ErpModule(this.label, this.description, this.icon, {this.permission});
@@ -37,7 +38,7 @@ class DashboardPage extends StatefulWidget {
 
   final Map<String, dynamic> organisation;
   final Set<String> permissions;
-  final VoidCallback onSwitchOrganisation;
+  final ValueChanged<BuildContext> onSwitchOrganisation;
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
@@ -77,10 +78,16 @@ class _DashboardPageState extends State<DashboardPage> {
                 tooltip: 'Workspace options',
                 onSelected: (value) async {
                   if (value == 'switch') {
-                    widget.onSwitchOrganisation();
+                    widget.onSwitchOrganisation(context);
                   } else if (value == 'signout') {
                     try {
                       await AuthRepository().signOut();
+                      if (context.mounted) {
+                        Navigator.of(context).pushAndRemoveUntil(
+                          MaterialPageRoute(builder: (_) => const LoginPage()),
+                          (_) => false,
+                        );
+                      }
                     } catch (error) {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
