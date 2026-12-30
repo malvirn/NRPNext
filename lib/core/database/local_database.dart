@@ -1,0 +1,35 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+class LocalDatabase {
+  LocalDatabase._();
+  static final LocalDatabase instance = LocalDatabase._();
+  Database? _database;
+  Database get database {
+    final db = _database;
+    if (db == null) throw StateError('Local database is not initialized.');
+    return db;
+  }
+  Future<void> initialize() async {
+    if (_database != null) return;
+    if (!kIsWeb && (Platform.isLinux || Platform.isWindows)) {
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+    }
+    final directory = await getApplicationSupportDirectory();
+    await directory.create(recursive: true);
+    final path = p.join(directory.path, 'zimbrain_local.db');
+    _database = await databaseFactory.openDatabase(path, options: OpenDatabaseOptions(
+      version: 1,
+      onCreate: (db, version) async {
+        await db.execute('CREATE TABLE local_outbox (id TEXT PRIMARY KEY, organisation_id TEXT NOT NULL, entity_type TEXT NOT NULL, entity_id TEXT NOT NULL, operation TEXT NOT NULL, base_version INTEGER, payload TEXT NOT NULL, status TEXT NOT NULL DEFAULT \'pending\', attempts INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, last_error TEXT)');
+        await db.execute('CREATE INDEX idx_local_outbox_status ON local_outbox(status, created_at)');
+        await db.execute('CREATE TABLE local_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)');
+        await db.execute('CREATE TABLE cached_organisations (id TEXT PRIMARY KEY, name TEXT NOT NULL, currency_code TEXT, last_synced_at TEXT)');
+      },
+    ));
+  }
+}
