@@ -1,6 +1,6 @@
-# ZimBrain ERP Flutter foundation
+# BizFlo ERP Flutter application
 
-Offline-first Flutter client for the ZimBrain Supabase project.
+Offline-first Flutter client for the BizFlo Supabase project.
 
 ## Included in this first milestone
 
@@ -32,7 +32,7 @@ Then from this project folder:
 cp .env.example .env
 ```
 
-Open `.env` and add the Supabase publishable/anon key from the ZimBrain project API settings. The project URL is already filled in.
+Open `.env` and add the Supabase publishable/anon key from the BizFlo project API settings. The project URL is already filled in.
 
 Fetch packages and run:
 
