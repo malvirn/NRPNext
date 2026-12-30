@@ -4,20 +4,21 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'features/auth/presentation/login_page.dart';
 import 'features/organisation/presentation/organisation_page.dart';
 
-class ZimBrainApp extends StatelessWidget {
-  const ZimBrainApp({super.key, this.home});
+class BizFloApp extends StatelessWidget {
+  const BizFloApp({super.key, this.home});
 
   final Widget? home;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'ZimBrain ERP',
+        title: 'BizFlo ERP',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
+          fontFamily: 'Inter',
           scaffoldBackgroundColor: const Color(0xFFF7F7F7),
           colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF1595E5),
+            seedColor: const Color(0xFF1D36A8),
             surface: Colors.white,
           ),
           appBarTheme: const AppBarTheme(
