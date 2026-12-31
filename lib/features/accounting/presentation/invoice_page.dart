@@ -204,6 +204,10 @@ class _InvoicePageState extends State<InvoicePage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+    insetPadding: MediaQuery.sizeOf(context).width < 600
+        ? EdgeInsets.zero
+        : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+    scrollable: true,
         title: const Text('Cancel invoice?'),
         content: const Text(
           'Draft invoices will be cancelled. Posted invoices will be reversed in the current open accounting period. Invoices with payments must have those payments reversed first.',
@@ -590,6 +594,10 @@ class _InvoiceEditorState extends State<_InvoiceEditor> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    insetPadding: MediaQuery.sizeOf(context).width < 600
+        ? EdgeInsets.zero
+        : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+    scrollable: true,
     title: Text('${widget.header == null ? 'New' : 'Edit'} ${widget.purchase ? 'purchase invoice' : 'sales invoice'}'),
     content: SizedBox(
       width: MediaQuery.sizeOf(context).width > 900 ? 760 : MediaQuery.sizeOf(context).width * 0.88,
@@ -804,6 +812,10 @@ class _PaymentDialogState extends State<_PaymentDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    insetPadding: MediaQuery.sizeOf(context).width < 600
+        ? EdgeInsets.zero
+        : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+    scrollable: true,
     title: Text(widget.purchase ? 'Record supplier payment' : 'Record customer receipt'),
     content: SizedBox(
       width: 420,
