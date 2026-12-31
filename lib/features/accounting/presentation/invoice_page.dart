@@ -690,7 +690,7 @@ class _InvoiceEditorState extends State<_InvoiceEditor> {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFE),
+        color: const Theme.of(context).scaffoldBackgroundColor,
         border: Border.all(color: const Color(0xFFE5EAF2)),
         borderRadius: BorderRadius.circular(8),
       ),
@@ -895,7 +895,7 @@ class _EmptyInvoices extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(36),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       border: Border.all(color: const Color(0xFFE5EAF2)),
       borderRadius: BorderRadius.circular(12),
     ),
