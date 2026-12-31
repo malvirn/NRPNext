@@ -264,9 +264,10 @@ class _BudgetPageState extends State<BudgetPage> {
     if (values == null || !mounted) return;
     setState(() => _busy = true);
     try {
-      await Supabase.instance.client.from('budget_lines')
+      final updated = await Supabase.instance.client.from('budget_lines')
           .update({'amount': values[0], 'notes': values[1].isEmpty ? null : values[1]})
-          .eq('id', line['id'] as String).eq('organization_id', widget.organisationId);
+          .eq('id', line['id'] as String).eq('organization_id', widget.organisationId).select('id');
+      if (updated.isEmpty) throw StateError('The budget line could not be updated. Refresh and try again.');
       await _refresh();
       _message('Budget line updated.');
     } catch (e) {
@@ -288,8 +289,9 @@ class _BudgetPageState extends State<BudgetPage> {
     try {
       final payload = <String, dynamic>{'status': status};
       if (status == 'approved') payload['approved_by'] = Supabase.instance.client.auth.currentUser?.id;
-      await Supabase.instance.client.from('budgets').update(payload)
-          .eq('id', id).eq('organization_id', widget.organisationId).eq('status', budget['status'] as String);
+      final updated = await Supabase.instance.client.from('budgets').update(payload)
+          .eq('id', id).eq('organization_id', widget.organisationId).eq('status', budget['status'] as String).select('id');
+      if (updated.isEmpty) throw StateError('The budget status changed or you no longer have permission. Refresh and try again.');
       await _refresh();
       _message(status == 'approved' ? 'Budget approved.' : 'Budget closed.');
     } catch (e) {
