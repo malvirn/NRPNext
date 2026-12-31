@@ -207,10 +207,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         onDismiss: (key) => setState(() => _dismissed.add(key)),
                         onOpen: _selectPage,
                       )
-                    : _WorkspacePage(
-                        title: _page,
-                        workspace: _workspace,
-                      ),
+                    : const SizedBox.shrink(),
               ),
             ),
           ),
@@ -324,7 +321,13 @@ class _DashboardPageState extends State<DashboardPage> {
     if (result == null || result.trim().isEmpty || !mounted) return;
     final all = ['Customers', 'Suppliers', 'Sales Invoice', 'Purchase Invoice', ..._accountingNav.map((e) => e.label), ..._accountingNav.expand((e) => e.children)];
     final match = all.where((e) => e.toLowerCase().contains(result.toLowerCase())).firstOrNull;
-    if (match != null) _selectPage(match);
+    if (match == 'Reports') {
+      _selectPage('General Ledger');
+    } else if (match == 'Setup') {
+      _selectPage('Users & Access');
+    } else if (match != null) {
+      _selectPage(match);
+    }
   }
 }
 
@@ -901,15 +904,6 @@ class _SectionCard extends StatelessWidget {
           child,
         ]),
       );
-}
-
-class _WorkspacePage extends StatelessWidget {
-  const _WorkspacePage({required this.title, required this.workspace});
-  final String title;
-  final String workspace;
-
-  @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 /// Initials of the signed-in user, or a neutral mark when unknown.
