@@ -83,6 +83,7 @@ class _InvoicePageState extends State<InvoicePage> {
       barrierDismissible: false,
       builder: (context) => _InvoiceEditor(
         purchase: widget.purchase,
+        canSubmit: _canPost,
         currencyCode: widget.currencyCode,
         accounts: data.accounts,
         customers: data.customers,
@@ -286,7 +287,7 @@ class _InvoicePageState extends State<InvoicePage> {
                           ),
                         if (_canPost && status == 'draft')
                           TextButton(onPressed: () => _submit(id), child: const Text('Submit')),
-                        if (_canWrite && status != 'cancelled')
+                        if (_canWrite && status != 'cancelled' && (status == 'draft' || _canPost))
                           IconButton(
                             tooltip: 'Cancel invoice',
                             onPressed: () => _cancel(id),
@@ -375,6 +376,7 @@ class _InvoiceLineDraft {
 class _InvoiceEditor extends StatefulWidget {
   const _InvoiceEditor({
     required this.purchase,
+    required this.canSubmit,
     required this.currencyCode,
     required this.accounts,
     required this.customers,
@@ -384,6 +386,7 @@ class _InvoiceEditor extends StatefulWidget {
   });
 
   final bool purchase;
+  final bool canSubmit;
   final String currencyCode;
   final List<Map<String, dynamic>> accounts;
   final List<Map<String, dynamic>> customers;
@@ -620,7 +623,8 @@ class _InvoiceEditorState extends State<_InvoiceEditor> {
     actions: [
       TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
       OutlinedButton(onPressed: () => _finish(false), child: const Text('Save draft')),
-      FilledButton(onPressed: () => _finish(true), child: const Text('Save and submit')),
+      if (widget.canSubmit)
+        FilledButton(onPressed: () => _finish(true), child: const Text('Save and submit')),
     ],
   );
 
