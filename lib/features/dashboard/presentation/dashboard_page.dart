@@ -336,8 +336,6 @@ class _DashboardPageState extends State<DashboardPage> {
       _selectPage('Users & Access');
     } else if (match == 'Reports') {
       _selectPage('General Ledger');
-    }
-      _selectPage('Users & Access');
     } else if (match != null) {
       _selectPage(match);
     }
