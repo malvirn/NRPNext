@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=BizFlo ERP
+Comment=BizFlo ERP authentication callback handler
+Exec=/absolute/path/to/bizflo %u
+Terminal=false
+NoDisplay=true
+MimeType=x-scheme-handler/bizflo;
