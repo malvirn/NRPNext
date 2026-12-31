@@ -107,7 +107,7 @@ ALTER TABLE public.supplier_bill_items ENABLE ROW LEVEL SECURITY;
 CREATE POLICY supplier_bill_items_select
   ON public.supplier_bill_items FOR SELECT TO authenticated
   USING ((SELECT private.is_org_member(organization_id)));
-REVOKE INSERT, UPDATE, DELETE ON public.supplier_bill_items FROM anon, authenticated;
+REVOKE ALL ON public.supplier_bill_items FROM anon, authenticated;
 GRANT SELECT ON public.supplier_bill_items TO authenticated;
 
 -- Invoice writes are routed through checked RPCs so callers cannot forge totals or statuses.
@@ -118,9 +118,10 @@ DROP POLICY IF EXISTS supplier_bills_insert ON public.supplier_bills;
 DROP POLICY IF EXISTS supplier_bills_update_draft_only ON public.supplier_bills;
 DROP POLICY IF EXISTS supplier_bill_items_write_draft ON public.supplier_bill_items;
 
-REVOKE INSERT, UPDATE, DELETE ON public.sales_invoices FROM anon, authenticated;
-REVOKE INSERT, UPDATE, DELETE ON public.sales_invoice_items FROM anon, authenticated;
-REVOKE INSERT, UPDATE, DELETE ON public.supplier_bills FROM anon, authenticated;
+REVOKE ALL ON public.sales_invoices FROM anon, authenticated;
+REVOKE ALL ON public.sales_invoice_items FROM anon, authenticated;
+REVOKE ALL ON public.supplier_bills FROM anon, authenticated;
+GRANT SELECT ON public.sales_invoices, public.sales_invoice_items, public.supplier_bills TO authenticated;
 
 -- System-generated sales and purchase journals may use non-manual control accounts.
 CREATE OR REPLACE FUNCTION public.post_journal(p_organization_id uuid, p_journal_id uuid)
