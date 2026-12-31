@@ -79,6 +79,36 @@ class _UserManagementPageState extends State<UserManagementPage> {
     }
   }
 
+  String _friendlyFunctionError(Object error, String fallback) {
+    if (error is StateError) return error.message;
+    final details = error.toString().toLowerCase();
+    if (details.contains('resend limit') || details.contains('429')) {
+      return 'This invitation has reached its resend limit. Try again in an hour.';
+    }
+    if (details.contains('last organisation owner')) {
+      return 'The last organisation owner cannot be removed or deactivated.';
+    }
+    if (details.contains('you cannot grant access')) {
+      return 'You cannot grant access levels that you do not have yourself.';
+    }
+    if (details.contains('only an owner')) {
+      return 'Only an organisation owner can change another owner access.';
+    }
+    if (details.contains('deactivated')) {
+      return 'This member is deactivated. Edit their access to reactivate them first.';
+    }
+    if (details.contains('could not be emailed') || details.contains('email delivery')) {
+      return 'The email could not be sent. Check the email service and try again.';
+    }
+    if (details.contains('socket') || details.contains('network') || details.contains('connection')) {
+      return 'Connection problem. Check your internet and try again.';
+    }
+    if (details.contains('permission') || details.contains('403')) {
+      return 'You do not have permission to perform this action.';
+    }
+    return fallback;
+  }
+
   Future<Map<String, dynamic>> _invoke(
     Map<String, dynamic> body,
     String fallback,
@@ -98,8 +128,7 @@ class _UserManagementPageState extends State<UserManagementPage> {
       }
       return response.data is Map ? _map(response.data) : {};
     } catch (error) {
-      if (error is StateError) rethrow;
-      throw StateError(fallback);
+      throw StateError(_friendlyFunctionError(error, fallback));
     }
   }
 
