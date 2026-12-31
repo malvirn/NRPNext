@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app.dart';
 import 'core/config/app_config.dart';
 import 'core/database/local_database.dart';
+import 'core/theme/bizflo_theme.dart';
 
 Future<void> _handleAuthLink(Uri uri) async {
   if (uri.scheme != 'bizflo' || uri.host != 'auth' || uri.path != '/callback') return;
@@ -49,6 +50,8 @@ class _BizFloBootstrapState extends State<BizFloBootstrap> {
       final fontLoader = FontLoader('Inter')
         ..addFont(Future<ByteData>.value(ByteData.sublistView(fontBytes)));
       await fontLoader.load();
+
+      await BizFloTheme.restoreMode();
 
       final config = AppConfig.fromEnvironment();
       await Supabase.initialize(url: config.supabaseUrl, anonKey: config.supabaseAnonKey);
