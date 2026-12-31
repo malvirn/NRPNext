@@ -114,7 +114,7 @@ class _ChartOfAccountsPageState extends State<ChartOfAccountsPage> {
         return Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Text('Could not load the chart of accounts.\n${snapshot.error}'),
+            child: Text('Could not load the chart of accounts.\n${friendlyErrorMessage(snapshot.error!)}'),
           ),
         );
       }
