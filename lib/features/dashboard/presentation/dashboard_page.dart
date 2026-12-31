@@ -126,7 +126,7 @@ class _DashboardPageState extends State<DashboardPage> {
           if (!compact) VerticalDivider(width: 1, color: Theme.of(context).dividerColor),
           if (!compact && !_sidebarCollapsed)
             SizedBox(
-              width: 248,
+              width: 76,
               child: _SideNavigation(
                 workspace: _workspace,
                 page: _page,
@@ -386,7 +386,6 @@ class _GlassFooterBar extends StatelessWidget {
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surface.withValues(alpha: .82),
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha: .75)),
               boxShadow: const [BoxShadow(color: Color(0x180B1F4D), blurRadius: 24, offset: Offset(0, 8))],
             ),
             child: Row(
@@ -395,7 +394,19 @@ class _GlassFooterBar extends StatelessWidget {
                 _FooterAction(icon: Icons.home_outlined, label: 'Home', color: foreground, onTap: onHome),
                 _FooterAction(icon: Icons.contact_support_outlined, label: 'Contact', color: foreground, onTap: onContact),
                 _FooterAction(icon: Icons.notifications_none, label: 'Notifications', color: foreground, onTap: onNotifications),
-                _FooterAction(icon: Icons.contrast, label: 'Theme', color: foreground, onTap: onTheme),
+                ValueListenableBuilder<ThemeMode>(
+                  valueListenable: BizFloTheme.mode,
+                  builder: (context, mode, _) => _FooterAction(
+                    icon: mode == ThemeMode.dark
+                        ? Icons.dark_mode_outlined
+                        : mode == ThemeMode.light
+                            ? Icons.light_mode_outlined
+                            : Icons.brightness_auto_outlined,
+                    label: 'Theme',
+                    color: foreground,
+                    onTap: onTheme,
+                  ),
+                ),
                 _FooterAction(icon: Icons.search, label: 'Search', color: foreground, onTap: onSearch),
               ],
             ),
@@ -425,9 +436,7 @@ class _FooterAction extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, size: 20, color: color),
-                  const SizedBox(height: 3),
-                  Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9.5, color: color)),
+                  Icon(icon, size: 23, color: color),
                 ],
               ),
             ),
@@ -665,14 +674,9 @@ class _SideNavigation extends StatelessWidget {
                       ]),
                     ))
                 .toList(),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-              child: Row(
-                children: [
-                  Expanded(child: Text(workspace, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
-                  const Icon(Icons.keyboard_arrow_down, size: 19),
-                ],
-              ),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Icon(Icons.apps_outlined, size: 22),
             ),
           ),
           Expanded(
@@ -694,17 +698,15 @@ class _SideNavigation extends StatelessWidget {
           Material(
             color: Theme.of(context).colorScheme.surface,
             child: Column(children: [
-              ListTile(
-                dense: true,
-                leading: const Icon(Icons.swap_horiz, size: 18),
-                title: const Text('Switch organisation', style: TextStyle(fontSize: 13)),
-                onTap: onSwitchOrganisation,
+              IconButton(
+                tooltip: 'Switch organisation',
+                onPressed: onSwitchOrganisation,
+                icon: const Icon(Icons.swap_horiz, size: 19),
               ),
-              ListTile(
-              dense: true,
-              leading: const Icon(Icons.logout, size: 18),
-              title: const Text('Sign out', style: TextStyle(fontSize: 13)),
-              onTap: onSignOut,
+              IconButton(
+                tooltip: 'Sign out',
+                onPressed: onSignOut,
+                icon: const Icon(Icons.logout, size: 19),
               ),
             ]),
           ),
@@ -738,12 +740,16 @@ class _NavigationTile extends StatelessWidget {
               onTap: item.children.isNotEmpty ? () => onChild(item.children.first) : onTap,
               child: Row(
                 children: [
-                  const SizedBox(width: 9),
-                  Icon(item.icon, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                  const SizedBox(width: 9),
-                  Expanded(child: Text(item.label, style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurface))),
-                  if (item.children.isNotEmpty) Icon(expanded ? Icons.expand_more : Icons.chevron_right, size: 17, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Tooltip(
+                      message: item.label,
+                      child: Center(
+                        child: Icon(item.icon, size: 19, color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant),
+                      ),
+                    ),
+                  ),
+                  if (item.children.isNotEmpty)
+                    Icon(expanded ? Icons.expand_more : Icons.chevron_right, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ],
               ),
             ),
@@ -753,8 +759,20 @@ class _NavigationTile extends StatelessWidget {
               InkWell(
                 onTap: () => onChild(child),
                 child: Padding(
-                  padding: const EdgeInsets.only(left: 35, top: 7, bottom: 7),
-                  child: Align(alignment: Alignment.centerLeft, child: Text(child, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant))),
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Tooltip(
+                    message: child,
+                    child: Center(
+                      child: Icon(
+                        child == 'General Ledger' ? Icons.menu_book_outlined
+                            : child == 'Trial Balance' ? Icons.balance_outlined
+                            : child == 'Profit and Loss' ? Icons.show_chart
+                            : Icons.account_balance_outlined,
+                        size: 16,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
                 ),
               ),
         ],
