@@ -9,71 +9,47 @@ void main() {
     'base_currency': 'USD',
   };
 
-  testWidgets('Accounting home reproduces the ERPNext workspace structure',
-      (tester) async {
-    tester.view.physicalSize = const Size(1440, 1000);
+  Future<void> pumpDashboard(WidgetTester tester, {Size size = const Size(1440, 1000)}) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: DashboardPage(
-          organisation: organisation,
-          permissions: const {},
-          onSwitchOrganisation: (_) {},
-        ),
+    await tester.pumpWidget(MaterialApp(
+      home: DashboardPage(
+        organisation: organisation,
+        permissions: const {},
+        onSwitchOrganisation: (_) {},
       ),
-    );
+    ));
+  }
 
+  testWidgets('Accounting home and glass footer are visible without a top app bar', (tester) async {
+    await pumpDashboard(tester);
     expect(find.text('Accounting'), findsOneWidget);
     expect(find.text('Get your books ready'), findsOneWidget);
-    expect(find.text('Review your chart of accounts'), findsOneWidget);
-    expect(find.text('Review your taxes'), findsOneWidget);
-    expect(find.text('Add the bank account you use'), findsOneWidget);
-    expect(find.text('Profit and Loss'), findsNothing);
-    expect(find.text('Skip'), findsNothing);
-    expect(find.text('0 of 3 steps done'), findsNothing);
     expect(find.text('Chart of Accounts'), findsWidgets);
     expect(find.text('Sales Invoice'), findsWidgets);
     expect(find.text('Purchase Invoice'), findsWidgets);
     expect(find.text('Journal Entry'), findsWidgets);
+    expect(find.text('Home'), findsWidgets);
+    expect(find.text('Contact'), findsOneWidget);
+    expect(find.text('Notifications'), findsOneWidget);
+    expect(find.text('Theme'), findsOneWidget);
+    expect(find.text('Search'), findsWidgets);
+    expect(find.byType(AppBar), findsNothing);
+    expect(find.text('Coming soon'), findsNothing);
   });
 
-  testWidgets('unimplemented workspaces are clearly marked coming soon', (tester) async {
-    tester.view.physicalSize = const Size(1440, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(MaterialApp(home: DashboardPage(
-      organisation: organisation,
-      permissions: const {},
-      onSwitchOrganisation: (_) {},
-    )));
-    await tester.tap(find.byTooltip('Selling'));
-    await tester.pumpAndSettle();
-    expect(find.text('Coming soon'), findsOneWidget);
-    expect(find.textContaining('not available yet'), findsOneWidget);
+  testWidgets('unfinished workspace destinations are not exposed as coming soon pages', (tester) async {
+    await pumpDashboard(tester);
+    expect(find.text('Coming soon'), findsNothing);
+    expect(find.text('Stock'), findsNothing);
+    expect(find.text('Human Resources'), findsNothing);
+    expect(find.text('Payroll'), findsNothing);
   });
 
-  testWidgets('compact layout exposes the workspace navigation drawer',
-      (tester) async {
-    tester.view.physicalSize = const Size(480, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: DashboardPage(
-          organisation: organisation,
-          permissions: const {},
-          onSwitchOrganisation: (_) {},
-        ),
-      ),
-    );
-
+  testWidgets('compact layout exposes the workspace navigation drawer', (tester) async {
+    await pumpDashboard(tester, size: const Size(480, 900));
     expect(find.byTooltip('Open navigation'), findsOneWidget);
     await tester.tap(find.byTooltip('Open navigation'));
     await tester.pumpAndSettle();
