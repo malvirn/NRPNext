@@ -109,7 +109,7 @@ class _DashboardPageState extends State<DashboardPage> {
         surfaceTintColor: Colors.white,
         elevation: 0,
         titleSpacing: 16,
-        title: Text(_page, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFF252525))),
+        title: Text(_page, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFF172033))),
         leading: compact
             ? Builder(builder: (context) => IconButton(
                 tooltip: 'Open navigation',
@@ -495,7 +495,7 @@ class _SetupCard extends StatelessWidget {
           Row(children: [
             const SizedBox(width: 8),
             const Expanded(child: Text('Get your books ready', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-            TextButton(onPressed: onDismiss, child: const Text('Dismiss', style: TextStyle(color: Color(0xFF222222)))),
+            TextButton(onPressed: onDismiss, child: const Text('Dismiss', style: TextStyle(color: Color(0xFF667085)))),
           ]),
           const SizedBox(height: 14),
           Container(
@@ -513,7 +513,7 @@ class _SetupCard extends StatelessWidget {
                   const SizedBox(height: 10),
                   Wrap(spacing: 8, children: [
                     FilledButton(
-                      style: FilledButton.styleFrom(backgroundColor: const Color(0xFF202020), foregroundColor: Colors.white, visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10)),
+                      style: FilledButton.styleFrom(backgroundColor: const Color(0xFF1D36A8), foregroundColor: Colors.white, visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10)),
                       onPressed: () => onOpen('Chart of Accounts'),
                       child: const Text('Open Chart of Accounts'),
                     ),
