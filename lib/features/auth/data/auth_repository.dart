@@ -1,10 +1,14 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/config/app_config.dart';
+
 class AuthRepository {
   AuthRepository({SupabaseClient? client})
       : _client = client ?? Supabase.instance.client;
 
   final SupabaseClient _client;
+
+  String get _emailRedirectTo => '${AppConfig.fromEnvironment().authWebUrl}/confirm.html';
 
   User? get currentUser => _client.auth.currentUser;
   Stream<AuthState> get authStateChanges => _client.auth.onAuthStateChange;
@@ -28,6 +32,7 @@ class AuthRepository {
       email: email.trim(),
       password: password,
       data: {'full_name': fullName.trim()},
+      emailRedirectTo: _emailRedirectTo,
     );
     if (response.user == null) {
       throw AuthException('Account registration could not be started.');
@@ -49,11 +54,12 @@ class AuthRepository {
     await _client.auth.resend(
       type: OtpType.signup,
       email: email.trim(),
+      emailRedirectTo: _emailRedirectTo,
     );
   }
 
   Future<void> requestPasswordReset(String email) async {
-    await _client.auth.resetPasswordForEmail(email.trim());
+    await _client.auth.resetPasswordForEmail(email.trim(), redirectTo: _emailRedirectTo);
   }
 
   Future<void> verifyPasswordResetCode({
