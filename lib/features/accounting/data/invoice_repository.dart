@@ -140,6 +140,48 @@ class InvoiceRepository {
     });
   }
 
+
+  Future<List<Map<String, dynamic>>> loadPaymentAccounts(String organisationId) async {
+    final rows = await _client.from('accounts')
+        .select('id, code, name, account_type, is_active, is_control_account')
+        .eq('organization_id', organisationId)
+        .eq('account_type', 'asset')
+        .eq('is_active', true)
+        .eq('is_control_account', false)
+        .order('code');
+    return rows.cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> recordPayment({
+    required bool purchase,
+    required String organisationId,
+    required String documentId,
+    required String paymentNumber,
+    required double amount,
+    required String currencyCode,
+    required String method,
+    required String accountId,
+    String? reference,
+    String? notes,
+  }) async {
+    final result = await _client.rpc(
+      purchase ? 'record_supplier_payment' : 'record_customer_payment',
+      params: {
+        'p_organization_id': organisationId,
+        if (purchase) 'p_supplier_bill_id': documentId else 'p_invoice_id': documentId,
+        'p_payment_number': paymentNumber,
+        'p_amount': amount,
+        'p_currency_code': currencyCode,
+        'p_payment_method': method,
+        'p_idempotency_key': _uuid.v4(),
+        'p_account_id': accountId,
+        'p_reference_number': reference,
+        'p_notes': notes,
+      },
+    );
+    return Map<String, dynamic>.from(result as Map);
+  }
+
   static String _date(DateTime value) =>
       '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
 }
