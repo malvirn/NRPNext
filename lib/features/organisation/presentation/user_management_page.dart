@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/friendly_error.dart';
 import '../../../core/widgets/bizflo_states.dart';
@@ -22,7 +23,7 @@ class UserManagementPage extends StatefulWidget {
 }
 
 class _UserManagementPageState extends State<UserManagementPage> {
-  final _client = Supabase.instance.client;
+  SupabaseClient get _client => Supabase.instance.client;
   bool _loading = true;
   bool _busy = false;
   String? _error;
