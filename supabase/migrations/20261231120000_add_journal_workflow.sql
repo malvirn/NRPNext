@@ -109,9 +109,16 @@ BEGIN
       nullif(trim(v_line->>'description'), ''), v_debit, v_credit
     );
   END LOOP;
+  UPDATE public.journals SET
+    total_debit = (SELECT coalesce(sum(jl.debit), 0) FROM public.journal_lines jl
+      WHERE jl.journal_id = v_journal_id AND jl.organization_id = p_organization_id),
+    total_credit = (SELECT coalesce(sum(jl.credit), 0) FROM public.journal_lines jl
+      WHERE jl.journal_id = v_journal_id AND jl.organization_id = p_organization_id),
+    updated_at = now()
+  WHERE id = v_journal_id AND organization_id = p_organization_id;
   RETURN v_journal_id;
 END;
-$$;
+$;
 
 CREATE OR REPLACE FUNCTION public.submit_journal_for_approval(
   p_organization_id uuid,
