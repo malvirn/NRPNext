@@ -4,6 +4,9 @@
 
 begin;
 
+alter table public.organization_members
+  add column if not exists display_name text;
+
 create or replace function private.is_org_owner(p_organization_id uuid)
 returns boolean
 language sql
@@ -14,28 +17,7 @@ as $bizflo$
   select private.has_org_permission(p_organization_id, 'organization.delete');
 $bizflo$;
 
--- The account/profile directory is global to Auth. Organisation members may
--- see profiles for users who share an active organisation with them.
-drop policy if exists profiles_select_own on public.profiles;
-create policy profiles_select_org_member
-on public.profiles for select to authenticated
-using (
-  user_id = (select auth.uid())
-  or exists (
-    select 1
-    from public.organization_members target_member
-    join public.organization_members actor_member
-      on actor_member.organization_id = target_member.organization_id
-    where target_member.user_id = profiles.user_id
-      and target_member.status = 'active'
-      and actor_member.user_id = (select auth.uid())
-      and actor_member.status = 'active'
-  )
-);
-
--- Names and contact details remain self-editable only. The Edge Function uses
--- the guarded server-side transaction to update a member profile.
-
+-- Member display names are stored on organization_members so they are tenant-specific.
 
 create or replace function private.member_is_org_owner(
   p_organization_id uuid,
@@ -219,6 +201,7 @@ begin
   select m.id,
          jsonb_build_object(
            'status', m.status,
+           'display_name', m.display_name,
            'role_ids', coalesce((
              select jsonb_agg(mr.role_id)
              from public.member_roles mr
@@ -233,12 +216,6 @@ begin
   for update;
 
   v_is_new_member := v_member_id is null;
-
-  v_old_values := coalesce(v_old_values, '{}'::jsonb)
-    || jsonb_build_object(
-      'display_name',
-      (select p.display_name from public.profiles p where p.user_id = p_user_id)
-    );
 
   if p_action = 'suspend' then
     if v_member_id is null then
@@ -361,22 +338,17 @@ begin
     raise exception 'User account not found' using errcode = 'P0002';
   end if;
 
-  insert into public.profiles(user_id, display_name, updated_at)
-  values(p_user_id, trim(p_display_name), now())
-  on conflict(user_id) do update
-    set display_name = excluded.display_name,
-        updated_at = excluded.updated_at;
-
   if v_member_id is null then
     insert into public.organization_members(
-      organization_id, user_id, status, invited_by, joined_at
+      organization_id, user_id, display_name, status, invited_by, joined_at
     ) values (
-      p_organization_id, p_user_id, p_status, v_actor, case when p_status = 'active' then now() else null end
+      p_organization_id, p_user_id, trim(p_display_name), p_status, v_actor, case when p_status = 'active' then now() else null end
     )
     returning id into v_member_id;
   else
     update public.organization_members
-    set status = p_status,
+    set display_name = trim(p_display_name),
+        status = p_status,
         joined_at = case when p_status = 'active' then coalesce(joined_at, now()) else joined_at end,
         updated_at = now()
     where id = v_member_id and organization_id = p_organization_id;
@@ -410,6 +382,7 @@ begin
     'member_id', v_member_id,
     'user_id', p_user_id,
     'status', p_status,
+    'display_name', trim(p_display_name),
     'role_ids', to_jsonb(v_role_ids)
   );
 end;
