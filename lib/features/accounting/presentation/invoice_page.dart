@@ -533,7 +533,7 @@ class _InvoiceEditorState extends State<_InvoiceEditor> {
   Widget build(BuildContext context) => AlertDialog(
     title: Text('${widget.header == null ? 'New' : 'Edit'} ${widget.purchase ? 'purchase invoice' : 'sales invoice'}'),
     content: SizedBox(
-      width: 760,
+      width: MediaQuery.sizeOf(context).width > 900 ? 760 : MediaQuery.sizeOf(context).width * 0.88,
       child: Form(
         key: _formKey,
         child: SingleChildScrollView(
