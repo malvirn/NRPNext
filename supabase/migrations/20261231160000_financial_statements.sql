@@ -59,7 +59,26 @@ BEGIN
   LEFT JOIN public.journals j ON j.id=jl.journal_id AND j.organization_id=jl.organization_id AND j.status='posted' AND j.journal_date<=p_as_of_date
   WHERE a.organization_id=p_organization_id AND a.account_type IN ('asset','liability','equity')
   GROUP BY a.id,a.code,a.name,a.account_type,a.normal_balance
-  ORDER BY CASE a.account_type WHEN 'asset' THEN 1 WHEN 'liability' THEN 2 ELSE 3 END,a.code;
+  UNION ALL
+  SELECT NULL::uuid, 'CURRENT-EARNINGS'::text, 'Current earnings'::text, 'equity'::text,
+    0::numeric, 0::numeric,
+    coalesce((
+      SELECT sum(CASE WHEN earning_accounts.account_type='income'
+        THEN posted_lines.credit-posted_lines.debit
+        ELSE posted_lines.debit-posted_lines.credit END)
+      FROM public.accounts earning_accounts
+      JOIN public.journal_lines posted_lines
+        ON posted_lines.account_id=earning_accounts.id
+       AND posted_lines.organization_id=earning_accounts.organization_id
+      JOIN public.journals posted_journals
+        ON posted_journals.id=posted_lines.journal_id
+       AND posted_journals.organization_id=posted_lines.organization_id
+      WHERE earning_accounts.organization_id=p_organization_id
+        AND earning_accounts.account_type IN ('income','expense')
+        AND posted_journals.status='posted'
+        AND posted_journals.journal_date<=p_as_of_date
+    ),0)::numeric
+  ORDER BY CASE account_type WHEN 'asset' THEN 1 WHEN 'liability' THEN 2 ELSE 3 END,account_code;
 END; $$;
 
 REVOKE ALL ON FUNCTION public.get_trial_balance(uuid,date) FROM PUBLIC, anon;
