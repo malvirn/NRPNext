@@ -218,7 +218,7 @@ class _ChartOfAccountsPageState extends State<ChartOfAccountsPage> {
                               icon: const Icon(Icons.close, size: 17),
                             ),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: Theme.of(context).colorScheme.surface,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(9),
                         borderSide: const BorderSide(color: Color(0xFFE7E7E7)),
@@ -237,7 +237,7 @@ class _ChartOfAccountsPageState extends State<ChartOfAccountsPage> {
                     decoration: const InputDecoration(
                       labelText: 'Account type',
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: Theme.of(context).colorScheme.surface,
                       border: OutlineInputBorder(),
                     ),
                     items: const [
@@ -359,7 +359,7 @@ class _AccountGroupCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         border: Border.all(color: const Color(0xFFE7E7E7)),
         borderRadius: BorderRadius.circular(11),
       ),
@@ -368,7 +368,7 @@ class _AccountGroupCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
             decoration: const BoxDecoration(
-              color: Color(0xFFF8FAFE),
+              color: Theme.of(context).scaffoldBackgroundColor,
               borderRadius: BorderRadius.vertical(top: Radius.circular(11)),
             ),
             child: Row(
@@ -505,7 +505,7 @@ class _SummaryCard extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         border: Border.all(color: const Color(0xFFE5EAF2)),
         borderRadius: BorderRadius.circular(10),
       ),
