@@ -15,6 +15,7 @@ Future<void> _handleAuthLink(Uri uri) async {
   if (uri.scheme != 'bizflo' || uri.host != 'auth' || uri.path != '/callback') return;
   final refreshToken = uri.queryParameters['refresh_token'];
   if (refreshToken == null || refreshToken.isEmpty) return;
+  if (Supabase.instance.client.auth.currentSession?.refreshToken == refreshToken) return;
   try {
     await Supabase.instance.client.auth.setSession(refreshToken);
   } catch (error) {
