@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -11,8 +10,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app.dart';
 import 'core/config/app_config.dart';
 import 'core/database/local_database.dart';
-
-late final StreamSubscription<Uri> _authLinkSubscription;
 
 Future<void> _handleAuthLink(Uri uri) async {
   if (uri.scheme != 'bizflo' || uri.host != 'auth' || uri.path != '/callback') return;
@@ -36,7 +33,7 @@ Future<void> main() async {
   await fontLoader.load();
   final config = AppConfig.fromEnvironment();
   await Supabase.initialize(url: config.supabaseUrl, anonKey: config.supabaseAnonKey);
-  _authLinkSubscription = appLinks.uriLinkStream.listen(_handleAuthLink);
+  appLinks.uriLinkStream.listen(_handleAuthLink);
   await LocalDatabase.instance.initialize();
   runApp(const BizFloApp());
 }
