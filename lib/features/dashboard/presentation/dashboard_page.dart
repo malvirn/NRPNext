@@ -11,6 +11,7 @@ import '../../accounting/presentation/accounting_calendar_page.dart';
 import '../../accounting/presentation/chart_of_accounts_page.dart';
 import '../../accounting/presentation/journal_entry_page.dart';
 import '../../accounting/presentation/invoice_page.dart';
+import '../../parties/presentation/customer_supplier_page.dart';
 import '../../accounting/presentation/financial_report_page.dart';
 import '../../organisation/presentation/user_management_page.dart';
 
@@ -237,7 +238,11 @@ class _DashboardPageState extends State<DashboardPage> {
               duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 200),
               child: KeyedSubtree(
                 key: ValueKey(_page),
-                child: _page == 'Sales Invoice'
+                child: _page == 'Customers'
+                ? CustomerSupplierPage(organisationId: widget.organisation['id'] as String, purchase: false, permissions: widget.permissions)
+                : _page == 'Suppliers'
+                    ? CustomerSupplierPage(organisationId: widget.organisation['id'] as String, purchase: true, permissions: widget.permissions)
+                : _page == 'Sales Invoice'
                 ? InvoicePage(
                     organisationId: widget.organisation['id'] as String,
                     currencyCode: widget.organisation['base_currency'] as String? ?? 'USD',
@@ -400,13 +405,25 @@ class _SideNavigation extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = workspace == 'Accounts'
         ? _accountingNav
-        : <_NavItem>[
-            _NavItem('Home', Icons.home_outlined),
-            _NavItem('Dashboard', Icons.dashboard_outlined),
-            _NavItem('Transactions', Icons.receipt_long_outlined),
-            _NavItem('Reports', Icons.bar_chart_outlined),
-            _NavItem('Setup', Icons.settings_outlined),
-          ];
+        : workspace == 'Selling'
+            ? <_NavItem>[
+                _NavItem('Home', Icons.home_outlined),
+                _NavItem('Customers', Icons.people_outline),
+                _NavItem('Sales Invoice', Icons.receipt_long_outlined),
+              ]
+            : workspace == 'Buying'
+                ? <_NavItem>[
+                    _NavItem('Home', Icons.home_outlined),
+                    _NavItem('Suppliers', Icons.local_shipping_outlined),
+                    _NavItem('Purchase Invoice', Icons.description_outlined),
+                  ]
+                : <_NavItem>[
+                    _NavItem('Home', Icons.home_outlined),
+                    _NavItem('Dashboard', Icons.dashboard_outlined),
+                    _NavItem('Transactions', Icons.receipt_long_outlined),
+                    _NavItem('Reports', Icons.bar_chart_outlined),
+                    _NavItem('Setup', Icons.settings_outlined),
+                  ];
     return Container(
       color: Theme.of(context).colorScheme.surface,
       child: Column(
