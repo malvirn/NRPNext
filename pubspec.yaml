@@ -27,3 +27,5 @@ flutter:
   uses-material-design: true
   assets:
     - .env
+    - assets/fonts/inter_variable.ttf.base64
+    - assets/fonts/OFL.txt
