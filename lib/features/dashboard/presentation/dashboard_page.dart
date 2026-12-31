@@ -17,6 +17,7 @@ import '../../parties/presentation/customer_supplier_page.dart';
 import '../../accounting/presentation/financial_report_page.dart';
 import '../../organisation/presentation/user_management_page.dart';
 import '../../budgeting/presentation/budget_page.dart';
+import '../../stock/presentation/stock_page.dart';
 
 class _NavItem {
   const _NavItem(this.label, this.icon, {this.children = const []});
@@ -35,6 +36,7 @@ const _workspaces = <_NavItem>[
   _NavItem('Overview', Icons.home_outlined),
   _NavItem('Sales', Icons.point_of_sale_outlined),
   _NavItem('Purchases', Icons.shopping_cart_outlined),
+  _NavItem('Stock', Icons.inventory_2_outlined),
   _NavItem('Accounting', Icons.calculate_outlined),
   _NavItem('Budgeting', Icons.pie_chart_outline),
   _NavItem('Setup', Icons.settings_outlined),
@@ -80,7 +82,7 @@ class _DashboardPageState extends State<DashboardPage> {
   void _selectWorkspace(String value) {
     setState(() {
       _workspace = value;
-      _page = value == 'Overview' ? 'Home' : value == 'Sales' ? 'Sales Invoice' : value == 'Purchases' ? 'Purchase Invoice' : value == 'Accounting' ? 'Chart of Accounts' : value == 'Budgeting' ? 'Budget' : 'Users & Access';
+      _page = value == 'Overview' ? 'Home' : value == 'Sales' ? 'Sales Invoice' : value == 'Purchases' ? 'Purchase Invoice' : value == 'Stock' ? 'Products' : value == 'Accounting' ? 'Chart of Accounts' : value == 'Budgeting' ? 'Budget' : 'Users & Access';
     });
   }
 
@@ -190,6 +192,13 @@ class _DashboardPageState extends State<DashboardPage> {
                                     currencyCode: widget.organisation['base_currency'] as String? ?? 'USD',
                                     type: FinancialReportType.balanceSheet,
                                   )
+                    : ['Products', 'Warehouses', 'Stock On Hand', 'Stock Movements'].contains(_page)
+                        ? StockPage(
+                            organisationId: widget.organisation['id'] as String,
+                            currencyCode: widget.organisation['base_currency'] as String? ?? 'USD',
+                            permissions: widget.permissions,
+                            initialSection: _page,
+                          )
                     : _page == 'Budget'
                         ? BudgetPage(
                             organisationId: widget.organisation['id'] as String,
@@ -283,7 +292,11 @@ class _DashboardPageState extends State<DashboardPage> {
       'Users & Access': 'Invite and manage organisation members, assign the permissions they need, and remove access when it is no longer required.',
       'Fiscal Year': 'Maintain the organisation financial year dates before recording transactions in a new period.',
       'Accounting Period': 'Review period dates and controls before closing or reopening an accounting period.',
-      'Budget': 'Create a draft budget for a fiscal year, add account amounts for open accounting periods, then approve and close it. Only members with accounting management permission can make changes. Tap a draft budget line to edit its amount or notes.'
+      'Budget': 'Create a draft budget for a fiscal year, add account amounts for open accounting periods, then approve and close it. Only members with accounting management permission can make changes. Tap a draft budget line to edit its amount or notes.',
+      'Products': 'Maintain real product records with unique SKUs, units, categories, product type, cost and selling prices. Deactivate products instead of deleting their history.',
+      'Warehouses': 'Maintain active warehouse locations. Existing stock history is preserved when a warehouse is deactivated.',
+      'Stock On Hand': 'Review quantities by product and warehouse. Available quantity is on hand minus reserved stock. Record opening counts only from a verified physical count.',
+      'Stock Movements': 'Review the recorded stock ledger. Receipts, sales and opening counts are posted through the database movement function, not by editing balances directly.'
     };
     final guide = guides[_page] ?? 'This page does not have a verified workflow guide yet. Unfinished modules are being tracked in TODO.md and are not presented as completed features.';
     showDialog<void>(
@@ -328,7 +341,7 @@ class _DashboardPageState extends State<DashboardPage> {
     );
     controller.dispose();
     if (result == null || result.trim().isEmpty || !mounted) return;
-    final all = ['Home', 'Customers', 'Suppliers', 'Sales Invoice', 'Purchase Invoice', 'Budgeting', 'Budget', 'Setup', 'Users & Access', 'Fiscal Year', 'Accounting Period', ..._accountingNav.map((e) => e.label), ..._accountingNav.expand((e) => e.children)];
+    final all = ['Home', 'Customers', 'Suppliers', 'Sales Invoice', 'Purchase Invoice', 'Products', 'Warehouses', 'Stock On Hand', 'Stock Movements', 'Budgeting', 'Budget', 'Setup', 'Users & Access', 'Fiscal Year', 'Accounting Period', ..._accountingNav.map((e) => e.label), ..._accountingNav.expand((e) => e.children)];
     final match = all.where((e) => e.toLowerCase().contains(result.toLowerCase())).firstOrNull;
     if (match == 'Budgeting') {
       _selectPage('Budget');
@@ -618,6 +631,13 @@ class _SideNavigation extends StatelessWidget {
                     _NavItem('Suppliers', Icons.local_shipping_outlined),
                     _NavItem('Purchase Invoice', Icons.description_outlined),
                   ]
+                : workspace == 'Stock'
+                    ? <_NavItem>[
+                        _NavItem('Products', Icons.inventory_2_outlined),
+                        _NavItem('Warehouses', Icons.warehouse_outlined),
+                        _NavItem('Stock On Hand', Icons.inventory_outlined),
+                        _NavItem('Stock Movements', Icons.swap_vert),
+                      ]
                 : workspace == 'Accounting'
                     ? _accountingNav
                     : workspace == 'Budgeting'
