@@ -205,6 +205,27 @@ async function enforceResendLimit(admin: ReturnType<typeof createClient>, orgId:
   }
 }
 
+async function recordInviteSent(
+  admin: ReturnType<typeof createClient>,
+  orgId: string,
+  actorId: string,
+  memberId: string,
+  userId: string,
+) {
+  const { error } = await admin.from("audit_logs").insert({
+    organization_id: orgId,
+    actor_user_id: actorId,
+    action: "member.invite_sent",
+    entity_type: "organization_member",
+    entity_id: memberId,
+    new_values: { user_id: userId },
+  });
+  if (error) {
+    console.error("Could not record invitation audit event", error.message);
+    throw new Error("The email was sent, but the invitation audit record could not be saved.");
+  }
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return json(405, { error: "Use POST for this request." });
@@ -398,13 +419,14 @@ Deno.serve(async (request: Request) => {
         html = existingAccountEmail(String(body.organization_name ?? "your organisation"));
       }
       await sendEmail(targetUser!.email!, "BizFlo ERP organisation access", html);
-      const { error } = await userClient.rpc("manage_organization_member", {
-        p_organization_id: orgId,
-        p_user_id: targetUser!.id,
-        p_role_ids: null,
-        p_action: "invite_sent",
-      });
-      if (error) throw new Error("The email was sent, but the audit record could not be saved. Contact an organisation owner.");
+      const { data: memberRow, error: memberRowError } = await admin
+        .from("organization_members")
+        .select("id")
+        .eq("organization_id", orgId)
+        .eq("user_id", targetUser!.id)
+        .single();
+      if (memberRowError || !memberRow) throw new Error("The email was sent, but the member record could not be found.");
+      await recordInviteSent(admin, orgId, actor.id, memberRow.id, targetUser!.id);
       return json(200, { ok: true, message: "Invitation email sent." });
     }
 
@@ -470,13 +492,7 @@ Deno.serve(async (request: Request) => {
       );
     }
 
-    const { error: auditError } = await userClient.rpc("manage_organization_member", {
-      p_organization_id: orgId,
-      p_user_id: targetUser.id,
-      p_role_ids: null,
-      p_action: "invite_sent",
-    });
-    if (auditError) throw new Error("The member was saved, but the invitation audit record could not be saved.");
+    await recordInviteSent(admin, orgId, actor.id, memberResult.member_id, targetUser.id);
 
     return json(200, {
       ok: true,
