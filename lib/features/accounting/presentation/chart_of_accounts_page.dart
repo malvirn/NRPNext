@@ -234,7 +234,7 @@ class _ChartOfAccountsPageState extends State<ChartOfAccountsPage> {
                   width: 180,
                   child: DropdownButtonFormField<String>(
                     value: _type,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Account type',
                       filled: true,
                       fillColor: Theme.of(context).colorScheme.surface,
@@ -367,7 +367,7 @@ class _AccountGroupCard extends StatelessWidget {
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: Theme.of(context).scaffoldBackgroundColor,
               borderRadius: BorderRadius.vertical(top: Radius.circular(11)),
             ),
