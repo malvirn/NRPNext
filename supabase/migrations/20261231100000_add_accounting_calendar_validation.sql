@@ -35,6 +35,10 @@ BEGIN
     RAISE EXCEPTION 'The selected fiscal year does not belong to this organisation.';
   END IF;
 
+  IF parent_year.status <> 'open' THEN
+    RAISE EXCEPTION 'Accounting periods can only be created or changed under an open fiscal year.';
+  END IF;
+
   IF NEW.starts_on < parent_year.starts_on OR NEW.ends_on > parent_year.ends_on THEN
     RAISE EXCEPTION 'Accounting periods must fall within their fiscal year.';
   END IF;
@@ -71,6 +75,9 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
+  IF OLD.status IN ('closed', 'locked') AND NEW.status = 'open' THEN
+    RAISE EXCEPTION 'A closed or locked fiscal year cannot be reopened.';
+  END IF;
   IF OLD.status = 'locked' AND NEW.status <> 'locked' THEN
     RAISE EXCEPTION 'A locked fiscal year cannot be reopened.';
   END IF;
