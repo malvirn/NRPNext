@@ -101,8 +101,43 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION private.ensure_unique_organization_slug()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_base text;
+BEGIN
+  v_base := trim(both '-' from regexp_replace(lower(trim(NEW.slug)), '[^a-z0-9]+', '-', 'g'));
+  IF length(v_base) < 2 THEN
+    RAISE EXCEPTION 'Organisation name must produce a valid slug';
+  END IF;
+  NEW.slug := v_base;
+  IF EXISTS (SELECT 1 FROM public.organizations o WHERE o.slug = NEW.slug) THEN
+    LOOP
+      NEW.slug := left(v_base, 140) || '-' || lower(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
+      EXIT WHEN NOT EXISTS (SELECT 1 FROM public.organizations o WHERE o.slug = NEW.slug);
+    END LOOP;
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
 DO $migration$
 BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'organizations_unique_slug_before_insert'
+      AND tgrelid = 'public.organizations'::regclass
+      AND NOT tgisinternal
+  ) THEN
+    CREATE TRIGGER organizations_unique_slug_before_insert
+      BEFORE INSERT ON public.organizations
+      FOR EACH ROW EXECUTE FUNCTION private.ensure_unique_organization_slug();
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgname = 'organizations_seed_accounts_after_insert'
