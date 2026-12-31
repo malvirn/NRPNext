@@ -38,6 +38,35 @@ class LocalDatabase {
           await _ensureColumn(db, 'local_outbox', 'user_id', 'TEXT');
           await _ensureColumn(db, 'local_records', 'user_id', 'TEXT');
           await db.execute('''
+            CREATE TABLE IF NOT EXISTS cached_organisations_v4 (
+              id TEXT NOT NULL, user_id TEXT NOT NULL, name TEXT NOT NULL,
+              currency_code TEXT, last_synced_at TEXT, PRIMARY KEY(id,user_id)
+            )
+          ''');
+          await db.execute('''
+            INSERT OR REPLACE INTO cached_organisations_v4
+              (id,user_id,name,currency_code,last_synced_at)
+            SELECT id,user_id,name,currency_code,last_synced_at
+            FROM cached_organisations WHERE user_id IS NOT NULL
+          ''');
+          await db.execute('DROP TABLE cached_organisations');
+          await db.execute('ALTER TABLE cached_organisations_v4 RENAME TO cached_organisations');
+          await db.execute('''
+            CREATE TABLE IF NOT EXISTS cached_permissions_v4 (
+              organisation_id TEXT NOT NULL, user_id TEXT NOT NULL,
+              permissions_json TEXT NOT NULL, last_synced_at TEXT NOT NULL,
+              PRIMARY KEY(organisation_id,user_id)
+            )
+          ''');
+          await db.execute('''
+            INSERT OR REPLACE INTO cached_permissions_v4
+              (organisation_id,user_id,permissions_json,last_synced_at)
+            SELECT organisation_id,user_id,permissions_json,last_synced_at
+            FROM cached_permissions WHERE user_id IS NOT NULL
+          ''');
+          await db.execute('DROP TABLE cached_permissions');
+          await db.execute('ALTER TABLE cached_permissions_v4 RENAME TO cached_permissions');
+          await db.execute('''
             CREATE TABLE IF NOT EXISTS local_records_v4 (
               organisation_id TEXT NOT NULL,
               user_id TEXT NOT NULL,
