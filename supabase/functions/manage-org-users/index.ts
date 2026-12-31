@@ -31,6 +31,12 @@ const escapeHtml = (value: string): string =>
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   })[character]!);
 
+const permissionCode = (item: any): string | undefined => {
+  const relation = item?.permissions;
+  const permission = Array.isArray(relation) ? relation[0] : relation;
+  return typeof permission?.code === "string" ? permission.code : undefined;
+};
+
 async function sendEmail(to: string, subject: string, html: string) {
   const apiKey = required(Deno.env.get("RESEND_API_KEY"), "RESEND_API_KEY");
   const from = required(Deno.env.get("RESEND_FROM_EMAIL"), "RESEND_FROM_EMAIL");
@@ -115,9 +121,11 @@ async function getActorPermissions(userClient: BizFloSupabaseClient, orgId: stri
 
   const permissions = new Set<string>();
   for (const assignment of assignments ?? []) {
-    const role = assignment.roles as { role_permissions?: Array<{ permissions?: { code?: string } | null }> } | null;
+    const roleRelation = (assignment as any).roles;
+    const role = Array.isArray(roleRelation) ? roleRelation[0] : roleRelation;
     for (const item of role?.role_permissions ?? []) {
-      if (item.permissions?.code) permissions.add(item.permissions.code);
+      const code = permissionCode(item);
+      if (code) permissions.add(code);
     }
   }
   if (!permissions.has("members.manage")) {
@@ -149,10 +157,7 @@ async function resolveRole(
   if (baseError || !baseRole) throw new Error("The selected role is not available in this organisation.");
 
   const currentCodes = (baseRole.role_permissions ?? [])
-    .map((item: any) => {
-      const permission = Array.isArray(item.permissions) ? item.permissions[0] : item.permissions;
-      return permission?.code as string | undefined;
-    })
+    .map(permissionCode)
     .filter((code: string | undefined): code is string => Boolean(code))
     .sort();
 
@@ -387,7 +392,7 @@ Deno.serve(async (request: Request) => {
         description: role.description,
         is_system: role.is_system,
         permission_codes: (role.role_permissions ?? [])
-          .map((item: any) => item.permissions?.code)
+          .map(permissionCode)
           .filter((code: string | undefined): code is string => Boolean(code))
           .sort(),
       }));
