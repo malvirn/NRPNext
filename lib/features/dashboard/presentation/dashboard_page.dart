@@ -369,21 +369,20 @@ class _DashboardPageState extends State<DashboardPage> {
 
 /// Frosted panel used by the sidebar and footer.
 class _Glass extends StatelessWidget {
-  const _Glass({required this.child, this.radius = 24});
+  const _Glass({required this.child});
   final Widget child;
-  final double radius;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
+      borderRadius: BorderRadius.circular(24),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: scheme.surface.withValues(alpha: .55),
-            borderRadius: BorderRadius.circular(radius),
+            borderRadius: BorderRadius.circular(24),
             border: Border.all(color: scheme.onSurface.withValues(alpha: .14)),
           ),
           child: Material(type: MaterialType.transparency, child: child),
