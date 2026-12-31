@@ -1,0 +1,337 @@
+-- BizFlo ERP: secure organisation membership and access management.
+-- Apply once after reviewing against the target database.
+-- Existing organisations, members, roles and permissions are preserved.
+
+begin;
+
+create or replace function private.is_org_owner(p_organization_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select private.has_org_permission(p_organization_id, 'organization.delete');
+$$;
+
+create or replace function private.member_is_org_owner(
+  p_organization_id uuid,
+  p_member_id uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.organization_members m
+    join public.member_roles mr
+      on mr.member_id = m.id and mr.organization_id = m.organization_id
+    join public.role_permissions rp
+      on rp.role_id = mr.role_id and rp.organization_id = mr.organization_id
+    join public.permissions p on p.id = rp.permission_id
+    where m.id = p_member_id
+      and m.organization_id = p_organization_id
+      and m.status = 'active'
+      and p.code = 'organization.delete'
+  );
+$$;
+
+create or replace function private.role_is_within_actor_access(
+  p_organization_id uuid,
+  p_role_id uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select private.is_org_owner(p_organization_id)
+    or not exists (
+      select 1
+      from public.role_permissions rp
+      join public.permissions p on p.id = rp.permission_id
+      where rp.organization_id = p_organization_id
+        and rp.role_id = p_role_id
+        and not private.has_org_permission(p_organization_id, p.code)
+    );
+$$;
+
+-- A manager may only edit a role whose current permissions are no broader
+-- than the manager's own permissions. Owners retain full control.
+drop policy if exists roles_update_manage on public.roles;
+create policy roles_update_manage
+on public.roles for update to authenticated
+using (
+  private.has_org_permission(organization_id, 'roles.manage')
+  and private.role_is_within_actor_access(organization_id, id)
+)
+with check (
+  private.has_org_permission(organization_id, 'roles.manage')
+  and private.role_is_within_actor_access(organization_id, id)
+);
+
+drop policy if exists roles_delete_manage on public.roles;
+create policy roles_delete_manage
+on public.roles for delete to authenticated
+using (
+  private.has_org_permission(organization_id, 'roles.manage')
+  and private.role_is_within_actor_access(organization_id, id)
+  and not is_system
+);
+
+-- Prevent an administrator from adding a permission they do not personally
+-- possess to a role, including their own role.
+drop policy if exists role_permissions_insert_manage on public.role_permissions;
+create policy role_permissions_insert_manage
+on public.role_permissions for insert to authenticated
+with check (
+  private.has_org_permission(organization_id, 'roles.manage')
+  and private.role_is_within_actor_access(organization_id, role_id)
+  and (
+    private.is_org_owner(organization_id)
+    or exists (
+      select 1
+      from public.permissions p
+      where p.id = permission_id
+        and private.has_org_permission(organization_id, p.code)
+    )
+  )
+);
+
+drop policy if exists role_permissions_delete_manage on public.role_permissions;
+create policy role_permissions_delete_manage
+on public.role_permissions for delete to authenticated
+using (
+  private.has_org_permission(organization_id, 'roles.manage')
+  and private.role_is_within_actor_access(organization_id, role_id)
+);
+
+-- Membership and role assignments are changed only through the guarded
+-- transaction below. This closes the old direct-write policies that allowed
+-- an admin to assign an unrestricted role or remove the final owner.
+drop policy if exists organization_members_insert_manage on public.organization_members;
+drop policy if exists organization_members_update_manage on public.organization_members;
+drop policy if exists organization_members_delete_manage on public.organization_members;
+drop policy if exists member_roles_insert_manage on public.member_roles;
+drop policy if exists member_roles_update_manage on public.member_roles;
+drop policy if exists member_roles_delete_manage on public.member_roles;
+
+create or replace function public.manage_organization_member(
+  p_organization_id uuid,
+  p_user_id uuid,
+  p_role_ids uuid[] default null,
+  p_action text default 'upsert'
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := (select auth.uid());
+  v_member_id uuid;
+  v_is_owner boolean;
+  v_was_owner boolean := false;
+  v_owner_count integer := 0;
+  v_old_values jsonb;
+  v_role_ids uuid[];
+begin
+  if v_actor is null then
+    raise exception 'Sign in to manage organisation members' using errcode = '42501';
+  end if;
+
+  perform 1
+  from public.organizations o
+  where o.id = p_organization_id
+  for update;
+
+  if not found then
+    raise exception 'Organisation not found' using errcode = 'P0002';
+  end if;
+
+  if not private.has_org_permission(p_organization_id, 'members.manage') then
+    raise exception 'You do not have permission to manage members' using errcode = '42501';
+  end if;
+
+  v_is_owner := private.is_org_owner(p_organization_id);
+
+  select m.id,
+         jsonb_build_object(
+           'status', m.status,
+           'role_ids', coalesce((
+             select jsonb_agg(mr.role_id)
+             from public.member_roles mr
+             where mr.member_id = m.id
+               and mr.organization_id = m.organization_id
+           ), '[]'::jsonb)
+         )
+  into v_member_id, v_old_values
+  from public.organization_members m
+  where m.organization_id = p_organization_id
+    and m.user_id = p_user_id
+  for update;
+
+  if p_action = 'invite_sent' then
+    if v_member_id is null then
+      raise exception 'Organisation member not found' using errcode = 'P0002';
+    end if;
+    insert into public.audit_logs(
+      organization_id, actor_user_id, action, entity_type, entity_id, new_values
+    ) values (
+      p_organization_id, v_actor, 'member.invite_sent',
+      'organization_member', v_member_id,
+      jsonb_build_object('user_id', p_user_id)
+    );
+    return jsonb_build_object('member_id', v_member_id, 'action', p_action);
+  end if;
+
+  if p_action = 'suspend' then
+    if v_member_id is null then
+      raise exception 'Organisation member not found' using errcode = 'P0002';
+    end if;
+
+    v_was_owner := private.member_is_org_owner(p_organization_id, v_member_id);
+    if v_was_owner then
+      if not v_is_owner then
+        raise exception 'Only an owner can deactivate another owner' using errcode = '42501';
+      end if;
+      select count(distinct m.id)::integer into v_owner_count
+      from public.organization_members m
+      where m.organization_id = p_organization_id
+        and m.status = 'active'
+        and private.member_is_org_owner(p_organization_id, m.id);
+      if v_owner_count <= 1 then
+        raise exception 'The last organisation owner cannot be deactivated' using errcode = '23514';
+      end if;
+    end if;
+
+    update public.organization_members
+    set status = 'suspended', updated_at = now()
+    where id = v_member_id and organization_id = p_organization_id;
+
+    insert into public.audit_logs(
+      organization_id, actor_user_id, action, entity_type, entity_id,
+      old_values, new_values
+    ) values (
+      p_organization_id, v_actor, 'member.deactivated',
+      'organization_member', v_member_id, v_old_values,
+      jsonb_build_object('status', 'suspended', 'user_id', p_user_id)
+    );
+    return jsonb_build_object('member_id', v_member_id, 'status', 'suspended');
+  end if;
+
+  if p_action <> 'upsert' then
+    raise exception 'Unsupported member action' using errcode = '22023';
+  end if;
+
+  if p_role_ids is null or cardinality(p_role_ids) = 0 then
+    raise exception 'Select at least one access role' using errcode = '22023';
+  end if;
+
+  select array_agg(distinct x) into v_role_ids
+  from unnest(p_role_ids) as x;
+
+  if cardinality(v_role_ids) <> (
+    select count(*) from public.roles r
+    where r.organization_id = p_organization_id
+      and r.id = any(v_role_ids)
+  ) then
+    raise exception 'One or more selected roles are not part of this organisation' using errcode = '23503';
+  end if;
+
+  if exists (
+    select 1
+    from unnest(v_role_ids) selected(role_id)
+    where not private.role_is_within_actor_access(p_organization_id, selected.role_id)
+  ) then
+    raise exception 'You cannot grant access that you do not have yourself' using errcode = '42501';
+  end if;
+
+  if v_member_id is not null then
+    v_was_owner := private.member_is_org_owner(p_organization_id, v_member_id);
+  end if;
+
+  if v_was_owner and not exists (
+    select 1
+    from public.role_permissions rp
+    join public.permissions p on p.id = rp.permission_id
+    where rp.organization_id = p_organization_id
+      and rp.role_id = any(v_role_ids)
+      and p.code = 'organization.delete'
+  ) then
+    if not v_is_owner then
+      raise exception 'Only an owner can change another owner access' using errcode = '42501';
+    end if;
+    select count(distinct m.id)::integer into v_owner_count
+    from public.organization_members m
+    where m.organization_id = p_organization_id
+      and m.status = 'active'
+      and private.member_is_org_owner(p_organization_id, m.id);
+    if v_owner_count <= 1 then
+      raise exception 'The last organisation owner cannot lose owner access' using errcode = '23514';
+    end if;
+  end if;
+
+  if not exists (select 1 from auth.users u where u.id = p_user_id) then
+    raise exception 'User account not found' using errcode = 'P0002';
+  end if;
+
+  if v_member_id is null then
+    insert into public.organization_members(
+      organization_id, user_id, status, invited_by, joined_at
+    ) values (
+      p_organization_id, p_user_id, 'active', v_actor, now()
+    )
+    returning id into v_member_id;
+  else
+    update public.organization_members
+    set status = 'active',
+        joined_at = coalesce(joined_at, now()),
+        updated_at = now()
+    where id = v_member_id and organization_id = p_organization_id;
+  end if;
+
+  delete from public.member_roles
+  where member_id = v_member_id and organization_id = p_organization_id;
+
+  insert into public.member_roles(
+    organization_id, member_id, role_id, assigned_by
+  )
+  select p_organization_id, v_member_id, selected.role_id, v_actor
+  from unnest(v_role_ids) as selected(role_id);
+
+  insert into public.audit_logs(
+    organization_id, actor_user_id, action, entity_type, entity_id,
+    old_values, new_values
+  ) values (
+    p_organization_id, v_actor,
+    case when v_old_values is null then 'member.added' else 'member.access_updated' end,
+    'organization_member', v_member_id, v_old_values,
+    jsonb_build_object(
+      'user_id', p_user_id,
+      'status', 'active',
+      'role_ids', to_jsonb(v_role_ids)
+    )
+  );
+
+  return jsonb_build_object(
+    'member_id', v_member_id,
+    'user_id', p_user_id,
+    'status', 'active',
+    'role_ids', to_jsonb(v_role_ids)
+  );
+end;
+$$;
+
+revoke all on function public.manage_organization_member(uuid, uuid, uuid[], text) from public;
+grant execute on function public.manage_organization_member(uuid, uuid, uuid[], text) to authenticated;
+
+grant execute on function private.is_org_owner(uuid) to authenticated;
+grant execute on function private.member_is_org_owner(uuid, uuid) to authenticated;
+grant execute on function private.role_is_within_actor_access(uuid, uuid) to authenticated;
+
+commit;
