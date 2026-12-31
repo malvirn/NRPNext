@@ -6,6 +6,7 @@ import '../../auth/data/auth_repository.dart';
 import '../../auth/presentation/login_page.dart';
 import '../../dashboard/presentation/dashboard_page.dart';
 import '../data/organisation_repository.dart';
+import '../../../core/widgets/about_page.dart';
 
 class OrganisationPage extends StatefulWidget {
   const OrganisationPage({super.key, this.autoOpenSingleOrganisation = true});
@@ -174,6 +175,11 @@ class _OrganisationPageState extends State<OrganisationPage> {
       appBar: AppBar(
         title: const Text('Choose organisation'),
         actions: [
+          IconButton(
+            tooltip: 'About',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AboutPage())),
+            icon: const Icon(Icons.info_outline),
+          ),
           IconButton(
             tooltip: 'Refresh',
             onPressed: _busy ? null : _refresh,
