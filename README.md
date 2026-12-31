@@ -1,6 +1,6 @@
 # BizFlo ERP Flutter application
 
-Offline-first Flutter client for the BizFlo Supabase project.
+Flutter client for the BizFlo Supabase project, with local caching and an outbox for changes awaiting future sync support.
 
 ## Included in this first milestone
 
@@ -8,8 +8,8 @@ Offline-first Flutter client for the BizFlo Supabase project.
 - Supabase email/password sign-in
 - Organisation membership lookup
 - SQLite database initialisation for Android and Linux/Windows desktop
-- Local outbox table for offline changes
-- Initial sync service boundary
+- Local SQLite cache and pending-change outbox
+- Sync RPC integration is not enabled yet. Pending changes remain on the device until domain-specific sync dispatch is implemented.
 
 ## Setup on Ubuntu
 
@@ -59,6 +59,6 @@ flutter run
 
 ## Current limitations
 
-The sync service is intentionally not pretending to be complete. The next implementation step is to connect device registration, batch creation, per-entity RPC dispatch, result tracking, conflict handling and batch completion to the database functions already installed in ZimBrain.
+Automatic offline synchronisation is not available yet. The app stores queued changes locally but does not upload or apply them. The `syncPendingItems` entry point explicitly reports that sync is unavailable, so no pending item is silently marked as applied.
 
 The first milestone also needs a real test account and at least one organisation before the sign-in and organisation flow can be exercised end-to-end.
