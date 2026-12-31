@@ -102,11 +102,11 @@ class _DashboardPageState extends State<DashboardPage> {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final organisationName = widget.organisation['name'] as String? ?? 'Company';
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FB),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         toolbarHeight: 60,
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         titleSpacing: 16,
         title: Text(_page, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFF172033))),
@@ -279,7 +279,7 @@ class _WorkspaceRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         width: 64,
-        color: const Color(0xFFF8FAFE),
+        color: Theme.of(context).scaffoldBackgroundColor,
         child: Column(
           children: [
             const SizedBox(height: 8),
@@ -305,7 +305,7 @@ class _WorkspaceRail extends StatelessWidget {
                 ],
               ),
             ),
-            const CircleAvatar(radius: 13, backgroundColor: Color(0xFFF0E4F7), child: Text('MG', style: TextStyle(fontSize: 9, color: Color(0xFF8A4CB5)))),
+            const CircleAvatar(radius: 13, backgroundColor: Color(0xFF9DB6FF), child: Text('MG', style: TextStyle(fontSize: 9, color: Color(0xFF1D36A8)))),
             const SizedBox(height: 14),
           ],
         ),
@@ -338,7 +338,7 @@ class _SideNavigation extends StatelessWidget {
             _NavItem('Setup', Icons.settings_outlined),
           ];
     return Container(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       child: Column(
         children: [
           InkWell(
@@ -488,7 +488,7 @@ class _SetupCard extends StatelessWidget {
     ];
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
-      decoration: BoxDecoration(color: const Color(0xFFF5F7FB), borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor, borderRadius: BorderRadius.circular(12)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -608,7 +608,7 @@ class _SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE5EAF2)), borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, border: Border.all(color: Theme.of(context).dividerColor), borderRadius: BorderRadius.circular(12)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
           const SizedBox(height: 14),
