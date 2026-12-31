@@ -58,9 +58,13 @@ class _BizFloSplashScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AnimatedScale(
-              scale: 1,
+            TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: reduceMotion ? 1 : 0.88, end: 1),
               duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 200),
+              builder: (context, scale, child) => Transform.scale(
+                scale: scale,
+                child: child,
+              ),
               child: const BizFloMark(size: 64),
             ),
             const SizedBox(height: 18),
