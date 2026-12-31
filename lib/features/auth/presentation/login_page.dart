@@ -18,7 +18,7 @@ class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  final _auth = AuthRepository();
+  late final _auth = AuthRepository();
   bool _busy = false;
   bool _hidePassword = true;
   String? _error;
