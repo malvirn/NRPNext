@@ -17,6 +17,7 @@ void main() {
     Widget page, {
     double height = 820,
   }) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.binding.setSurfaceSize(Size(width, height));
     await tester.pumpWidget(BizFloApp(home: page));
     await tester.pumpAndSettle();
