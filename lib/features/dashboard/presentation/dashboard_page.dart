@@ -122,7 +122,7 @@ class _DashboardPageState extends State<DashboardPage> {
             IconButton(
               tooltip: _sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation',
               onPressed: () => setState(() => _sidebarCollapsed = !_sidebarCollapsed),
-              icon: Icon(_sidebarCollapsed ? Icons.view_sidebar_outlined : Icons.left_panel_close_outlined),
+              icon: Icon(_sidebarCollapsed ? Icons.view_sidebar_outlined : Icons.menu_open),
             ),
           IconButton(tooltip: 'Search', onPressed: () => _showSearch(context), icon: const Icon(Icons.search, size: 20)),
           PopupMenuButton<String>(
