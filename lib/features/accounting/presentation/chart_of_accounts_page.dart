@@ -128,7 +128,7 @@ class _ChartOfAccountsPageState extends State<ChartOfAccountsPage> {
     future: _data,
     builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) {
-        return const Center(child: CircularProgressIndicator());
+        return const BizFloLoadingState(rows: 5);
       }
       if (snapshot.hasError) {
         return Center(
