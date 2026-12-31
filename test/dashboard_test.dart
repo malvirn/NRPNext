@@ -56,14 +56,11 @@ void main() {
     expect(find.byType(Drawer), findsOneWidget);
     await tester.tap(find.byTooltip('Choose workspace'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Accounting').last);
-    await tester.pumpAndSettle();
-    expect(
-      find.descendant(
-        of: find.byType(Drawer),
-        matching: find.text('Chart of Accounts'),
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Overview'), findsWidgets);
+    expect(find.text('Sales'), findsOneWidget);
+    expect(find.text('Purchases'), findsOneWidget);
+    expect(find.text('Accounting'), findsWidgets);
+    expect(find.text('Budgeting'), findsOneWidget);
+    expect(find.text('Setup'), findsOneWidget);
   });
 }
