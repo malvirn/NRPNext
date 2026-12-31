@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/friendly_error.dart';
-
 import '../data/auth_repository.dart';
 
 class VerifyEmailPage extends StatefulWidget {
@@ -13,36 +11,21 @@ class VerifyEmailPage extends StatefulWidget {
 }
 
 class _VerifyEmailPageState extends State<VerifyEmailPage> {
-  final _code = TextEditingController();
   bool _busy = false;
-  String? _error;
-
-  @override
-  void dispose() { _code.dispose(); super.dispose(); }
-
-  Future<void> _verify() async {
-    if (_code.text.trim().length < 6) {
-      setState(() => _error = 'Enter the verification code from your email.');
-      return;
-    }
-    setState(() { _busy = true; _error = null; });
-    try {
-      await AuthRepository().verifySignUpCode(email: widget.email, code: _code.text);
-      if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
-    } catch (error) {
-      if (mounted) setState(() => _error = friendlyErrorMessage(error));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
+  String? _message;
+  bool _sent = false;
 
   Future<void> _resend() async {
-    setState(() { _busy = true; _error = null; });
+    setState(() { _busy = true; _message = null; });
     try {
-      await AuthRepository().resendSignUpCode(widget.email);
-      if (mounted) setState(() => _error = 'A new code has been sent to your email.');
-    } catch (error) {
-      if (mounted) setState(() => _error = friendlyErrorMessage(error));
+      await AuthRepository().resendSignUpLink(widget.email);
+      if (mounted) setState(() {
+        _sent = true;
+        _message = 'A fresh confirmation link has been sent. Check your inbox and spam folder.';
+      });
+    } catch (_) {
+      if (mounted) setState(() => _message =
+          'We could not send the link. Check your connection and try again in a moment.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -50,37 +33,44 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Verify email')),
+        appBar: AppBar(title: const Text('Confirm your email')),
         body: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
+            constraints: const BoxConstraints(maxWidth: 440),
             child: Padding(
               padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Icon(Icons.mark_email_read_outlined, size: 48),
-                  const SizedBox(height: 16),
-                  Text('Check your inbox', style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center),
-                  const SizedBox(height: 8),
-                  Text('Enter the verification code sent to ${widget.email}.', textAlign: TextAlign.center),
-                  const SizedBox(height: 22),
-                  TextField(
-                    controller: _code,
-                    keyboardType: TextInputType.number,
-                    textAlign: TextAlign.center,
-                    maxLength: 8,
-                    decoration: const InputDecoration(labelText: 'Email verification code', counterText: ''),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Icon(Icons.mark_email_read_outlined, size: 52),
+                      const SizedBox(height: 18),
+                      Text('Check your inbox',
+                          style: Theme.of(context).textTheme.headlineSmall,
+                          textAlign: TextAlign.center),
+                      const SizedBox(height: 10),
+                      Text(
+                        'We sent a confirmation link to ${widget.email}. Open it on this device to confirm your account and return to BizFlo.',
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 18),
+                      if (_message != null)
+                        Text(_message!, textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodySmall),
+                      FilledButton(
+                        onPressed: _busy ? null : _resend,
+                        child: Text(_busy ? 'Sending...' : _sent ? 'Resend confirmation link' : 'Send confirmation link again'),
+                      ),
+                      TextButton(
+                        onPressed: _busy ? null : () => Navigator.of(context).pop(),
+                        child: const Text('Back to sign in'),
+                      ),
+                    ],
                   ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 10),
-                    Text(_error!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: Colors.red)),
-                  ],
-                  const SizedBox(height: 16),
-                  FilledButton(onPressed: _busy ? null : _verify, child: const Text('Verify email')),
-                  TextButton(onPressed: _busy ? null : _resend, child: const Text('Resend code')),
-                ],
+                ),
               ),
             ),
           ),
