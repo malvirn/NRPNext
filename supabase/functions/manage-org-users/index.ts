@@ -398,7 +398,9 @@ Deno.serve(async (request: Request) => {
       }));
       const members = (memberRows ?? []).map((member: any) => {
         const user = userById.get(member.user_id);
-        const memberRoles = (member.member_roles ?? []).map((assignment: any) => assignment.roles).filter(Boolean);
+        const memberRoles = (member.member_roles ?? [])
+          .map((assignment: any) => Array.isArray(assignment.roles) ? assignment.roles[0] : assignment.roles)
+          .filter(Boolean);
         return {
           id: member.id,
           user_id: member.user_id,
