@@ -459,6 +459,15 @@ begin
     raise exception 'Sign in to accept organisation invitations' using errcode = '42501';
   end if;
 
+  if exists (
+    select 1
+    from auth.users u
+    where u.id = v_actor
+      and coalesce((u.raw_app_meta_data->>'must_change_password')::boolean, false)
+  ) then
+    raise exception 'Change your temporary password before accepting this invitation' using errcode = '42501';
+  end if;
+
   for v_member in
     update public.organization_members
     set status = 'active',
