@@ -78,7 +78,7 @@ BEGIN
         AND posted_journals.status='posted'
         AND posted_journals.journal_date<=p_as_of_date
     ),0)::numeric
-  ORDER BY CASE account_type WHEN 'asset' THEN 1 WHEN 'liability' THEN 2 ELSE 3 END,account_code;
+  ORDER BY account_type,account_code;
 END; $$;
 
 REVOKE ALL ON FUNCTION public.get_trial_balance(uuid,date) FROM PUBLIC, anon;
