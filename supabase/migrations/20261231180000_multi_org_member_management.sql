@@ -420,7 +420,7 @@ returns integer
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $bizflo_accept$
 declare
   v_actor uuid := (select auth.uid());
   v_member record;
@@ -451,7 +451,7 @@ begin
 
   return v_count;
 end;
-$;
+$bizflo_accept$;
 
 revoke all on function public.accept_my_org_invitations() from public;
 grant execute on function public.accept_my_org_invitations() to authenticated;
