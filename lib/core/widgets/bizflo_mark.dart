@@ -7,26 +7,32 @@ class BizFloMark extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox.square(
         dimension: size,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: const Color(0xFF1D36A8),
+            color: scheme.onSurface,
             borderRadius: BorderRadius.circular(size * 0.22),
           ),
-          child: CustomPaint(painter: _BizFloMarkPainter()),
+          child: CustomPaint(painter: _BizFloMarkPainter(scheme.surface)),
         ),
       );
+  }
 }
 
 class _BizFloMarkPainter extends CustomPainter {
+  _BizFloMarkPainter(this.ink);
+  final Color ink;
+
   @override
   void paint(Canvas canvas, Size size) {
     final scale = size.width / 108;
     canvas.save();
     canvas.scale(scale);
-    final white = Paint()..color = Colors.white;
-    final lightBlue = Paint()..color = const Color(0xFF9DB6FF);
+    final white = Paint()..color = ink;
+    final lightBlue = Paint()..color = ink.withValues(alpha: .6);
     canvas.drawRRect(
       RRect.fromRectAndRadius(const Rect.fromLTWH(29, 27, 14, 54), const Radius.circular(7)),
       white,
@@ -43,5 +49,5 @@ class _BizFloMarkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _BizFloMarkPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _BizFloMarkPainter oldDelegate) => oldDelegate.ink != ink;
 }

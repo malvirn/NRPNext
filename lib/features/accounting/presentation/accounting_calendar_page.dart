@@ -259,7 +259,7 @@ class _AccountingCalendarPageState extends State<AccountingCalendarPage>
             color: Theme.of(context).colorScheme.surface,
             child: TabBar(
               controller: _tabs,
-              labelColor: const Color(0xFF1D36A8),
+              labelColor: Theme.of(context).colorScheme.primary,
               unselectedLabelColor: const Color(0xFF667085),
               tabs: const [Tab(text: 'Fiscal Years'), Tab(text: 'Accounting Periods')],
             ),
@@ -313,7 +313,7 @@ class _AccountingCalendarPageState extends State<AccountingCalendarPage>
             onPressed: onAdd,
             icon: const Icon(Icons.add, size: 17),
             label: const Text('New'),
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF1D36A8)),
+            
           ),
         ]),
         const SizedBox(height: 20),

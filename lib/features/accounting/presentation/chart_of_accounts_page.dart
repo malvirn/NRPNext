@@ -188,7 +188,7 @@ class _ChartOfAccountsPageState extends State<ChartOfAccountsPage> {
                     icon: const Icon(Icons.add, size: 17),
                     label: const Text('New account'),
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF1D36A8),
+                      backgroundColor: Theme.of(context).colorScheme.primary,
                     ),
                   ),
               ],
@@ -445,7 +445,7 @@ class _AccountRow extends StatelessWidget {
                     Text(account['name'] as String,
                         style: TextStyle(
                           fontSize: 13,
-                          color: inactive ? const Color(0xFF98A2B3) : const Color(0xFF172033),
+                          color: inactive ? Theme.of(context).colorScheme.onSurfaceVariant : Theme.of(context).colorScheme.onSurface,
                           fontWeight: FontWeight.w500,
                         )),
                     if (account['description'] != null)
