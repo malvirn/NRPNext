@@ -75,10 +75,11 @@ class OrganisationRepository {
     if (user == null) throw StateError('Sign in before creating an organisation.');
     final baseSlug = name.trim().toLowerCase()
         .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-        .replaceAll(RegExp(r'^-+|-+
-    if (slug.length < 2) {
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    if (baseSlug.length < 2) {
       throw ArgumentError('Enter a valid organisation name.');
     }
+    final slug = '$baseSlug-${const Uuid().v4().substring(0, 8)}';
     await _client.from('organizations').insert({
       'name': name.trim(),
       'slug': slug,
