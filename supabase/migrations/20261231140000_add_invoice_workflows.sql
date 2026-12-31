@@ -8,7 +8,22 @@ ALTER TABLE public.sales_invoices
   ADD COLUMN IF NOT EXISTS reversal_journal_id uuid;
 
 ALTER TABLE public.sales_invoice_items
-  ADD COLUMN IF NOT EXISTS account_id uuid;
+  ADD COLUMN IF NOT EXISTS account_id uuid,
+  ADD COLUMN IF NOT EXISTS line_number integer;
+
+WITH numbered AS (
+  SELECT id, row_number() OVER (PARTITION BY invoice_id ORDER BY created_at, id)::integer AS line_number
+  FROM public.sales_invoice_items
+  WHERE line_number IS NULL
+)
+UPDATE public.sales_invoice_items item
+SET line_number = numbered.line_number
+FROM numbered
+WHERE item.id = numbered.id;
+
+ALTER TABLE public.sales_invoice_items ALTER COLUMN line_number SET NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS sales_invoice_items_invoice_line_uq
+  ON public.sales_invoice_items (invoice_id, line_number);
 
 ALTER TABLE public.supplier_bills
   ADD COLUMN IF NOT EXISTS discount_total numeric(20,4) NOT NULL DEFAULT 0 CHECK (discount_total >= 0),
@@ -60,6 +75,7 @@ CREATE TABLE public.supplier_bill_items (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
   bill_id uuid NOT NULL,
+  line_number integer NOT NULL,
   product_id uuid,
   account_id uuid NOT NULL,
   description text NOT NULL CHECK (length(trim(description)) > 0),
@@ -84,6 +100,8 @@ CREATE TABLE public.supplier_bill_items (
 
 CREATE INDEX supplier_bill_items_bill_idx
   ON public.supplier_bill_items (organization_id, bill_id);
+CREATE UNIQUE INDEX supplier_bill_items_bill_line_uq
+  ON public.supplier_bill_items (bill_id, line_number);
 
 ALTER TABLE public.supplier_bill_items ENABLE ROW LEVEL SECURITY;
 CREATE POLICY supplier_bill_items_select
@@ -279,10 +297,10 @@ BEGIN
     v_discount_total := v_discount_total + v_discount;
     v_tax_total := v_tax_total + v_tax;
     INSERT INTO public.sales_invoice_items (
-      organization_id, invoice_id, product_id, account_id, description, quantity,
+      organization_id, invoice_id, line_number, product_id, account_id, description, quantity,
       unit_price, discount_amount, tax_rate, line_total
     ) VALUES (
-      p_organization_id, v_id, v_product_id, v_account_id, trim(v_line->>'description'),
+      p_organization_id, v_id, v_line_no, v_product_id, v_account_id, trim(v_line->>'description'),
       v_qty, v_price, v_discount, v_rate, v_net + v_tax
     );
   END LOOP;
@@ -497,10 +515,10 @@ BEGIN
     v_discount_total := v_discount_total + v_discount;
     v_tax_total := v_tax_total + v_tax;
     INSERT INTO public.supplier_bill_items (
-      organization_id, bill_id, product_id, account_id, description, quantity,
+      organization_id, bill_id, line_number, product_id, account_id, description, quantity,
       unit_cost, discount_amount, tax_rate, line_total
     ) VALUES (
-      p_organization_id, v_id, v_product_id, v_account_id, trim(v_line->>'description'),
+      p_organization_id, v_id, v_line_no, v_product_id, v_account_id, trim(v_line->>'description'),
       v_qty, v_cost, v_discount, v_rate, v_net + v_tax
     );
   END LOOP;
