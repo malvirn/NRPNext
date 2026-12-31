@@ -58,18 +58,31 @@ async function findUserByEmail(admin: ReturnType<typeof createClient>, email: st
   throw new Error("The account directory is too large to search safely. Contact support.");
 }
 
-async function makeInviteLink(admin: ReturnType<typeof createClient>, email: string, authUrl: string) {
+async function makeAuthLink(
+  admin: ReturnType<typeof createClient>,
+  email: string,
+  authUrl: string,
+  type: "signup" | "recovery",
+  options: { password?: string; fullName?: string } = {},
+) {
   const { data, error } = await admin.auth.admin.generateLink({
-    type: "invite",
+    type,
     email,
-    options: { redirectTo: `${authUrl}/confirm.html` },
+    ...(options.password ? { password: options.password } : {}),
+    options: {
+      redirectTo: `${authUrl}/confirm.html`,
+      ...(options.fullName ? { data: { full_name: options.fullName } } : {}),
+    },
   });
   if (error || !data.properties?.hashed_token) {
-    console.error("Invite link generation failed", error?.message);
+    console.error("Authentication link generation failed", error?.message);
     throw new Error("Could not generate a confirmation link. Please resend the invitation.");
   }
   const token = encodeURIComponent(data.properties.hashed_token);
-  return `${authUrl}/confirm.html?token_hash=${token}&type=invite`;
+  return {
+    link: `${authUrl}/confirm.html?token_hash=${token}&type=${type}`,
+    user: data.user,
+  };
 }
 
 async function getActorPermissions(userClient: ReturnType<typeof createClient>, orgId: string, actorId: string) {
@@ -232,8 +245,12 @@ Deno.serve(async (request: Request) => {
     if (action === "complete_first_login") {
       const { data: account, error: accountError } = await admin.auth.admin.getUserById(actor.id);
       if (accountError || !account.user) return json(404, { error: "Your account could not be found." });
-      const metadata = { ...(account.user.app_metadata ?? {}), must_change_password: false };
-      const { error } = await admin.auth.admin.updateUserById(actor.id, { app_metadata: metadata });
+      const wasInvited = account.user.app_metadata?.bizflo_invited === true;
+      const metadata = { ...(account.user.app_metadata ?? {}), must_change_password: false, bizflo_invited: false };
+      const { error } = await admin.auth.admin.updateUserById(actor.id, {
+        app_metadata: metadata,
+        ...(wasInvited ? { email_confirm: true } : {}),
+      });
       if (error) throw new Error("Your password was updated, but the first-sign-in check could not be cleared. Sign out and try again.");
       return json(200, { ok: true });
     }
@@ -359,8 +376,8 @@ Deno.serve(async (request: Request) => {
         const temporaryPassword = randomTemporaryPassword();
         const { error } = await admin.auth.admin.updateUserById(targetUser!.id, { password: temporaryPassword });
         if (error) throw new Error("Could not refresh the temporary password. Try again later.");
-        const link = await makeInviteLink(admin, targetUser!.email!, authUrl);
-        html = inviteEmail(String(body.organization_name ?? "your organisation"), name || String(targetUser!.user_metadata?.full_name ?? "there"), temporaryPassword, link);
+        const generated = await makeAuthLink(admin, targetUser!.email!, authUrl, "recovery");
+        html = inviteEmail(String(body.organization_name ?? "your organisation"), name || String(targetUser!.user_metadata?.full_name ?? "there"), temporaryPassword, generated.link);
       } else {
         html = existingAccountEmail(String(body.organization_name ?? "your organisation"));
       }
@@ -384,22 +401,26 @@ Deno.serve(async (request: Request) => {
     const assignedRoleId = await resolveRole(admin, orgId, baseRoleId, permissionCodes, actorPermissions);
     let isNewUser = false;
     let temporaryPassword = "";
+    let newUserInviteLink = "";
     if (!targetUser) {
       temporaryPassword = randomTemporaryPassword();
-      const { data, error } = await admin.auth.admin.createUser({
-        email,
+      const generated = await makeAuthLink(admin, email, authUrl, "signup", {
         password: temporaryPassword,
-        email_confirm: false,
-        user_metadata: { full_name: name },
-        app_metadata: { must_change_password: true, bizflo_invited: true },
+        fullName: name,
       });
-      if (error || !data.user) {
-        console.error("Auth user creation failed", error?.message);
-        throw new Error("Could not create the user account. Check whether this email is already registered.");
-      }
-      targetUser = data.user;
+      if (!generated.user) throw new Error("Could not create the user account.");
+      targetUser = generated.user;
       createdUserId = targetUser.id;
       isNewUser = true;
+      newUserInviteLink = generated.link;
+      const { error: metadataError } = await admin.auth.admin.updateUserById(targetUser.id, {
+        app_metadata: {
+          ...(targetUser.app_metadata ?? {}),
+          must_change_password: true,
+          bizflo_invited: true,
+        },
+      });
+      if (metadataError) throw new Error("The account was created, but its first-sign-in protection could not be enabled.");
     }
 
     const { error: profileError } = await admin.from("profiles").upsert({
@@ -425,11 +446,10 @@ Deno.serve(async (request: Request) => {
     membershipCreated = true;
 
     if (isNewUser) {
-      const link = await makeInviteLink(admin, email, authUrl);
       await sendEmail(
         email,
         `You're invited to ${escapeHtml(String(body.organization_name ?? "BizFlo"))} on BizFlo ERP`,
-        inviteEmail(String(body.organization_name ?? "your organisation"), name, temporaryPassword, link),
+        inviteEmail(String(body.organization_name ?? "your organisation"), name, temporaryPassword, newUserInviteLink),
       );
     } else {
       await sendEmail(
