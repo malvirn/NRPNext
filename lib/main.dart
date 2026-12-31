@@ -36,7 +36,7 @@ class BizFloBootstrap extends StatefulWidget {
 }
 
 class _BizFloBootstrapState extends State<BizFloBootstrap> {
-  late final Future<void> _startup = _initialise();
+  late final Future<void> _startup = _initialise().timeout(const Duration(seconds: 45));
 
   Future<void> _initialise() async {
     try {
@@ -74,7 +74,7 @@ class _BizFloBootstrapState extends State<BizFloBootstrap> {
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<void>(
-      future: _startup.timeout(const Duration(seconds: 45)),
+      future: _startup,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const MaterialApp(
