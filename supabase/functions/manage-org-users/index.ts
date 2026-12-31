@@ -246,6 +246,10 @@ Deno.serve(async (request: Request) => {
       const { data: account, error: accountError } = await admin.auth.admin.getUserById(actor.id);
       if (accountError || !account.user) return json(404, { error: "Your account could not be found." });
       const wasInvited = account.user.app_metadata?.bizflo_invited === true;
+      if (wasInvited) {
+        const { error: acceptanceError } = await userClient.rpc("accept_my_org_invitations");
+        if (acceptanceError) throw new Error("Your password is ready, but organisation access could not be activated. Try again.");
+      }
       const metadata = { ...(account.user.app_metadata ?? {}), must_change_password: false, bizflo_invited: false };
       const { error } = await admin.auth.admin.updateUserById(actor.id, {
         app_metadata: metadata,
@@ -429,6 +433,7 @@ Deno.serve(async (request: Request) => {
       p_role_ids: [assignedRoleId],
       p_action: "upsert",
       p_display_name: name,
+      p_status: isNewUser ? "invited" : "active",
     });
     if (membershipError) {
       throw new Error(membershipError.message.includes("You cannot grant access")
