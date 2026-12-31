@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/theme/bizflo_theme.dart';
 import 'features/auth/presentation/login_page.dart';
 import 'features/organisation/presentation/organisation_page.dart';
 
@@ -13,27 +14,14 @@ class BizFloApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
         title: 'BizFlo ERP',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          fontFamily: 'Inter',
-          scaffoldBackgroundColor: const Color(0xFFF7F7F7),
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF1D36A8),
-            surface: Colors.white,
+        theme: BizFloTheme.light,
+        darkTheme: BizFloTheme.dark,
+        themeMode: ThemeMode.system,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            boldText: MediaQuery.boldTextOf(context),
           ),
-          appBarTheme: const AppBarTheme(
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.white,
-            elevation: 0,
-          ),
-          cardTheme: CardThemeData(
-            color: Colors.white,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: const BorderSide(color: Color(0xFFEAEAEA)),
-            ),
-          ),
+          child: child ?? const SizedBox.shrink(),
         ),
         home: home ?? const AuthGate(),
       );
