@@ -62,8 +62,8 @@ abstract final class BizFloTheme {
       ).copyWith(
         headlineLarge: TextStyle(fontSize: 30, height: 1.2, fontWeight: FontWeight.w700, color: text, letterSpacing: -0.7),
         headlineMedium: TextStyle(fontSize: 25, height: 1.25, fontWeight: FontWeight.w700, color: text, letterSpacing: -0.4),
-        headlineSmall: TextStyle(fontSize: 21, height: 1.3, fontWeight: FontWeight.w650, color: text),
-        titleLarge: TextStyle(fontSize: 18, height: 1.35, fontWeight: FontWeight.w650, color: text),
+        headlineSmall: TextStyle(fontSize: 21, height: 1.3, fontWeight: FontWeight.w600, color: text),
+        titleLarge: TextStyle(fontSize: 18, height: 1.35, fontWeight: FontWeight.w600, color: text),
         titleMedium: TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w600, color: text),
         bodyLarge: TextStyle(fontSize: 15, height: 1.5, color: text),
         bodyMedium: TextStyle(fontSize: 14, height: 1.45, color: text),
@@ -76,7 +76,7 @@ abstract final class BizFloTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
-        titleTextStyle: TextStyle(fontFamily: 'Inter', fontSize: 17, fontWeight: FontWeight.w650, color: text),
+        titleTextStyle: TextStyle(fontFamily: 'Inter', fontSize: 17, fontWeight: FontWeight.w600, color: text),
         iconTheme: IconThemeData(color: muted),
       ),
       cardTheme: CardThemeData(
@@ -135,7 +135,7 @@ abstract final class BizFloTheme {
       dividerTheme: DividerThemeData(color: border, thickness: 1, space: 1),
       dataTableTheme: DataTableThemeData(
         headingRowColor: WidgetStatePropertyAll(isDark ? const Color(0xFF202838) : const Color(0xFFF3F6FC)),
-        headingTextStyle: TextStyle(fontFamily: 'Inter', color: muted, fontSize: 12, fontWeight: FontWeight.w650),
+        headingTextStyle: TextStyle(fontFamily: 'Inter', color: muted, fontSize: 12, fontWeight: FontWeight.w600),
         dataTextStyle: TextStyle(fontFamily: 'Inter', color: text, fontSize: 13),
         dividerThickness: 1,
         horizontalMargin: 16,
