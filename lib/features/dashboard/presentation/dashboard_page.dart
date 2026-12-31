@@ -227,7 +227,6 @@ class _DashboardPageState extends State<DashboardPage> {
                     : _WorkspacePage(
                         title: _page,
                         workspace: _workspace,
-                        onOpen: _selectPage,
                       ),
           ),
         ],
@@ -605,10 +604,9 @@ class _SectionCard extends StatelessWidget {
 }
 
 class _WorkspacePage extends StatelessWidget {
-  const _WorkspacePage({required this.title, required this.workspace, required this.onOpen});
+  const _WorkspacePage({required this.title, required this.workspace});
   final String title;
   final String workspace;
-  final ValueChanged<String> onOpen;
 
   @override
   Widget build(BuildContext context) => Center(
