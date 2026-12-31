@@ -143,6 +143,60 @@ with check (
   )
 );
 
+create or replace function private.audit_role_permission_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $bizflo_audit$
+declare
+  v_org_id uuid;
+  v_role_id uuid;
+  v_permission_id uuid;
+  v_action text;
+  v_old jsonb;
+  v_new jsonb;
+begin
+  if tg_op = 'DELETE' then
+    v_org_id := old.organization_id;
+    v_role_id := old.role_id;
+    v_permission_id := old.permission_id;
+    v_action := 'role.permission_removed';
+    v_old := jsonb_build_object('role_id', old.role_id, 'permission_id', old.permission_id);
+    v_new := null;
+  elsif tg_op = 'INSERT' then
+    v_org_id := new.organization_id;
+    v_role_id := new.role_id;
+    v_permission_id := new.permission_id;
+    v_action := 'role.permission_added';
+    v_old := null;
+    v_new := jsonb_build_object('role_id', new.role_id, 'permission_id', new.permission_id);
+  else
+    v_org_id := new.organization_id;
+    v_role_id := new.role_id;
+    v_permission_id := new.permission_id;
+    v_action := 'role.permission_updated';
+    v_old := jsonb_build_object('role_id', old.role_id, 'permission_id', old.permission_id);
+    v_new := jsonb_build_object('role_id', new.role_id, 'permission_id', new.permission_id);
+  end if;
+
+  insert into public.audit_logs(
+    organization_id, actor_user_id, action, entity_type, entity_id, old_values, new_values
+  ) values (
+    v_org_id, (select auth.uid()), v_action, 'role_permission',
+    v_role_id, v_old, v_new
+  );
+
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end;
+$bizflo_audit$;
+
+drop trigger if exists role_permissions_audit_change on public.role_permissions;
+create trigger role_permissions_audit_change
+after insert or update or delete on public.role_permissions
+for each row execute function private.audit_role_permission_change();
+
 -- Membership and role assignments are changed only through the guarded
 -- transaction below. This closes the old direct-write policies that allowed
 -- an admin to assign an unrestricted role or remove the final owner.
