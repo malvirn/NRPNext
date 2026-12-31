@@ -106,6 +106,26 @@ class JournalRepository {
     final headerById = {for (final row in headerRows) row['id']: row};
     final result = <Map<String, dynamic>>[];
     final balances = <String, double>{};
+    final priorHeaders = await _client.from('journals')
+        .select('id')
+        .eq('organization_id', organisationId).eq('status', 'posted')
+        .lt('journal_date', _date(from));
+    final priorIds = priorHeaders.map((row) => row['id'] as String).toList();
+    if (priorIds.isNotEmpty) {
+      var priorQuery = _client.from('journal_lines')
+          .select('account_id, debit, credit')
+          .eq('organization_id', organisationId).inFilter('journal_id', priorIds);
+      if (accountId != null) priorQuery = priorQuery.eq('account_id', accountId);
+      final priorRows = await priorQuery;
+      for (final prior in priorRows) {
+        final priorAccountId = prior['account_id'] as String;
+        final account = accountById[priorAccountId] as Map<String, dynamic>?;
+        if (account == null) continue;
+        final normal = account['normal_balance'] == 'credit' ? -1.0 : 1.0;
+        balances[priorAccountId] = (balances[priorAccountId] ?? 0) +
+            (_number(prior['debit']) - _number(prior['credit'])) * normal;
+      }
+    }
     for (final line in lineRows) {
       final accountIdValue = line['account_id'] as String;
       final account = accountById[accountIdValue] as Map<String, dynamic>?;
