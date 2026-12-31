@@ -133,7 +133,7 @@ class _JournalEntryPageState extends State<JournalEntryPage> {
                   onPressed: () => _openEditor(data),
                   icon: const Icon(Icons.add, size: 17),
                   label: const Text('New journal'),
-                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFF1D36A8)),
+                  
                 ),
               ]),
               const SizedBox(height: 20),

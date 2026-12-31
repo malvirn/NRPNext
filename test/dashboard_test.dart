@@ -23,48 +23,23 @@ void main() {
     ));
   }
 
-  testWidgets('Accounting home and glass footer are visible without a top app bar', (tester) async {
+  testWidgets('labelled sidebar and footer are visible', (tester) async {
     await pumpDashboard(tester);
-    expect(find.byTooltip('Choose workspace'), findsOneWidget);
-    expect(find.text('Get your books ready'), findsOneWidget);
-    expect(find.text('Chart of Accounts'), findsWidgets);
-    expect(find.text('Sales Invoice'), findsWidgets);
-    expect(find.text('Purchase Invoice'), findsWidgets);
-    expect(find.text('Journal Entry'), findsWidgets);
-    expect(find.byTooltip('Home'), findsWidgets);
-    expect(find.byTooltip('Contact'), findsOneWidget);
-    expect(find.byTooltip('Notifications'), findsOneWidget);
-    expect(find.byTooltip('Theme'), findsOneWidget);
-    expect(find.byTooltip('Search'), findsOneWidget);
-    expect(find.text('Contact'), findsNothing);
-    expect(find.text('Notifications'), findsNothing);
-    expect(find.text('Theme'), findsNothing);
+    for (final label in ['Overview', 'Sales', 'Purchases', 'Stock', 'Accounting', 'Budgeting', 'Setup', 'Balance Sheet', 'Sign out']) {
+      expect(find.text(label), findsWidgets);
+    }
+    for (final tip in ['Home', 'Search', 'Notifications', 'Theme']) {
+      expect(find.byTooltip(tip), findsOneWidget);
+    }
+    expect(find.byTooltip('Contact'), findsNothing);
     expect(find.byType(AppBar), findsNothing);
-    expect(find.text('Coming soon'), findsNothing);
   });
 
-  testWidgets('unfinished workspace destinations are not exposed as coming soon pages', (tester) async {
-    await pumpDashboard(tester);
-    expect(find.text('Coming soon'), findsNothing);
-    expect(find.text('Stock'), findsNothing);
-    expect(find.text('Human Resources'), findsNothing);
-    expect(find.text('Payroll'), findsNothing);
-  });
-
-  testWidgets('compact layout exposes the workspace navigation drawer', (tester) async {
+  testWidgets('compact layout opens the labelled drawer', (tester) async {
     await pumpDashboard(tester, size: const Size(480, 900));
-    expect(find.byTooltip('Open navigation'), findsOneWidget);
     await tester.tap(find.byTooltip('Open navigation'));
     await tester.pumpAndSettle();
     expect(find.byType(Drawer), findsOneWidget);
-    await tester.tap(find.byTooltip('Choose workspace'));
-    await tester.pumpAndSettle();
-    expect(find.text('Overview'), findsWidgets);
-    expect(find.text('Sales'), findsOneWidget);
-    expect(find.text('Purchases'), findsOneWidget);
-    expect(find.text('Stock'), findsOneWidget);
-    expect(find.text('Accounting'), findsWidgets);
-    expect(find.text('Budgeting'), findsOneWidget);
-    expect(find.text('Setup'), findsOneWidget);
+    expect(find.text('Chart of Accounts'), findsWidgets);
   });
 }
