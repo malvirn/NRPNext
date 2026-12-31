@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/friendly_error.dart';
+
 import '../data/accounting_calendar_repository.dart';
 
 class AccountingCalendarPage extends StatefulWidget {
@@ -70,7 +72,7 @@ class _AccountingCalendarPageState extends State<AccountingCalendarPage>
         _message('Fiscal year created.');
       }
     } catch (error) {
-      if (mounted) _message('Could not create fiscal year: $error');
+      if (mounted) _message('Could not create fiscal year: ${friendlyErrorMessage(error)}');
     }
   }
 
@@ -96,7 +98,7 @@ class _AccountingCalendarPageState extends State<AccountingCalendarPage>
         _message('Accounting period created.');
       }
     } catch (error) {
-      if (mounted) _message('Could not create accounting period: $error');
+      if (mounted) _message('Could not create accounting period: ${friendlyErrorMessage(error)}');
     }
   }
 
@@ -226,7 +228,7 @@ class _AccountingCalendarPageState extends State<AccountingCalendarPage>
         _message('Status updated to $next.');
       }
     } catch (error) {
-      if (mounted) _message('Could not update status: $error');
+      if (mounted) _message('Could not update status: ${friendlyErrorMessage(error)}');
     }
   }
 
