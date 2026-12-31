@@ -307,7 +307,7 @@ class _AccountingCalendarPageState extends State<AccountingCalendarPage>
             onPressed: onAdd,
             icon: const Icon(Icons.add, size: 17),
             label: const Text('New'),
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF202020)),
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF1D36A8)),
           ),
         ]),
         const SizedBox(height: 20),
