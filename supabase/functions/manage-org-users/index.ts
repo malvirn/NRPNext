@@ -456,8 +456,7 @@ Deno.serve(async (request: Request) => {
 
     if (action === "resend") {
       await enforceResendLimit(admin, orgId, targetUser!.id);
-      const needsInitialPassword = targetUser!.app_metadata?.must_change_password === true &&
-        !targetUser!.email_confirmed_at;
+      const needsInitialPassword = targetUser!.app_metadata?.must_change_password === true;
       let html: string;
       if (needsInitialPassword) {
         const temporaryPassword = randomTemporaryPassword();
