@@ -12,7 +12,7 @@ void main() {
       ),
     );
 
-    expect(find.text('ZimBrain ERP'), findsOneWidget);
+    expect(find.text('BizFlo ERP'), findsOneWidget);
     expect(find.byType(MaterialApp), findsOneWidget);
   });
 }
