@@ -71,7 +71,7 @@ class _FinancialReportPageState extends State<FinancialReportPage> {
       const SizedBox(height: 14),
       Wrap(spacing: 10, children: [
         if (range) OutlinedButton(onPressed: _loading ? null : () => _pickDate(true), child: Text('From: ${_date(_from)}')),
-        OutlinedButton(onPressed: _loading ? null : () => _pickDate(false), child: Text('As at: ${_date(_to)}')),
+        OutlinedButton(onPressed: _loading ? null : () => _pickDate(false), child: Text('${range ? 'To' : 'As at'}: ${_date(_to)}')),
       ]),
       const SizedBox(height: 16),
       if (_loading) const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))
