@@ -12,8 +12,8 @@ BEGIN
     RAISE EXCEPTION 'Insufficient accounting permission' USING errcode = '42501';
   END IF;
   RETURN QUERY SELECT a.id, a.code, a.name, a.account_type,
-    coalesce(sum(jl.debit),0)::numeric, coalesce(sum(jl.credit),0)::numeric,
-    (CASE WHEN a.normal_balance='credit' THEN coalesce(sum(jl.credit-jl.debit),0) ELSE coalesce(sum(jl.debit-jl.credit),0) END)::numeric
+    coalesce(sum(CASE WHEN j.id IS NOT NULL THEN jl.debit ELSE 0 END),0)::numeric, coalesce(sum(CASE WHEN j.id IS NOT NULL THEN jl.credit ELSE 0 END),0)::numeric,
+    (CASE WHEN a.normal_balance='credit' THEN coalesce(sum(CASE WHEN j.id IS NOT NULL THEN jl.credit-jl.debit ELSE 0 END),0) ELSE coalesce(sum(CASE WHEN j.id IS NOT NULL THEN jl.debit-jl.credit ELSE 0 END),0) END)::numeric
   FROM public.accounts a
   LEFT JOIN public.journal_lines jl ON jl.account_id=a.id AND jl.organization_id=a.organization_id
   LEFT JOIN public.journals j ON j.id=jl.journal_id AND j.organization_id=jl.organization_id AND j.status='posted' AND j.journal_date<=p_as_of_date
@@ -32,8 +32,8 @@ BEGIN
     RAISE EXCEPTION 'Insufficient accounting permission' USING errcode = '42501';
   END IF;
   RETURN QUERY SELECT a.id,a.code,a.name,a.account_type,
-    coalesce(sum(jl.debit),0)::numeric,coalesce(sum(jl.credit),0)::numeric,
-    (CASE WHEN a.account_type='income' THEN coalesce(sum(jl.credit-jl.debit),0) ELSE coalesce(sum(jl.debit-jl.credit),0) END)::numeric
+    coalesce(sum(CASE WHEN j.id IS NOT NULL THEN jl.debit ELSE 0 END),0)::numeric,coalesce(sum(CASE WHEN j.id IS NOT NULL THEN jl.credit ELSE 0 END),0)::numeric,
+    (CASE WHEN a.account_type='income' THEN coalesce(sum(CASE WHEN j.id IS NOT NULL THEN jl.credit-jl.debit ELSE 0 END),0) ELSE coalesce(sum(CASE WHEN j.id IS NOT NULL THEN jl.debit-jl.credit ELSE 0 END),0) END)::numeric
   FROM public.accounts a
   LEFT JOIN public.journal_lines jl ON jl.account_id=a.id AND jl.organization_id=a.organization_id
   LEFT JOIN public.journals j ON j.id=jl.journal_id AND j.organization_id=jl.organization_id AND j.status='posted' AND j.journal_date BETWEEN p_from_date AND p_to_date
@@ -52,8 +52,8 @@ BEGIN
     RAISE EXCEPTION 'Insufficient accounting permission' USING errcode = '42501';
   END IF;
   RETURN QUERY SELECT a.id,a.code,a.name,a.account_type,
-    coalesce(sum(jl.debit),0)::numeric,coalesce(sum(jl.credit),0)::numeric,
-    (CASE WHEN a.normal_balance='credit' THEN coalesce(sum(jl.credit-jl.debit),0) ELSE coalesce(sum(jl.debit-jl.credit),0) END)::numeric
+    coalesce(sum(CASE WHEN j.id IS NOT NULL THEN jl.debit ELSE 0 END),0)::numeric,coalesce(sum(CASE WHEN j.id IS NOT NULL THEN jl.credit ELSE 0 END),0)::numeric,
+    (CASE WHEN a.normal_balance='credit' THEN coalesce(sum(CASE WHEN j.id IS NOT NULL THEN jl.credit-jl.debit ELSE 0 END),0) ELSE coalesce(sum(CASE WHEN j.id IS NOT NULL THEN jl.debit-jl.credit ELSE 0 END),0) END)::numeric
   FROM public.accounts a
   LEFT JOIN public.journal_lines jl ON jl.account_id=a.id AND jl.organization_id=a.organization_id
   LEFT JOIN public.journals j ON j.id=jl.journal_id AND j.organization_id=jl.organization_id AND j.status='posted' AND j.journal_date<=p_as_of_date
