@@ -107,12 +107,21 @@ class _DashboardPageState extends State<DashboardPage> {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        toolbarHeight: 60,
-        backgroundColor: Theme.of(context).colorScheme.surface,
+        toolbarHeight: compact ? 68 : 76,
+        backgroundColor: const Color(0xFF1D36A8),
+        foregroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        titleSpacing: 16,
-        title: Text(_page, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFF172033))),
+        titleSpacing: compact ? 8 : 16,
+        flexibleSpace: const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF14277F), Color(0xFF1D36A8), Color(0xFF3157D5)],
+            ),
+          ),
+        ),
         leading: compact
             ? Builder(builder: (context) => IconButton(
                 tooltip: 'Open navigation',
@@ -120,6 +129,32 @@ class _DashboardPageState extends State<DashboardPage> {
                 onPressed: () => Scaffold.of(context).openDrawer(),
               ))
             : null,
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              organisationName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: compact ? 13 : 14,
+                fontWeight: FontWeight.w600,
+                color: Colors.white.withValues(alpha: 0.82),
+              ),
+            ),
+            Text(
+              _page,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: compact ? 16 : 18,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
         actions: [
           if (!compact)
             IconButton(
@@ -127,9 +162,13 @@ class _DashboardPageState extends State<DashboardPage> {
               onPressed: () => setState(() => _sidebarCollapsed = !_sidebarCollapsed),
               icon: Icon(_sidebarCollapsed ? Icons.view_sidebar_outlined : Icons.menu_open),
             ),
-          IconButton(tooltip: 'Search', onPressed: () => _showSearch(context), icon: const Icon(Icons.search, size: 20)),
+          IconButton(
+            tooltip: 'Search',
+            onPressed: () => _showSearch(context),
+            icon: const Icon(Icons.search, size: 21),
+          ),
           PopupMenuButton<String>(
-            tooltip: 'Workspace menu',
+            tooltip: 'Profile and organisation menu',
             onSelected: (value) {
               if (value == 'switch') widget.onSwitchOrganisation(context);
               if (value == 'signout') _signOut(context);
@@ -137,18 +176,32 @@ class _DashboardPageState extends State<DashboardPage> {
                 Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AboutPage()));
               }
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'switch', child: Text('Switch organisation')),
-              PopupMenuItem(value: 'about', child: Text('About')),
-              PopupMenuItem(value: 'signout', child: Text('Sign out')),
+            itemBuilder: (_) => [
+              PopupMenuItem<String>(
+                enabled: false,
+                child: Text(
+                  organisationName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+              const PopupMenuDivider(),
+              const PopupMenuItem(value: 'switch', child: Text('Switch organisation')),
+              const PopupMenuItem(value: 'about', child: Text('About BizFlo')),
+              const PopupMenuItem(value: 'signout', child: Text('Sign out')),
             ],
+            child: Padding(
+              padding: EdgeInsets.only(left: compact ? 2 : 8, right: compact ? 8 : 16),
+              child: CircleAvatar(
+                radius: compact ? 16 : 18,
+                backgroundColor: Colors.white.withValues(alpha: 0.18),
+                foregroundColor: Colors.white,
+                child: const Icon(Icons.person_outline, size: 20),
+              ),
+            ),
           ),
-          const SizedBox(width: 8),
         ],
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: Color(0xFFE5EAF2)),
-        ),
       ),
       drawer: compact
           ? Drawer(
