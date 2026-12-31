@@ -139,6 +139,7 @@ declare
   v_member_id uuid;
   v_is_owner boolean;
   v_was_owner boolean := false;
+  v_is_new_member boolean := false;
   v_owner_count integer := 0;
   v_old_values jsonb;
   v_role_ids uuid[];
@@ -177,6 +178,8 @@ begin
   where m.organization_id = p_organization_id
     and m.user_id = p_user_id
   for update;
+
+  v_is_new_member := v_member_id is null;
 
   v_old_values := coalesce(v_old_values, '{}'::jsonb)
     || jsonb_build_object(
@@ -330,7 +333,7 @@ begin
     old_values, new_values
   ) values (
     p_organization_id, v_actor,
-    case when v_old_values is null then 'member.added' else 'member.access_updated' end,
+    case when v_is_new_member then 'member.added' else 'member.access_updated' end,
     'organization_member', v_member_id, v_old_values,
     jsonb_build_object(
       'user_id', p_user_id,
