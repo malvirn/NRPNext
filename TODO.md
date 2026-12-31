@@ -17,16 +17,15 @@ Last updated: 2026-12-31
 - Stock adjustments are deliberately not exposed yet. The current `stock_adjustment_items` insert/update/delete RLS policies compare `a.organization_id` with itself instead of with `stock_adjustment_items.organization_id`. That is a tenant-isolation policy defect. The exact policy correction and approval workflow must be reviewed before any adjustment screen is enabled. No policy change has been applied.
 - Tutorials are available for each currently exposed page.
 - The light theme uses navy `#0B1F4D`. Dark mode uses a lighter navy-derived accent for readable contrast. Cards and bottom sheets have translucent surfaces, soft borders and rounded corners. The footer uses blur.
-- The theme selector currently cycles system, dark and light for the running session. Persisting the selection is still outstanding.
+- The theme selector cycles system, dark and light and persists the selection locally using shared preferences. Startup restores the saved mode.
 - Sign out explicitly clears the local Supabase session and relies on AuthGate to show Login. Closing recent apps without signing out is expected to preserve a valid session. Samsung A24 device verification is still outstanding.
-- The latest Flutter and Android CI checks are still running. Do not treat this checkpoint as release-ready until tests, analysis and builds pass.
+- Flutter tests passed on the latest build attempt. The previous Android analysis run failed on a non-returning theme preference error handler; this has been fixed in commit `7f08f6a` and the new Android/Flutter CI runs are in progress. Do not treat this checkpoint as release-ready until all analysis and builds pass.
 - No production database schema changes have been made during this work.
 
 ## Remaining implementation order
 
 1. Finish and verify the shell
    - Confirm all Flutter tests, Dart analysis, Linux/Windows CI and Android APK build pass on the latest `main` commit.
-   - Persist the theme preference.
    - Verify footer actions, notification empty/error states, drawer navigation, sidebar collapse, tutorials and scrolling on a Samsung A24.
    - Verify explicit sign-out on the device, including reopening after clearing recent apps.
 
