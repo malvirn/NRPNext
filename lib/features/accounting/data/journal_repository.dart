@@ -144,8 +144,8 @@ class JournalRepository {
     }
     for (final line in lineRows) {
       final accountIdValue = line['account_id'];
-      final account = accountById[accountIdValue] as Map<String, dynamic>?;
-      final journal = headerById[line['journal_id']] as Map<String, dynamic>?;
+      final account = accountById[accountIdValue];
+      final journal = headerById[line['journal_id']];
       if (account == null || journal == null) continue;
       final debit = _number(line['debit']);
       final credit = _number(line['credit']);
