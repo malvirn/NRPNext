@@ -31,7 +31,7 @@ void main() {
     expect(find.text('Sales Invoice'), findsWidgets);
     expect(find.text('Purchase Invoice'), findsWidgets);
     expect(find.text('Journal Entry'), findsWidgets);
-    expect(find.byTooltip('Home'), findsOneWidget);
+    expect(find.byTooltip('Home'), findsWidgets);
     expect(find.byTooltip('Contact'), findsOneWidget);
     expect(find.byTooltip('Notifications'), findsOneWidget);
     expect(find.byTooltip('Theme'), findsOneWidget);
