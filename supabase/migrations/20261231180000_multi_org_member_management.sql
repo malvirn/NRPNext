@@ -103,6 +103,20 @@ using (
   private.has_org_permission(organization_id, 'roles.manage')
   and private.role_is_within_actor_access(organization_id, id)
   and not is_system
+  and not exists (
+    select 1
+    from public.member_roles mr
+    join public.organization_members m
+      on m.id = mr.member_id and m.organization_id = mr.organization_id
+    join public.role_permissions owner_rp
+      on owner_rp.role_id = mr.role_id and owner_rp.organization_id = mr.organization_id
+    join public.permissions owner_permission
+      on owner_permission.id = owner_rp.permission_id
+    where mr.organization_id = roles.organization_id
+      and mr.role_id = roles.id
+      and m.status = 'active'
+      and owner_permission.code = 'organization.delete'
+  )
 );
 
 -- Prevent an administrator from adding a permission they do not personally
@@ -113,6 +127,21 @@ on public.role_permissions for delete to authenticated
 using (
   private.has_org_permission(organization_id, 'roles.manage')
   and private.role_is_within_actor_access(organization_id, role_id)
+  and not (
+    exists (
+      select 1 from public.permissions p
+      where p.id = permission_id and p.code = 'organization.delete'
+    )
+    and exists (
+      select 1
+      from public.member_roles mr
+      join public.organization_members m
+        on m.id = mr.member_id and m.organization_id = mr.organization_id
+      where mr.organization_id = role_permissions.organization_id
+        and mr.role_id = role_permissions.role_id
+        and m.status = 'active'
+    )
+  )
 );
 
 drop policy if exists role_permissions_insert_manage on public.role_permissions;
