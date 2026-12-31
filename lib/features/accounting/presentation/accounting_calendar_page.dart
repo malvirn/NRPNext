@@ -208,7 +208,8 @@ class _AccountingCalendarPageState extends State<AccountingCalendarPage>
     final next = current == 'open' ? 'closed' : 'locked';
     if (isPeriod && next == 'locked' && current != 'closed') return;
     if (!isPeriod && next == 'closed') {
-      final hasOpen = periods.any((p) => p['status'] == 'open');
+      final hasOpen = periods.any((p) =>
+          p['fiscal_year_id'] == id && p['status'] == 'open');
       if (hasOpen) {
         _message('Close all accounting periods before closing the fiscal year.');
         return;
@@ -319,9 +320,7 @@ class _AccountingCalendarPageState extends State<AccountingCalendarPage>
         else
           ...rows.map((row) {
             final status = row['status'] as String? ?? 'open';
-            final year = isPeriod
-                ? row['fiscal_year_id'] as String? : null;
-            final yearName = year == null ? null : null;
+
             return Container(
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(15),
@@ -338,7 +337,6 @@ class _AccountingCalendarPageState extends State<AccountingCalendarPage>
                     const SizedBox(height: 4),
                     Text('${row['starts_on']}  to  ${row['ends_on']}',
                       style: const TextStyle(fontSize: 12, color: Color(0xFF777777))),
-                    if (yearName != null) Text(yearName),
                   ])),
                 _StatusChip(status: status),
                 if (_canManage && status != 'locked')
