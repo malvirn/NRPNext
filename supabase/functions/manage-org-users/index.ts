@@ -297,8 +297,8 @@ Deno.serve(async (request: Request) => {
       if (!/^[0-9a-f-]{36}$/i.test(requestedOrgId) || !pendingOrgIds.includes(requestedOrgId)) {
         return json(400, { error: "Open the organisation invitation link to finish joining that organisation." });
       }
-      if (account.user.app_metadata?.must_change_password === true) {
-        const newPassword = String(body.new_password ?? "");
+      const newPassword = String(body.new_password ?? "");
+      if (account.user.app_metadata?.must_change_password === true || newPassword.length > 0) {
         if (newPassword.length < 8) {
           return json(400, { error: "Your new password must contain at least 8 characters." });
         }
@@ -313,12 +313,7 @@ Deno.serve(async (request: Request) => {
           return json(403, { error: "Change your temporary password before completing account setup." });
         }
       }
-      {
-        const { error: acceptanceError } = await userClient.rpc("accept_my_org_invitations", {
-          p_organization_id: requestedOrgId,
-        });
-        if (acceptanceError) throw new Error("Your password is ready, but organisation access could not be activated. Try again.");
-      }
+
       const remainingPending = pendingOrgIds.filter((id: string) => id !== requestedOrgId);
       const metadata = {
         ...(account.user.app_metadata ?? {}),
@@ -326,11 +321,18 @@ Deno.serve(async (request: Request) => {
         bizflo_invited: remainingPending.length > 0,
         pending_org_ids: remainingPending,
       };
-      const { error } = await admin.auth.admin.updateUserById(actor.id, {
+      const { error: metadataError } = await admin.auth.admin.updateUserById(actor.id, {
         app_metadata: metadata,
         email_confirm: true,
       });
-      if (error) throw new Error("Your password was updated, but the first-sign-in check could not be cleared. Sign out and try again.");
+      if (metadataError) throw new Error("Your password was updated, but the first-sign-in check could not be cleared. Sign out and try again.");
+
+      const { error: acceptanceError } = await userClient.rpc("accept_my_org_invitations", {
+        p_organization_id: requestedOrgId,
+      });
+      if (acceptanceError) {
+        throw new Error("Your password is ready, but organisation access could not be activated. Open the invitation link again to retry.");
+      }
       return json(200, { ok: true });
     }
 
