@@ -118,7 +118,7 @@ BEGIN
   WHERE id = v_journal_id AND organization_id = p_organization_id;
   RETURN v_journal_id;
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.submit_journal_for_approval(
   p_organization_id uuid,
