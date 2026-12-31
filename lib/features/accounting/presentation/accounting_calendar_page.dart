@@ -252,7 +252,7 @@ class _AccountingCalendarPageState extends State<AccountingCalendarPage>
         final periods = periodSnapshot.data ?? [];
         return Column(children: [
           Container(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             child: TabBar(
               controller: _tabs,
               labelColor: const Color(0xFF1D36A8),
@@ -316,7 +316,7 @@ class _AccountingCalendarPageState extends State<AccountingCalendarPage>
         if (rows.isEmpty)
           Container(
             padding: const EdgeInsets.all(28),
-            decoration: BoxDecoration(color: Colors.white,
+            decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface,
               border: Border.all(color: const Color(0xFFE5EAF2)),
               borderRadius: BorderRadius.circular(12)),
             child: Center(child: Text(empty, style: const TextStyle(color: Color(0xFF7B8496)))),
@@ -328,7 +328,7 @@ class _AccountingCalendarPageState extends State<AccountingCalendarPage>
             return Container(
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(15),
-              decoration: BoxDecoration(color: Colors.white,
+              decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface,
                 border: Border.all(color: const Color(0xFFE5EAF2)),
                 borderRadius: BorderRadius.circular(10)),
               child: Row(children: [
