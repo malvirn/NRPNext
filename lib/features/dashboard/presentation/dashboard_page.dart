@@ -67,6 +67,7 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   String _workspace = 'Accounts';
   String _page = 'Accounting';
+  bool _sidebarCollapsed = false;
   final Set<String> _dismissed = {};
 
   Future<void> _signOut(BuildContext context) async {
@@ -116,6 +117,12 @@ class _DashboardPageState extends State<DashboardPage> {
               ))
             : null,
         actions: [
+          if (!compact)
+            IconButton(
+              tooltip: _sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation',
+              onPressed: () => setState(() => _sidebarCollapsed = !_sidebarCollapsed),
+              icon: Icon(_sidebarCollapsed ? Icons.view_sidebar_outlined : Icons.left_panel_close_outlined),
+            ),
           IconButton(tooltip: 'Search', onPressed: () => _showSearch(context), icon: const Icon(Icons.search, size: 20)),
           PopupMenuButton<String>(
             tooltip: 'Workspace menu',
@@ -152,7 +159,7 @@ class _DashboardPageState extends State<DashboardPage> {
         children: [
           if (!compact) _WorkspaceRail(workspace: _workspace, onSelect: _selectWorkspace),
           if (!compact) const VerticalDivider(width: 1, color: Color(0xFFE5EAF2)),
-          if (!compact)
+          if (!compact && !_sidebarCollapsed)
             SizedBox(
               width: 248,
               child: _SideNavigation(
@@ -163,7 +170,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 onSignOut: () => _signOut(context),
               ),
             ),
-          if (!compact) const VerticalDivider(width: 1, color: Color(0xFFE5EAF2)),
+          if (!compact && !_sidebarCollapsed) const VerticalDivider(width: 1, color: Color(0xFFE5EAF2)),
           Expanded(
             child: _page == 'Sales Invoice'
                 ? InvoicePage(
