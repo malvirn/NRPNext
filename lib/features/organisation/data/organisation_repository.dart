@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -44,6 +45,8 @@ class OrganisationRepository {
       await batch.commit(noResult: true);
       return organisations;
     } catch (_) {
+      final connectivity = await Connectivity().checkConnectivity();
+      if (connectivity.any((result) => result != ConnectivityResult.none)) rethrow;
       final cached = await _local.database.query(
         'cached_organisations',
         where: 'user_id = ?',
@@ -130,6 +133,8 @@ class OrganisationRepository {
       );
       return codes;
     } catch (_) {
+      final connectivity = await Connectivity().checkConnectivity();
+      if (connectivity.any((result) => result != ConnectivityResult.none)) rethrow;
       final rows = await _local.database.query(
         'cached_permissions',
         where: 'organisation_id = ? AND user_id = ?',
