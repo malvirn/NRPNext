@@ -5,12 +5,13 @@ This change uses the existing `organizations`, `organization_members`, `roles`, 
 ## What is enforced
 
 - A user can belong to more than one organisation. The existing organisation picker and create-organisation flow remain in use.
+- Member display names are stored on `organization_members.display_name`, so a person can have a different name in each organisation without sharing profile details across tenants.
 - Every organisation-owned table in the connected database currently has RLS enabled. The live schema check found 84 public tables, 84 with RLS enabled, and no public table without a policy. The tenant policies use `organization_id`, `private.is_org_member`, or `private.has_org_permission`. The remaining global/self policies apply to the permission catalogue, user profiles, and organisation creation.
 - Direct client writes to `organization_members` and `member_roles` are removed by the migration. Membership changes go through `public.manage_organization_member`.
 - An admin can grant only permissions already held by that admin. The database function rechecks this rule, even if a client bypasses the UI.
 - An owner is identified by the existing `organization.delete` permission. An admin cannot grant it, demote an owner, or deactivate an owner.
 - A transaction locks the organisation row while checking owner count. The last active owner cannot be deactivated or lose owner access.
-- New accounts stay in `invited` status until email confirmation and the mandatory first password change are complete. Existing accounts are added as active members without changing their passwords.
+- New accounts stay in `invited` status until email confirmation and the mandatory first password change are complete. Each invitation link accepts only the organisation named in that link. Existing accounts are added as active members without changing their passwords.
 - Member, role-access, deactivation, invitation and invitation-acceptance events are written to `audit_logs`.
 
 The schema was inspected read-only. The migration has **not** been applied to the connected production database.
@@ -150,6 +151,7 @@ Use a provider with a verified sender domain. Example using Resend SMTP:
 
 8. Save the settings and use Supabase's email test, then test with Gmail, Outlook and another external mailbox.
 9. Keep the Auth email rate limits sensible and the one-time link expiry short enough for your workflow. Users can request a fresh signup or recovery link when one expires.
+10. Disable click tracking/link rewriting in the email provider for BizFlo authentication messages. Security scanners and link rewriting can consume or alter one-time links before the recipient opens them.
 
 The Resend sender domain must be verified and its DNS records must pass. SMTP cannot guarantee inbox placement at every provider; recipients may still filter or reject messages.
 
