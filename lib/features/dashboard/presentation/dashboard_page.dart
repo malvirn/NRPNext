@@ -1,11 +1,13 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import '../../../core/friendly_error.dart';
 
 import '../../auth/data/auth_repository.dart';
-import '../../auth/presentation/login_page.dart';
 import '../../../core/widgets/bizflo_mark.dart';
 import '../../../core/widgets/about_page.dart';
+import '../../../core/theme/bizflo_theme.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../accounting/presentation/accounting_calendar_page.dart';
 import '../../accounting/presentation/chart_of_accounts_page.dart';
@@ -78,10 +80,7 @@ class _DashboardPageState extends State<DashboardPage> {
     try {
       await AuthRepository().signOut();
       if (!context.mounted) return;
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const LoginPage()),
-        (_) => false,
-      );
+      // AuthGate listens for SIGNED_OUT and replaces the authenticated tree.
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -107,103 +106,7 @@ class _DashboardPageState extends State<DashboardPage> {
     final organisationName = widget.organisation['name'] as String? ?? 'Company';
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        toolbarHeight: compact ? 68 : 76,
-        backgroundColor: const Color(0xFF1D36A8),
-        foregroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        titleSpacing: compact ? 8 : 16,
-        flexibleSpace: const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF14277F), Color(0xFF1D36A8), Color(0xFF3157D5)],
-            ),
-          ),
-        ),
-        leading: compact
-            ? Builder(builder: (context) => IconButton(
-                tooltip: 'Open navigation',
-                icon: const Icon(Icons.menu),
-                onPressed: () => Scaffold.of(context).openDrawer(),
-              ))
-            : null,
-        title: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              organisationName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: compact ? 13 : 14,
-                fontWeight: FontWeight.w600,
-                color: Colors.white.withValues(alpha: 0.82),
-              ),
-            ),
-            Text(
-              _page,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: compact ? 16 : 18,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          if (!compact)
-            IconButton(
-              tooltip: _sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation',
-              onPressed: () => setState(() => _sidebarCollapsed = !_sidebarCollapsed),
-              icon: Icon(_sidebarCollapsed ? Icons.view_sidebar_outlined : Icons.menu_open),
-            ),
-          IconButton(
-            tooltip: 'Search',
-            onPressed: () => _showSearch(context),
-            icon: const Icon(Icons.search, size: 21),
-          ),
-          PopupMenuButton<String>(
-            tooltip: 'Profile and organisation menu',
-            onSelected: (value) {
-              if (value == 'switch') widget.onSwitchOrganisation(context);
-              if (value == 'signout') _signOut(context);
-              if (value == 'about') {
-                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AboutPage()));
-              }
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem<String>(
-                enabled: false,
-                child: Text(
-                  organisationName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ),
-              const PopupMenuDivider(),
-              const PopupMenuItem(value: 'switch', child: Text('Switch organisation')),
-              const PopupMenuItem(value: 'about', child: Text('About BizFlo')),
-              const PopupMenuItem(value: 'signout', child: Text('Sign out')),
-            ],
-            child: Padding(
-              padding: EdgeInsets.only(left: compact ? 2 : 8, right: compact ? 8 : 16),
-              child: CircleAvatar(
-                radius: compact ? 16 : 18,
-                backgroundColor: Colors.white.withValues(alpha: 0.18),
-                foregroundColor: Colors.white,
-                child: const Icon(Icons.person_outline, size: 20),
-              ),
-            ),
-          ),
-        ],
-      ),
+      appBar: null,
       drawer: compact
           ? Drawer(
               child: SafeArea(
@@ -217,7 +120,16 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
             )
           : null,
-      body: Row(
+      bottomNavigationBar: _GlassFooterBar(
+        onHome: () { _selectWorkspace('Accounts'); _selectPage('Accounting'); },
+        onContact: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AboutPage())),
+        onNotifications: () => _showNotifications(context),
+        onTheme: _toggleTheme,
+        onSearch: () => _showSearch(context),
+      ),
+      body: Stack(
+        children: [
+          Row(
         children: [
           if (!compact) _WorkspaceRail(workspace: _workspace, onSelect: _selectWorkspace),
           if (!compact) const VerticalDivider(width: 1, color: Color(0xFFE5EAF2)),
@@ -316,6 +228,88 @@ class _DashboardPageState extends State<DashboardPage> {
           ),
         ],
       ),
+          if (compact)
+            Positioned(
+              top: 8,
+              left: 8,
+              child: SafeArea(
+                child: Material(
+                  color: Theme.of(context).colorScheme.surface.withValues(alpha: .88),
+                  shape: const CircleBorder(),
+                  child: IconButton(
+                    tooltip: 'Open navigation',
+                    onPressed: () => Scaffold.of(context).openDrawer(),
+                    icon: const Icon(Icons.menu),
+                  ),
+                ),
+              ),
+            ),
+          Positioned(
+            top: 8,
+            right: 8,
+            child: SafeArea(
+              child: Material(
+                color: Theme.of(context).colorScheme.surface.withValues(alpha: .88),
+                shape: const CircleBorder(),
+                child: IconButton(
+                  tooltip: 'Page tutorial',
+                  onPressed: _showTutorial,
+                  icon: const Icon(Icons.help_outline),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _toggleTheme() {
+    final current = BizFloTheme.mode.value;
+    BizFloTheme.mode.value = current == ThemeMode.system
+        ? ThemeMode.dark
+        : current == ThemeMode.dark
+            ? ThemeMode.light
+            : ThemeMode.system;
+  }
+
+  void _showTutorial() {
+    const guides = <String, String>{
+      'Accounting': 'Start with Chart of Accounts. Record sales and purchases through their invoice pages. Use Journal Entry for approved adjustments, then review the General Ledger, Trial Balance, Profit and Loss and Balance Sheet.',
+      'Home': 'Use the shortcuts to open the accounting workflows available to your organisation. The setup checklist links to the key first steps.',
+      'Customers': 'Search by customer name or code. Add a customer before creating a sales invoice, edit their contact details, and deactivate records you no longer use.',
+      'Suppliers': 'Search by supplier name or code. Add a supplier before creating a purchase invoice, maintain their contact details, and deactivate records you no longer use.',
+      'Sales Invoice': 'Create a sales invoice, select the customer, add invoice lines and review totals before saving. Check the invoice status after saving.',
+      'Purchase Invoice': 'Create a purchase invoice, select the supplier, add the bill lines and review totals before saving.',
+      'Chart of Accounts': 'Review account codes, names and account groups. Keep control accounts and system accounts intact unless you understand their posting effect.',
+      'Journal Entry': 'Use balanced debit and credit lines for adjustments. Review the date, accounts and amounts before posting.',
+      'General Ledger': 'Filter ledger activity by account and date range. Open a posting source to trace a balance back to its transaction.',
+      'Trial Balance': 'Compare debit and credit balances for the selected reporting period. Investigate any imbalance before relying on the report.',
+      'Profit and Loss': 'Review income and expense totals for the selected reporting period.',
+      'Balance Sheet': 'Review assets, liabilities and equity as at the selected reporting date.',
+      'Users & Access': 'Invite and manage organisation members, assign the permissions they need, and remove access when it is no longer required.',
+      'Fiscal Year': 'Maintain the organisation financial year dates before recording transactions in a new period.',
+      'Accounting Period': 'Review period dates and controls before closing or reopening an accounting period.',
+    };
+    final guide = guides[_page] ?? 'This page does not have a verified workflow guide yet. Unfinished modules are being tracked in TODO.md and are not presented as completed features.';
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('$_page tutorial'),
+        content: SingleChildScrollView(child: Text(guide)),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+      ),
+    );
+  }
+
+  Future<void> _showNotifications(BuildContext context) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _NotificationsSheet(
+        organisationId: widget.organisation['id'] as String,
+      ),
     );
   }
 
@@ -344,6 +338,205 @@ class _DashboardPageState extends State<DashboardPage> {
     final match = all.where((e) => e.toLowerCase().contains(result.toLowerCase())).firstOrNull;
     if (match != null) _selectPage(match);
   }
+}
+
+class _GlassFooterBar extends StatelessWidget {
+  const _GlassFooterBar({
+    required this.onHome,
+    required this.onContact,
+    required this.onNotifications,
+    required this.onTheme,
+    required this.onSearch,
+  });
+
+  final VoidCallback onHome;
+  final VoidCallback onContact;
+  final VoidCallback onNotifications;
+  final VoidCallback onTheme;
+  final VoidCallback onSearch;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = Theme.of(context).colorScheme.onSurface;
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Container(
+            height: 66,
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface.withValues(alpha: .82),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha: .75)),
+              boxShadow: const [BoxShadow(color: Color(0x180B1F4D), blurRadius: 24, offset: Offset(0, 8))],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _FooterAction(icon: Icons.home_outlined, label: 'Home', color: foreground, onTap: onHome),
+                _FooterAction(icon: Icons.contact_support_outlined, label: 'Contact', color: foreground, onTap: onContact),
+                _FooterAction(icon: Icons.notifications_none, label: 'Notifications', color: foreground, onTap: onNotifications),
+                _FooterAction(icon: Icons.contrast, label: 'Theme', color: foreground, onTap: onTheme),
+                _FooterAction(icon: Icons.search, label: 'Search', color: foreground, onTap: onSearch),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FooterAction extends StatelessWidget {
+  const _FooterAction({required this.icon, required this.label, required this.color, required this.onTap});
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Semantics(
+          button: true,
+          label: label,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 20, color: color),
+                  const SizedBox(height: 3),
+                  Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9.5, color: color)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+class _NotificationsSheet extends StatefulWidget {
+  const _NotificationsSheet({required this.organisationId});
+  final String organisationId;
+
+  @override
+  State<_NotificationsSheet> createState() => _NotificationsSheetState();
+}
+
+class _NotificationsSheetState extends State<_NotificationsSheet> {
+  late Future<List<Map<String, dynamic>>> _notifications;
+
+  @override
+  void initState() {
+    super.initState();
+    _notifications = _load();
+  }
+
+  Future<List<Map<String, dynamic>>> _load() async {
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser;
+    if (user == null) return [];
+    final rows = await client
+        .from('notifications')
+        .select('id, title, body, notification_type, read_at, created_at')
+        .eq('organization_id', widget.organisationId)
+        .eq('recipient_user_id', user.id)
+        .order('created_at', ascending: false)
+        .limit(50);
+    return List<Map<String, dynamic>>.from(rows);
+  }
+
+  Future<void> _markRead(String id) async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+    await Supabase.instance.client
+        .from('notifications')
+        .update({'read_at': DateTime.now().toUtc().toIso8601String()})
+        .eq('id', id)
+        .eq('organization_id', widget.organisationId)
+        .eq('recipient_user_id', user.id);
+    if (mounted) setState(() => _notifications = _load());
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+        child: Container(
+          height: MediaQuery.sizeOf(context).height * .72,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            children: [
+              const SizedBox(height: 12),
+              Container(width: 38, height: 4, decoration: BoxDecoration(color: Theme.of(context).dividerColor, borderRadius: BorderRadius.circular(4))),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
+                child: Row(children: [
+                  Expanded(child: Text('Notifications', style: Theme.of(context).textTheme.titleLarge)),
+                  IconButton(onPressed: () => setState(() => _notifications = _load()), icon: const Icon(Icons.refresh), tooltip: 'Refresh'),
+                ]),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: FutureBuilder<List<Map<String, dynamic>>>(
+                  future: _notifications,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+                    if (snapshot.hasError) {
+                      return Center(child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          const Icon(Icons.cloud_off_outlined, size: 36),
+                          const SizedBox(height: 10),
+                          const Text('Notifications could not be loaded.'),
+                          TextButton(onPressed: () => setState(() => _notifications = _load()), child: const Text('Try again')),
+                        ]),
+                      ));
+                    }
+                    final rows = snapshot.data ?? [];
+                    if (rows.isEmpty) {
+                      return Center(child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.notifications_none, size: 44, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                          const SizedBox(height: 12),
+                          Text('You’re all caught up', style: Theme.of(context).textTheme.titleMedium),
+                          const SizedBox(height: 4),
+                          Text('New notifications for this organisation will appear here.', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+                        ]),
+                      ));
+                    }
+                    return ListView.separated(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      itemCount: rows.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1, indent: 72),
+                      itemBuilder: (context, index) {
+                        final row = rows[index];
+                        final unread = row['read_at'] == null;
+                        return ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor: unread ? const Color(0xFFE7EDF9) : Theme.of(context).colorScheme.surfaceContainerHighest,
+                            child: Icon(unread ? Icons.notifications_active_outlined : Icons.notifications_none, color: const Color(0xFF0B1F4D), size: 19),
+                          ),
+                          title: Text(row['title'] as String? ?? 'Notification', style: TextStyle(fontWeight: unread ? FontWeight.w700 : FontWeight.w500)),
+                          subtitle: Text(row['body'] as String? ?? '', maxLines: 3, overflow: TextOverflow.ellipsis),
+                          onTap: unread ? () => _markRead(row['id'] as String) : null,
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
 }
 
 class _WorkspaceRail extends StatelessWidget {
