@@ -188,20 +188,6 @@ begin
       (select p.display_name from public.profiles p where p.user_id = p_user_id)
     );
 
-  if p_action = 'invite_sent' then
-    if v_member_id is null then
-      raise exception 'Organisation member not found' using errcode = 'P0002';
-    end if;
-    insert into public.audit_logs(
-      organization_id, actor_user_id, action, entity_type, entity_id, new_values
-    ) values (
-      p_organization_id, v_actor, 'member.invite_sent',
-      'organization_member', v_member_id,
-      jsonb_build_object('user_id', p_user_id)
-    );
-    return jsonb_build_object('member_id', v_member_id, 'action', p_action);
-  end if;
-
   if p_action = 'suspend' then
     if v_member_id is null then
       raise exception 'Organisation member not found' using errcode = 'P0002';
