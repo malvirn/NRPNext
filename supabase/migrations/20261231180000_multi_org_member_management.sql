@@ -197,6 +197,55 @@ create trigger role_permissions_audit_change
 after insert or update or delete on public.role_permissions
 for each row execute function private.audit_role_permission_change();
 
+create or replace function private.audit_role_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $bizflo_role_audit$
+declare
+  v_org_id uuid;
+  v_role_id uuid;
+  v_action text;
+  v_old jsonb;
+  v_new jsonb;
+begin
+  if tg_op = 'DELETE' then
+    v_org_id := old.organization_id;
+    v_role_id := old.id;
+    v_action := 'role.deleted';
+    v_old := jsonb_build_object('code', old.code, 'name', old.name, 'is_system', old.is_system);
+    v_new := null;
+  elsif tg_op = 'INSERT' then
+    v_org_id := new.organization_id;
+    v_role_id := new.id;
+    v_action := 'role.created';
+    v_old := null;
+    v_new := jsonb_build_object('code', new.code, 'name', new.name, 'is_system', new.is_system);
+  else
+    v_org_id := new.organization_id;
+    v_role_id := new.id;
+    v_action := 'role.updated';
+    v_old := jsonb_build_object('code', old.code, 'name', old.name, 'is_system', old.is_system);
+    v_new := jsonb_build_object('code', new.code, 'name', new.name, 'is_system', new.is_system);
+  end if;
+
+  insert into public.audit_logs(
+    organization_id, actor_user_id, action, entity_type, entity_id, old_values, new_values
+  ) values (
+    v_org_id, (select auth.uid()), v_action, 'role', v_role_id, v_old, v_new
+  );
+
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end;
+$bizflo_role_audit$;
+
+drop trigger if exists roles_audit_change on public.roles;
+create trigger roles_audit_change
+after insert or update or delete on public.roles
+for each row execute function private.audit_role_change();
+
 -- Membership and role assignments are changed only through the guarded
 -- transaction below. This closes the old direct-write policies that allowed
 -- an admin to assign an unrestricted role or remove the final owner.
@@ -499,6 +548,7 @@ revoke all on function public.manage_organization_member(uuid, uuid, uuid[], tex
 grant execute on function public.manage_organization_member(uuid, uuid, uuid[], text, text, text) to authenticated;
 
 revoke all on function private.audit_role_permission_change() from public, anon;
+revoke all on function private.audit_role_change() from public, anon;
 revoke all on function private.is_org_owner(uuid) from public, anon;
 revoke all on function private.member_is_org_owner(uuid, uuid) from public, anon;
 revoke all on function private.role_is_within_actor_access(uuid, uuid) from public, anon;
