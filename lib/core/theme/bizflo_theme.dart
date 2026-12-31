@@ -40,7 +40,6 @@ abstract final class BizFloTheme {
     final text = isDark ? const Color(0xFFF1F4FA) : BizFloColors.ink;
     final muted = isDark ? const Color(0xFFA7B0C2) : BizFloColors.muted;
     final border = isDark ? const Color(0xFF30394A) : BizFloColors.border;
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
@@ -145,6 +144,7 @@ abstract final class BizFloTheme {
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 12,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         titleTextStyle: TextStyle(fontFamily: 'Inter', color: text, fontSize: 19, fontWeight: FontWeight.w700),
       ),
