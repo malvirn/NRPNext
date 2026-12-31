@@ -220,7 +220,7 @@ class _EmptyJournalState extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(36),
-    decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE5EAF2)), borderRadius: BorderRadius.circular(12)),
+    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, border: Border.all(color: const Color(0xFFE5EAF2)), borderRadius: BorderRadius.circular(12)),
     child: const Column(children: [
       Icon(Icons.receipt_long_outlined, size: 34, color: Color(0xFF98A2B3)),
       SizedBox(height: 10),
