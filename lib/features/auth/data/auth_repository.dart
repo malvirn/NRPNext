@@ -39,17 +39,6 @@ class AuthRepository {
     }
   }
 
-  Future<void> verifySignUpLink({
-    required String email,
-    required String code,
-  }) async {
-    await _client.auth.verifyOTP(
-      type: OtpType.signup,
-      email: email.trim(),
-      token: code.trim(),
-    );
-  }
-
   Future<void> resendSignUpLink(String email) async {
     await _client.auth.resend(
       type: OtpType.signup,
@@ -60,17 +49,6 @@ class AuthRepository {
 
   Future<void> requestPasswordReset(String email) async {
     await _client.auth.resetPasswordForEmail(email.trim(), redirectTo: _emailRedirectTo);
-  }
-
-  Future<void> verifyPasswordResetCode({
-    required String email,
-    required String code,
-  }) async {
-    await _client.auth.verifyOTP(
-      type: OtpType.recovery,
-      email: email.trim(),
-      token: code.trim(),
-    );
   }
 
   Future<void> updatePassword(String password) async {
