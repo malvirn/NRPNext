@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/database/local_database.dart';
 
@@ -72,9 +73,83 @@ class OrganisationRepository {
   }) async {
     final user = _client.auth.currentUser;
     if (user == null) throw StateError('Sign in before creating an organisation.');
-    final slug = name.trim().toLowerCase()
+    final baseSlug = name.trim().toLowerCase()
         .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-        .replaceAll(RegExp(r'^-+|-+$'), '');
+        .replaceAll(RegExp(r'^-+|-+
+    if (slug.length < 2) {
+      throw ArgumentError('Enter a valid organisation name.');
+    }
+    await _client.from('organizations').insert({
+      'name': name.trim(),
+      'slug': slug,
+      'country_code': 'ZW',
+      'base_currency': baseCurrency.trim().toUpperCase(),
+      'created_by': user.id,
+    });
+  }
+
+  Future<Set<String>> permissionsForOrganisation(String organisationId) async {
+    final user = _client.auth.currentUser;
+    if (user == null) throw StateError('Sign in before loading permissions.');
+
+    try {
+      final membership = await _client
+          .from('organization_members')
+          .select('id')
+          .eq('organization_id', organisationId)
+          .eq('user_id', user.id)
+          .eq('status', 'active')
+          .maybeSingle();
+      if (membership == null) {
+        throw StateError('You are not an active member of this organisation.');
+      }
+      final assignments = await _client
+          .from('member_roles')
+          .select('roles(role_permissions(permissions(code)))')
+          .eq('organization_id', organisationId)
+          .eq('member_id', membership['id']);
+      final codes = <String>{};
+      for (final assignment in assignments) {
+        final role = assignment['roles'];
+        if (role is! Map) continue;
+        final rolePermissions = role['role_permissions'];
+        if (rolePermissions is! List) continue;
+        for (final rolePermission in rolePermissions) {
+          if (rolePermission is! Map) continue;
+          final permission = rolePermission['permissions'];
+          if (permission is Map && permission['code'] is String) {
+            codes.add(permission['code'] as String);
+          }
+        }
+      }
+      await _local.database.insert(
+        'cached_permissions',
+        {
+          'organisation_id': organisationId,
+          'user_id': user.id,
+          'permissions_json': jsonEncode(codes.toList()),
+          'last_synced_at': DateTime.now().toUtc().toIso8601String(),
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      return codes;
+    } catch (_) {
+      final connectivity = await Connectivity().checkConnectivity();
+      if (connectivity.any((result) => result != ConnectivityResult.none)) rethrow;
+      final rows = await _local.database.query(
+        'cached_permissions',
+        where: 'organisation_id = ? AND user_id = ?',
+        whereArgs: [organisationId, user.id],
+        limit: 1,
+      );
+      if (rows.isEmpty) rethrow;
+      final decoded = jsonDecode(rows.first['permissions_json'] as String);
+      return (decoded as List).whereType<String>().toSet();
+    }
+  }
+}
+), '');
+    final slug = '${baseSlug.substring(0, baseSlug.length > 140 ? 140 : baseSlug.length)}-${const Uuid().v4().substring(0, 8)}';
     if (slug.length < 2) {
       throw ArgumentError('Enter a valid organisation name.');
     }
