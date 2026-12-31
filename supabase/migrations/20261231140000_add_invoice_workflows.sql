@@ -333,10 +333,10 @@ BEGIN
   IF v_invoice.grand_total <= 0 THEN RAISE EXCEPTION 'Invoice total must be greater than zero'; END IF;
 
   INSERT INTO public.journals (
-    organization_id, period_id, journal_number, journal_type, status, journal_date,
+    organization_id, branch_id, period_id, journal_number, journal_type, status, journal_date,
     reference, description, total_debit, total_credit, idempotency_key, created_by
   ) VALUES (
-    p_organization_id, v_period_id,
+    p_organization_id, v_invoice.branch_id, v_period_id,
     'SIJ-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12)),
     'sales', 'approved', v_invoice.issue_date, v_invoice.invoice_number,
     'Sales invoice ' || v_invoice.invoice_number, v_invoice.grand_total,
@@ -344,18 +344,18 @@ BEGIN
   ) RETURNING id INTO v_journal_id;
 
   INSERT INTO public.journal_lines (
-    organization_id, journal_id, line_number, account_id, description, debit, credit, party_type, party_id
+    organization_id, journal_id, line_number, account_id, description, debit, credit, branch_id, party_type, party_id
   ) VALUES (
     p_organization_id, v_journal_id, v_line_no, v_invoice.receivable_account_id,
-    'Receivable: ' || v_invoice.invoice_number, v_invoice.grand_total, 0,
+    'Receivable: ' || v_invoice.invoice_number, v_invoice.grand_total, 0, v_invoice.branch_id,
     CASE WHEN v_invoice.customer_id IS NULL THEN NULL ELSE 'customer' END, v_invoice.customer_id
   );
   INSERT INTO public.journal_lines (
-    organization_id, journal_id, line_number, account_id, description, debit, credit, party_type, party_id
+    organization_id, journal_id, line_number, account_id, description, debit, credit, branch_id, party_type, party_id
   )
   SELECT p_organization_id, v_journal_id,
     row_number() OVER (ORDER BY x.account_id)::integer + 1, x.account_id,
-    'Sales: ' || v_invoice.invoice_number, 0, x.amount,
+    'Sales: ' || v_invoice.invoice_number, 0, x.amount, v_invoice.branch_id,
     CASE WHEN v_invoice.customer_id IS NULL THEN NULL ELSE 'customer' END, v_invoice.customer_id
   FROM (
     SELECT si.account_id, sum(si.quantity * si.unit_price - si.discount_amount)::numeric(20,4) AS amount
@@ -367,10 +367,10 @@ BEGIN
     SELECT count(*) + 2 INTO v_line_no FROM public.sales_invoice_items
     WHERE invoice_id = p_invoice_id AND organization_id = p_organization_id;
     INSERT INTO public.journal_lines (
-      organization_id, journal_id, line_number, account_id, description, debit, credit
+      organization_id, journal_id, line_number, account_id, description, debit, credit, branch_id
     ) VALUES (
       p_organization_id, v_journal_id, v_line_no, v_invoice.tax_account_id,
-      'Sales tax: ' || v_invoice.invoice_number, 0, v_invoice.tax_total
+      'Sales tax: ' || v_invoice.invoice_number, 0, v_invoice.tax_total, v_invoice.branch_id
     );
   END IF;
   PERFORM public.post_journal(p_organization_id, v_journal_id);
@@ -636,10 +636,10 @@ BEGIN
     AND current_date BETWEEN ap.starts_on AND ap.ends_on LIMIT 1;
   IF v_period IS NULL THEN RAISE EXCEPTION 'An open accounting period containing today is required for reversal'; END IF;
   INSERT INTO public.journals (
-    organization_id, period_id, journal_number, journal_type, status, journal_date,
+    organization_id, branch_id, period_id, journal_number, journal_type, status, journal_date,
     reference, description, total_debit, total_credit, idempotency_key, created_by, reversal_of
   ) VALUES (
-    p_organization_id, v_period,
+    p_organization_id, v_original.branch_id, v_period,
     'SIR-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12)),
     'sales', 'approved', current_date, v_invoice.invoice_number,
     'Reversal of sales invoice ' || v_invoice.invoice_number,
