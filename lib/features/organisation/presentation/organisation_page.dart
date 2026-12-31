@@ -65,6 +65,10 @@ class _OrganisationPageState extends State<OrganisationPage> {
     final values = await showDialog<List<String>>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+    insetPadding: MediaQuery.sizeOf(context).width < 600
+        ? EdgeInsets.zero
+        : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+    scrollable: true,
         title: const Text('Create organisation'),
         content: Form(
           key: form,
