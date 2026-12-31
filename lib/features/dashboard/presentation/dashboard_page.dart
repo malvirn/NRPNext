@@ -59,6 +59,7 @@ class _DashboardPageState extends State<DashboardPage> {
   String _page = 'Accounting';
   bool _sidebarCollapsed = false;
   final Set<String> _dismissed = {};
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   Future<void> _signOut(BuildContext context) async {
     try {
@@ -89,6 +90,7 @@ class _DashboardPageState extends State<DashboardPage> {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final organisationName = widget.organisation['name'] as String? ?? 'Company';
     return Scaffold(
+      key: _scaffoldKey,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: null,
       drawer: compact
@@ -224,7 +226,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   shape: const CircleBorder(),
                   child: IconButton(
                     tooltip: 'Open navigation',
-                    onPressed: () => Scaffold.of(context).openDrawer(),
+                    onPressed: () => _scaffoldKey.currentState?.openDrawer(),
                     icon: const Icon(Icons.menu),
                   ),
                 ),
