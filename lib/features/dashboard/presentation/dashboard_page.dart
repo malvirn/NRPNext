@@ -121,7 +121,7 @@ class _DashboardPageState extends State<DashboardPage> {
           Row(
         children: [
           if (!compact) _WorkspaceRail(workspace: _workspace, onSelect: _selectWorkspace, onToggleSidebar: () => setState(() => _sidebarCollapsed = !_sidebarCollapsed)),
-          if (!compact) const VerticalDivider(width: 1, color: Color(0xFFE5EAF2)),
+          if (!compact) VerticalDivider(width: 1, color: Theme.of(context).dividerColor),
           if (!compact && !_sidebarCollapsed)
             SizedBox(
               width: 248,
@@ -134,7 +134,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 onSwitchOrganisation: () => widget.onSwitchOrganisation(context),
               ),
             ),
-          if (!compact && !_sidebarCollapsed) const VerticalDivider(width: 1, color: Color(0xFFE5EAF2)),
+          if (!compact && !_sidebarCollapsed) VerticalDivider(width: 1, color: Theme.of(context).dividerColor),
           Expanded(
             child: AnimatedSwitcher(
               duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 200),
@@ -526,7 +526,7 @@ class _NotificationsSheetState extends State<_NotificationsSheet> {
                         return ListTile(
                           leading: CircleAvatar(
                             backgroundColor: unread ? const Color(0xFFE7EDF9) : Theme.of(context).colorScheme.surfaceContainerHighest,
-                            child: Icon(unread ? Icons.notifications_active_outlined : Icons.notifications_none, color: const Color(0xFF0B1F4D), size: 19),
+                            child: Icon(unread ? Icons.notifications_active_outlined : Icons.notifications_none, color: Theme.of(context).colorScheme.primary, size: 19),
                           ),
                           title: Text(row['title'] as String? ?? 'Notification', style: TextStyle(fontWeight: unread ? FontWeight.w700 : FontWeight.w500)),
                           subtitle: Text(row['body'] as String? ?? '', maxLines: 3, overflow: TextOverflow.ellipsis),
@@ -573,9 +573,9 @@ class _WorkspaceRail extends StatelessWidget {
                       child: IconButton(
                         onPressed: () => onSelect(item.label),
                         icon: Icon(item.icon, size: 19),
-                        color: workspace == item.label ? const Color(0xFF1D36A8) : const Color(0xFF667085),
+                        color: workspace == item.label ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant,
                         style: IconButton.styleFrom(
-                          backgroundColor: workspace == item.label ? const Color(0xFFEAF0FF) : Colors.transparent,
+                          backgroundColor: workspace == item.label ? Theme.of(context).colorScheme.primaryContainer : Colors.transparent,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
                         ),
                       ),
