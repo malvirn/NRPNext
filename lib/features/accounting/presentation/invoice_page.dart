@@ -280,7 +280,7 @@ class _InvoicePageState extends State<InvoicePage> {
                     onPressed: () => _openEditor(data),
                     icon: const Icon(Icons.add, size: 17),
                     label: Text(widget.purchase ? 'New purchase invoice' : 'New sales invoice'),
-                    style: FilledButton.styleFrom(backgroundColor: const Color(0xFF202020)),
+                    style: FilledButton.styleFrom(backgroundColor: const Color(0xFF1D36A8)),
                   ),
               ]),
               const SizedBox(height: 20),
