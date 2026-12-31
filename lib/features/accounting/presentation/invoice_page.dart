@@ -42,6 +42,7 @@ class _InvoicePageState extends State<InvoicePage> {
       _repository.loadAccounts(widget.organisationId),
       _repository.loadCustomers(widget.organisationId),
       _repository.loadSuppliers(widget.organisationId),
+      _repository.loadPaymentAccounts(widget.organisationId),
       widget.purchase
           ? _repository.loadSupplierBills(widget.organisationId)
           : _repository.loadSalesInvoices(widget.organisationId),
@@ -50,6 +51,7 @@ class _InvoicePageState extends State<InvoicePage> {
       values[1],
       values[2],
       values[3],
+      values[4],
     ));
   }
 
@@ -152,6 +154,43 @@ class _InvoicePageState extends State<InvoicePage> {
       }
     } catch (error) {
       _message('Could not submit invoice: $error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _recordPayment(_InvoiceData data, String id, Map<String, dynamic> row) async {
+    final result = await showDialog<_PaymentResult>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => _PaymentDialog(
+        purchase: widget.purchase,
+        currencyCode: row['currency_code'] as String? ?? widget.currencyCode,
+        outstanding: (double.tryParse('${row['grand_total']}') ?? 0) -
+            (double.tryParse('${row['amount_paid']}') ?? 0),
+        accounts: data.paymentAccounts,
+      ),
+    );
+    if (result == null) return;
+    setState(() => _busy = true);
+    try {
+      final response = await _repository.recordPayment(
+        purchase: widget.purchase,
+        organisationId: widget.organisationId,
+        documentId: id,
+        paymentNumber: 'PAY-${DateTime.now().millisecondsSinceEpoch}',
+        amount: result.amount,
+        currencyCode: row['currency_code'] as String? ?? widget.currencyCode,
+        method: result.method,
+        accountId: result.accountId,
+        reference: result.reference,
+      );
+      if (mounted) {
+        setState(_reload);
+        _message('Payment recorded. Journal: ${response['journal_id'] ?? 'posted'}');
+      }
+    } catch (error) {
+      _message('Could not record payment: $error');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -278,7 +317,17 @@ class _InvoicePageState extends State<InvoicePage> {
                             ),
                           ],
                         )),
+                        Expanded(child: Text(
+                          'Paid: ${_money(row['amount_paid'])}  •  Due: ${_money((double.tryParse('${row['grand_total']}') ?? 0) - (double.tryParse('${row['amount_paid']}') ?? 0))}',
+                          style: const TextStyle(fontSize: 11, color: Color(0xFF777777)),
+                        )),
                         _InvoiceStatus(status),
+                        if (_canPost && (status == 'posted' || status == 'partially_paid') &&
+                            (double.tryParse('${row['grand_total']}') ?? 0) > (double.tryParse('${row['amount_paid']}') ?? 0))
+                          TextButton(
+                            onPressed: () => _recordPayment(data, id, row),
+                            child: const Text('Record payment'),
+                          ),
                         if (_canWrite && status == 'draft')
                           IconButton(
                             tooltip: 'Edit draft',
@@ -313,10 +362,11 @@ class _InvoicePageState extends State<InvoicePage> {
 }
 
 class _InvoiceData {
-  const _InvoiceData(this.accounts, this.customers, this.suppliers, this.documents);
+  const _InvoiceData(this.accounts, this.customers, this.suppliers, this.paymentAccounts, this.documents);
   final List<Map<String, dynamic>> accounts;
   final List<Map<String, dynamic>> customers;
   final List<Map<String, dynamic>> suppliers;
+  final List<Map<String, dynamic>> paymentAccounts;
   final List<Map<String, dynamic>> documents;
 }
 
@@ -707,6 +757,117 @@ class _InvoiceEditorState extends State<_InvoiceEditor> {
       ]),
     );
   }
+}
+
+
+class _PaymentResult {
+  const _PaymentResult(this.amount, this.accountId, this.method, this.reference);
+  final double amount;
+  final String accountId;
+  final String method;
+  final String? reference;
+}
+
+class _PaymentDialog extends StatefulWidget {
+  const _PaymentDialog({
+    required this.purchase,
+    required this.currencyCode,
+    required this.outstanding,
+    required this.accounts,
+  });
+  final bool purchase;
+  final String currencyCode;
+  final double outstanding;
+  final List<Map<String, dynamic>> accounts;
+
+  @override
+  State<_PaymentDialog> createState() => _PaymentDialogState();
+}
+
+class _PaymentDialogState extends State<_PaymentDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _amount = TextEditingController();
+  final _reference = TextEditingController();
+  String? _accountId;
+  String _method = 'cash';
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _reference.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.purchase ? 'Record supplier payment' : 'Record customer receipt'),
+    content: SizedBox(
+      width: 420,
+      child: Form(
+        key: _formKey,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text('Outstanding: ${widget.currencyCode} ${widget.outstanding.toStringAsFixed(2)}'),
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _amount,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'Amount', border: OutlineInputBorder()),
+            validator: (value) {
+              final amount = double.tryParse(value ?? '');
+              if (amount == null || amount <= 0 || amount > widget.outstanding) return 'Enter an amount within the outstanding balance';
+              return null;
+            },
+          ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            initialValue: _accountId,
+            decoration: const InputDecoration(labelText: 'Cash or bank account', border: OutlineInputBorder()),
+            items: widget.accounts.map((a) => DropdownMenuItem(
+              value: a['id'] as String,
+              child: Text('${a['code']} · ${a['name']}'),
+            )).toList(),
+            onChanged: (value) => setState(() => _accountId = value),
+            validator: (value) => value == null ? 'Select an account' : null,
+          ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            initialValue: _method,
+            decoration: const InputDecoration(labelText: 'Payment method', border: OutlineInputBorder()),
+            items: const [
+              DropdownMenuItem(value: 'cash', child: Text('Cash')),
+              DropdownMenuItem(value: 'bank_transfer', child: Text('Bank transfer')),
+              DropdownMenuItem(value: 'card', child: Text('Card')),
+              DropdownMenuItem(value: 'mobile_money', child: Text('Mobile money')),
+              DropdownMenuItem(value: 'other', child: Text('Other')),
+            ],
+            onChanged: (value) => setState(() => _method = value ?? 'cash'),
+          ),
+          const SizedBox(height: 10),
+          TextFormField(
+            controller: _reference,
+            decoration: const InputDecoration(labelText: 'Reference number (optional)', border: OutlineInputBorder()),
+          ),
+        ]),
+      ),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      FilledButton(
+        onPressed: () {
+          if (!_formKey.currentState!.validate()) return;
+          Navigator.pop(context, _PaymentResult(
+            double.parse(_amount.text.trim()), _accountId!, _method,
+            _reference.text.trim().isEmpty ? null : _reference.text.trim(),
+          ));
+        },
+        child: const Text('Post payment'),
+      ),
+    ],
+  );
 }
 
 class _InvoiceStatus extends StatelessWidget {
