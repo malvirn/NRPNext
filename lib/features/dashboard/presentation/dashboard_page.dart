@@ -5,6 +5,8 @@ import '../../../core/friendly_error.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../auth/presentation/login_page.dart';
 import '../../../core/widgets/bizflo_mark.dart';
+import '../../../core/widgets/about_page.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../accounting/presentation/accounting_calendar_page.dart';
 import '../../accounting/presentation/chart_of_accounts_page.dart';
 import '../../accounting/presentation/journal_entry_page.dart';
@@ -131,9 +133,13 @@ class _DashboardPageState extends State<DashboardPage> {
             onSelected: (value) {
               if (value == 'switch') widget.onSwitchOrganisation(context);
               if (value == 'signout') _signOut(context);
+              if (value == 'about') {
+                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AboutPage()));
+              }
             },
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'switch', child: Text('Switch organisation')),
+              PopupMenuItem(value: 'about', child: Text('About')),
               PopupMenuItem(value: 'signout', child: Text('Sign out')),
             ],
           ),
@@ -316,7 +322,7 @@ class _WorkspaceRail extends StatelessWidget {
                 ],
               ),
             ),
-            const CircleAvatar(radius: 13, backgroundColor: Color(0xFF9DB6FF), child: Text('MG', style: TextStyle(fontSize: 9, color: Color(0xFF1D36A8)))),
+            CircleAvatar(radius: 13, backgroundColor: const Color(0xFF9DB6FF), child: Text(_userInitials(), style: const TextStyle(fontSize: 9, color: Color(0xFF1D36A8)))),
             const SizedBox(height: 14),
           ],
         ),
@@ -654,4 +660,16 @@ class _WorkspacePage extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Initials of the signed-in user, or a neutral mark when unknown.
+String _userInitials() {
+  try {
+    final name = Supabase.instance.client.auth.currentUser?.userMetadata?['full_name'];
+    final words = '${name ?? ''}'.trim().split(RegExp(r'\\s+')).where((w) => w.isNotEmpty);
+    final initials = words.take(2).map((w) => w.substring(0, 1).toUpperCase()).join();
+    return initials.isEmpty ? '?' : initials;
+  } catch (_) {
+    return '?'; // Supabase is not initialised in widget tests.
+  }
 }
