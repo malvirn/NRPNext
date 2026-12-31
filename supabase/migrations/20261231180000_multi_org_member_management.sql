@@ -388,7 +388,9 @@ begin
 end;
 $$;
 
-create or replace function public.accept_my_org_invitations()
+drop function if exists public.accept_my_org_invitations();
+
+create or replace function public.accept_my_org_invitations(p_organization_id uuid)
 returns integer
 language plpgsql
 security definer
@@ -409,6 +411,7 @@ begin
         joined_at = coalesce(joined_at, now()),
         updated_at = now()
     where user_id = v_actor
+      and organization_id = p_organization_id
       and status = 'invited'
     returning id, organization_id
   loop
@@ -426,8 +429,8 @@ begin
 end;
 $bizflo_accept$;
 
-revoke all on function public.accept_my_org_invitations() from public;
-grant execute on function public.accept_my_org_invitations() to authenticated;
+revoke all on function public.accept_my_org_invitations(uuid) from public;
+grant execute on function public.accept_my_org_invitations(uuid) to authenticated;
 
 revoke all on function public.manage_organization_member(uuid, uuid, uuid[], text, text, text) from public;
 grant execute on function public.manage_organization_member(uuid, uuid, uuid[], text, text, text) to authenticated;
