@@ -781,7 +781,7 @@ class _AccountingHome extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('Accounting', style: Theme.of(context).textTheme.headlineMedium),
+                      Text('Overview', style: Theme.of(context).textTheme.headlineMedium),
                       const SizedBox(height: 16),
                       if (!dismissed.contains('setup'))
                         _SetupCard(onDismiss: () => onDismiss('setup'), onOpen: onOpen),
