@@ -13,13 +13,13 @@ Last updated: 2026-12-31
 - Customers and Suppliers remain available with list, debounced search, add, edit, deactivate/reactivate and invoice selection.
 - Budgeting uses the existing `budgets` and `budget_lines` tables. It supports draft creation, account/period lines, line edits, approval and closing. Writes require `accounting.manage`. No database schema change was needed.
 - Setup exposes the existing Users & Access, Fiscal Year and Accounting Period workflows.
-- Stock currently exposes Products, Warehouses, Stock On Hand and Stock Movements. Product and warehouse create/edit/deactivate actions use existing tables and `inventory.write`. Opening stock is posted through the existing `apply_stock_movement` RPC with an idempotency key. The app does not write directly to stock balances or movements.
+- Stock exposes Products, Warehouses, Stock On Hand and Stock Movements. Product and warehouse create/edit/deactivate actions use existing tables and `inventory.write`. Opening stock is posted through the existing `apply_stock_movement` RPC with an idempotency key. The app does not write directly to stock balances or movements.
 - Stock adjustments are deliberately not exposed yet. The current `stock_adjustment_items` insert/update/delete RLS policies compare `a.organization_id` with itself instead of with `stock_adjustment_items.organization_id`. That is a tenant-isolation policy defect. The exact policy correction and approval workflow must be reviewed before any adjustment screen is enabled. No policy change has been applied.
 - Tutorials are available for each currently exposed page.
 - The light theme uses navy `#0B1F4D`. Dark mode uses a lighter navy-derived accent for readable contrast. Cards and bottom sheets have translucent surfaces, soft borders and rounded corners. The footer uses blur.
-- The theme selector cycles system, dark and light and persists the selection locally using shared preferences. Startup restores the saved mode.
-- Sign out explicitly clears the local Supabase session and relies on AuthGate to show Login. Closing recent apps without signing out is expected to preserve a valid session. Samsung A24 device verification is still outstanding.
-- Flutter tests passed on the latest build attempt. The previous Android analysis run failed on a non-returning theme preference error handler; this has been fixed in commit `7f08f6a` and the new Android/Flutter CI runs are in progress. Do not treat this checkpoint as release-ready until all analysis and builds pass.
+- Theme selection now persists locally across app restarts using shared preferences.
+- Sign out explicitly clears the local Supabase session. AuthGate now treats a signed-out stream event as authoritative instead of falling back to a possibly stale cached user. Clearing recent apps without signing out is expected to preserve a valid session. Samsung A24 device verification is still outstanding.
+- Flutter tests and Dart analysis passed on the recent stock checkpoint. The latest build and full CI for the theme/auth updates are still running. Do not treat this checkpoint as release-ready until the latest tests, analysis and builds pass.
 - No production database schema changes have been made during this work.
 
 ## Remaining implementation order
@@ -31,12 +31,13 @@ Last updated: 2026-12-31
 
 2. Point of Sale
    - Build a dedicated POS terminal. The existing Sales Invoice page is an accounting invoice workflow, not a finished POS terminal.
-   - Product catalogue, cart, stock validation, payment and receipt flows must use real records and existing accounting/inventory posting rules.
-   - Do not expose the POS link until the workflow is complete and tested.
+   - The current `submit_sales_invoice` RPC posts the accounting journal but does not deduct stock. POS needs a reviewed database change so invoice posting and stock deduction happen atomically, with warehouse selection, stock availability checks, idempotency and an appropriate cashier permission model.
+   - Do not expose the POS link or post invoice and stock in separate non-atomic client requests.
+   - No POS migration has been applied.
 
 3. Finish Stock
    - Add stock adjustments only after correcting the three tenant-isolation RLS policies on `stock_adjustment_items` and implementing a verified draft/request/approval/post flow.
-   - Inspect the adjustment status constraints, triggers and posting rules before proposing the migration.
+   - Inspect adjustment status constraints, triggers and posting rules before proposing the migration.
    - Do not directly insert into `stock_movements` or update `stock_balances`.
 
 4. Banking and Taxes
@@ -59,7 +60,7 @@ Last updated: 2026-12-31
 
 - No migration is proposed for the current shell, Budgeting, Products, Warehouses or Stock On Hand screens.
 - Before any future schema change, show the exact SQL migration, constraints, indexes, triggers and RLS policy changes for approval. Do not apply it until approved.
-- The stock adjustment RLS defect above is recorded for review only. It has not been changed.
+- The stock adjustment RLS defect and POS stock-posting requirements are recorded for review only. Neither has been changed.
 - Use existing records and organisation-scoped queries. Do not seed fake operational data.
 
 ## External deployment and release
