@@ -4,6 +4,7 @@ import '../../auth/data/auth_repository.dart';
 import '../../auth/presentation/login_page.dart';
 import '../../../core/widgets/bizflo_mark.dart';
 import '../../accounting/presentation/accounting_calendar_page.dart';
+import '../../accounting/presentation/chart_of_accounts_page.dart';
 
 class _NavItem {
   const _NavItem(this.label, this.icon, {this.children = const []});
@@ -159,7 +160,12 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
           if (!compact) const VerticalDivider(width: 1, color: Color(0xFFE8E8E8)),
           Expanded(
-            child: _page == 'Fiscal Year' || _page == 'Accounting Period'
+            child: _page == 'Chart of Accounts'
+                ? ChartOfAccountsPage(
+                    organisationId: widget.organisation['id'] as String,
+                    permissions: widget.permissions,
+                  )
+                : _page == 'Fiscal Year' || _page == 'Accounting Period'
                 ? AccountingCalendarPage(
                     organisationId: widget.organisation['id'] as String,
                     permissions: widget.permissions,
