@@ -39,7 +39,7 @@ class AuthRepository {
     }
   }
 
-  Future<void> verifySignUpCode({
+  Future<void> verifySignUpLink({
     required String email,
     required String code,
   }) async {
@@ -50,7 +50,7 @@ class AuthRepository {
     );
   }
 
-  Future<void> resendSignUpCode(String email) async {
+  Future<void> resendSignUpLink(String email) async {
     await _client.auth.resend(
       type: OtpType.signup,
       email: email.trim(),
