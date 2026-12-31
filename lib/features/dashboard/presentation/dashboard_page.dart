@@ -5,6 +5,7 @@ import '../../auth/presentation/login_page.dart';
 import '../../../core/widgets/bizflo_mark.dart';
 import '../../accounting/presentation/accounting_calendar_page.dart';
 import '../../accounting/presentation/chart_of_accounts_page.dart';
+import '../../accounting/presentation/journal_entry_page.dart';
 
 class _NavItem {
   const _NavItem(this.label, this.icon, {this.children = const []});
@@ -165,7 +166,16 @@ class _DashboardPageState extends State<DashboardPage> {
                     organisationId: widget.organisation['id'] as String,
                     permissions: widget.permissions,
                   )
-                : _page == 'Fiscal Year' || _page == 'Accounting Period'
+                : _page == 'Journal Entry'
+                ? JournalEntryPage(
+                    organisationId: widget.organisation['id'] as String,
+                    permissions: widget.permissions,
+                  )
+                : _page == 'General Ledger'
+                    ? GeneralLedgerPage(
+                        organisationId: widget.organisation['id'] as String,
+                      )
+                    : _page == 'Fiscal Year' || _page == 'Accounting Period'
                 ? AccountingCalendarPage(
                     organisationId: widget.organisation['id'] as String,
                     permissions: widget.permissions,
