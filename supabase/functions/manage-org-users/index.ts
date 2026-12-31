@@ -509,13 +509,29 @@ Deno.serve(async (request: Request) => {
       if (metadataError) throw new Error("The account was created, but its first-sign-in protection could not be enabled.");
     }
 
+    const mustChangePassword = isNewUser || targetUser.app_metadata?.must_change_password === true;
+    if (!isNewUser && mustChangePassword) {
+      const pendingOrgIds = Array.isArray(targetUser.app_metadata?.pending_org_ids)
+        ? targetUser.app_metadata.pending_org_ids.filter((value: unknown): value is string => typeof value === "string")
+        : [];
+      const { error: pendingError } = await admin.auth.admin.updateUserById(targetUser.id, {
+        app_metadata: {
+          ...(targetUser.app_metadata ?? {}),
+          must_change_password: true,
+          bizflo_invited: true,
+          pending_org_ids: [...new Set([...pendingOrgIds, orgId])],
+        },
+      });
+      if (pendingError) throw new Error("Could not update the pending organisation invitation.");
+    }
+
     const { data: memberResult, error: membershipError } = await userClient.rpc("manage_organization_member", {
       p_organization_id: orgId,
       p_user_id: targetUser.id,
       p_role_ids: [assignedRoleId],
       p_action: "upsert",
       p_display_name: name,
-      p_status: targetUser.app_metadata?.must_change_password === true ? "invited" : "active",
+      p_status: mustChangePassword ? "invited" : "active",
     });
     if (membershipError) {
       throw new Error(membershipError.message.includes("You cannot grant access")
