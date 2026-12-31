@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/friendly_error.dart';
+
 import '../../../core/widgets/bizflo_mark.dart';
 import '../data/auth_repository.dart';
 import 'verify_email_page.dart';
@@ -44,7 +46,7 @@ class _RegisterPageState extends State<RegisterPage> {
         builder: (_) => VerifyEmailPage(email: _email.text.trim()),
       ));
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString().replaceFirst('Exception: ', ''));
+      if (mounted) setState(() => _error = friendlyErrorMessage(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
