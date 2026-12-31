@@ -676,8 +676,6 @@ class _NavigationTile extends StatelessWidget {
   final VoidCallback onTap;
   final ValueChanged<String> onChild;
 
-  void onPageForNavigation() => onTap();
-
   @override
   Widget build(BuildContext context) => Column(
         children: [
@@ -691,7 +689,7 @@ class _NavigationTile extends StatelessWidget {
             ),
             child: InkWell(
               borderRadius: BorderRadius.circular(8),
-              onTap: () => onPageForNavigation(),
+              onTap: item.children.isNotEmpty ? () => onChild(item.children.first) : onTap,
               child: Row(
                 children: [
                   const SizedBox(width: 9),
