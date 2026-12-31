@@ -411,8 +411,8 @@ class _InvoiceEditorState extends State<_InvoiceEditor> {
   List<Map<String, dynamic>> get _taxAccounts => widget.accounts.where((a) =>
       a['account_type'] == (widget.purchase ? 'asset' : 'liability') && a['is_control_account'] != true).toList();
   List<Map<String, dynamic>> get _lineAccounts => widget.accounts.where((a) =>
-      widget.purchase ? (a['account_type'] == 'expense' || a['account_type'] == 'asset')
-          : a['account_type'] == 'income').toList();
+      widget.purchase ? ((a['account_type'] == 'expense' || a['account_type'] == 'asset') && a['is_control_account'] != true)
+          : a['account_type'] == 'income' && a['is_control_account'] != true).toList();
 
   @override
   void initState() {
