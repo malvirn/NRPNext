@@ -439,7 +439,7 @@ class _GeneralLedgerPageState extends State<GeneralLedgerPage> {
 
   void _reload() {
     _data = Future.wait([
-      _repository.loadAccounts(widget.organisationId),
+      _repository.loadAllAccounts(widget.organisationId),
       _repository.generalLedger(organisationId: widget.organisationId, from: _from, to: _to, accountId: _accountId),
     ]).then((v) => _LedgerData(v[0], v[1]));
   }
