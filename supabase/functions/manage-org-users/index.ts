@@ -364,6 +364,18 @@ Deno.serve(async (request: Request) => {
     let targetUser: User | null = null;
     if (action === "update" || action === "resend") {
       if (!/^[0-9a-f-]{36}$/i.test(userIdFromBody)) return json(400, { error: "Choose a valid member." });
+      const { data: targetMembership, error: targetMembershipError } = await admin
+        .from("organization_members")
+        .select("id,status")
+        .eq("organization_id", orgId)
+        .eq("user_id", userIdFromBody)
+        .maybeSingle();
+      if (targetMembershipError || !targetMembership) {
+        return json(404, { error: "This user is not a member of the selected organisation." });
+      }
+      if (action === "resend" && targetMembership.status === "suspended") {
+        return json(409, { error: "This member is deactivated. Edit their access to reactivate them before resending." });
+      }
       const { data, error } = await admin.auth.admin.getUserById(userIdFromBody);
       if (error || !data.user) return json(404, { error: "The member account could not be found." });
       targetUser = data.user;
