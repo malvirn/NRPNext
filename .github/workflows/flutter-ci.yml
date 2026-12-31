@@ -41,3 +41,25 @@ jobs:
 
       - name: Build Linux application
         run: flutter build linux --release
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Prepare local environment file
+        shell: pwsh
+        run: Copy-Item .env.example .env
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Windows application
+        run: flutter build windows --release
