@@ -433,7 +433,7 @@ Deno.serve(async (request: Request) => {
       p_role_ids: [assignedRoleId],
       p_action: "upsert",
       p_display_name: name,
-      p_status: isNewUser ? "invited" : "active",
+      p_status: targetUser.app_metadata?.must_change_password === true ? "invited" : "active",
     });
     if (membershipError) {
       throw new Error(membershipError.message.includes("You cannot grant access")
