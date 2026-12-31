@@ -14,6 +14,13 @@ class JournalRepository {
     return rows.cast<Map<String, dynamic>>();
   }
 
+  Future<List<Map<String, dynamic>>> loadAllAccounts(String organisationId) async {
+    final rows = await _client.from('accounts')
+        .select('id, code, name, normal_balance')
+        .eq('organization_id', organisationId).order('code');
+    return rows.cast<Map<String, dynamic>>();
+  }
+
   Future<List<Map<String, dynamic>>> loadPeriods(String organisationId) async {
     final rows = await _client.from('accounting_periods')
         .select('id, name, starts_on, ends_on, status')
@@ -99,6 +106,15 @@ class JournalRepository {
         .eq('organization_id', organisationId).inFilter('journal_id', ids);
     if (accountId != null) lineQuery = lineQuery.eq('account_id', accountId);
     final lineRows = (await lineQuery.order('line_number')).cast<Map<String, dynamic>>();
+    lineRows.sort((a, b) {
+      final aHeader = headerById[a['journal_id']] as Map<String, dynamic>;
+      final bHeader = headerById[b['journal_id']] as Map<String, dynamic>;
+      final byDate = (aHeader['journal_date'] as String).compareTo(bHeader['journal_date'] as String);
+      if (byDate != 0) return byDate;
+      final byNumber = (aHeader['journal_number'] as String).compareTo(bHeader['journal_number'] as String);
+      if (byNumber != 0) return byNumber;
+      return (a['line_number'] as int).compareTo(b['line_number'] as int);
+    });
     final accounts = await _client.from('accounts')
         .select('id, code, name, normal_balance')
         .eq('organization_id', organisationId);
