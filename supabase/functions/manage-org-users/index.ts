@@ -63,6 +63,7 @@ async function makeAuthLink(
   email: string,
   authUrl: string,
   type: "signup" | "recovery",
+  orgId: string,
   options: { password?: string; fullName?: string } = {},
 ) {
   const { data, error } = await admin.auth.admin.generateLink({
@@ -80,7 +81,7 @@ async function makeAuthLink(
   }
   const token = encodeURIComponent(data.properties.hashed_token);
   return {
-    link: `${authUrl}/confirm.html?token_hash=${token}&type=${type}`,
+    link: `${authUrl}/confirm.html?token_hash=${token}&type=${type}&organization_id=${encodeURIComponent(orgId)}`,
     user: data.user,
   };
 }
@@ -288,7 +289,13 @@ Deno.serve(async (request: Request) => {
     if (action === "complete_first_login") {
       const { data: account, error: accountError } = await admin.auth.admin.getUserById(actor.id);
       if (accountError || !account.user) return json(404, { error: "Your account could not be found." });
-      const wasInvited = account.user.app_metadata?.bizflo_invited === true;
+      const pendingOrgIds = Array.isArray(account.user.app_metadata?.pending_org_ids)
+        ? account.user.app_metadata.pending_org_ids.filter((value: unknown): value is string => typeof value === "string")
+        : [];
+      const requestedOrgId = String(body.organization_id ?? (pendingOrgIds.length ? pendingOrgIds[0] : ""));
+      if (!/^[0-9a-f-]{36}$/i.test(requestedOrgId) || !pendingOrgIds.includes(requestedOrgId)) {
+        return json(400, { error: "Open the organisation invitation link to finish joining that organisation." });
+      }
       if (account.user.app_metadata?.must_change_password === true) {
         const newPassword = String(body.new_password ?? "");
         if (newPassword.length < 8) {
@@ -305,14 +312,22 @@ Deno.serve(async (request: Request) => {
           return json(403, { error: "Change your temporary password before completing account setup." });
         }
       }
-      if (wasInvited) {
-        const { error: acceptanceError } = await userClient.rpc("accept_my_org_invitations");
+      {
+        const { error: acceptanceError } = await userClient.rpc("accept_my_org_invitations", {
+          p_organization_id: requestedOrgId,
+        });
         if (acceptanceError) throw new Error("Your password is ready, but organisation access could not be activated. Try again.");
       }
-      const metadata = { ...(account.user.app_metadata ?? {}), must_change_password: false, bizflo_invited: false };
+      const remainingPending = pendingOrgIds.filter((id: string) => id !== requestedOrgId);
+      const metadata = {
+        ...(account.user.app_metadata ?? {}),
+        must_change_password: false,
+        bizflo_invited: remainingPending.length > 0,
+        pending_org_ids: remainingPending,
+      };
       const { error } = await admin.auth.admin.updateUserById(actor.id, {
         app_metadata: metadata,
-        ...(wasInvited ? { email_confirm: true } : {}),
+        email_confirm: true,
       });
       if (error) throw new Error("Your password was updated, but the first-sign-in check could not be cleared. Sign out and try again.");
       return json(200, { ok: true });
@@ -445,7 +460,7 @@ Deno.serve(async (request: Request) => {
         const temporaryPassword = randomTemporaryPassword();
         const { error } = await admin.auth.admin.updateUserById(targetUser!.id, { password: temporaryPassword });
         if (error) throw new Error("Could not refresh the temporary password. Try again later.");
-        const generated = await makeAuthLink(admin, targetUser!.email!, authUrl, "recovery");
+        const generated = await makeAuthLink(admin, targetUser!.email!, authUrl, "recovery", orgId);
         html = inviteEmail(String(body.organization_name ?? "your organisation"), name || String(targetUser!.user_metadata?.full_name ?? "there"), temporaryPassword, generated.link);
       } else {
         html = existingAccountEmail(String(body.organization_name ?? "your organisation"));
@@ -474,7 +489,7 @@ Deno.serve(async (request: Request) => {
     let newUserInviteLink = "";
     if (!targetUser) {
       temporaryPassword = randomTemporaryPassword();
-      const generated = await makeAuthLink(admin, email, authUrl, "signup", {
+      const generated = await makeAuthLink(admin, email, authUrl, "signup", orgId, {
         password: temporaryPassword,
         fullName: name,
       });
@@ -488,6 +503,7 @@ Deno.serve(async (request: Request) => {
           ...(targetUser.app_metadata ?? {}),
           must_change_password: true,
           bizflo_invited: true,
+          pending_org_ids: [orgId],
         },
       });
       if (metadataError) throw new Error("The account was created, but its first-sign-in protection could not be enabled.");
