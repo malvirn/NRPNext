@@ -99,6 +99,7 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < 850;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final organisationName = widget.organisation['name'] as String? ?? 'Company';
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FB),
@@ -172,7 +173,11 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
           if (!compact && !_sidebarCollapsed) const VerticalDivider(width: 1, color: Color(0xFFE5EAF2)),
           Expanded(
-            child: _page == 'Sales Invoice'
+            child: AnimatedSwitcher(
+              duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 200),
+              child: KeyedSubtree(
+                key: ValueKey(_page),
+                child: _page == 'Sales Invoice'
                 ? InvoicePage(
                     organisationId: widget.organisation['id'] as String,
                     currencyCode: widget.organisation['base_currency'] as String? ?? 'USD',
@@ -235,6 +240,8 @@ class _DashboardPageState extends State<DashboardPage> {
                         title: _page,
                         workspace: _workspace,
                       ),
+              ),
+            ),
           ),
         ],
       ),
