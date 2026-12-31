@@ -1,20 +1,63 @@
+import 'dart:convert';
+
+import 'package:sqflite/sqflite.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/database/local_database.dart';
 
 class OrganisationRepository {
   OrganisationRepository({SupabaseClient? client})
       : _client = client ?? Supabase.instance.client;
 
   final SupabaseClient _client;
+  final LocalDatabase _local = LocalDatabase.instance;
 
   Future<List<Map<String, dynamic>>> myOrganisations() async {
     final user = _client.auth.currentUser;
     if (user == null) throw StateError('Sign in before loading organisations.');
-    final rows = await _client
-        .from('organization_members')
-        .select('organization_id, organizations(id, name, base_currency)')
-        .eq('user_id', user.id)
-        .eq('status', 'active');
-    return rows.cast<Map<String, dynamic>>();
+
+    try {
+      final rows = await _client
+          .from('organization_members')
+          .select('organization_id, organizations(id, name, base_currency)')
+          .eq('user_id', user.id)
+          .eq('status', 'active');
+      final organisations = rows.cast<Map<String, dynamic>>();
+      final db = _local.database;
+      final now = DateTime.now().toUtc().toIso8601String();
+      final batch = db.batch();
+      for (final row in organisations) {
+        final organisation = row['organizations'];
+        if (organisation is! Map) continue;
+        batch.insert(
+          'cached_organisations',
+          {
+            'id': organisation['id'],
+            'name': organisation['name'],
+            'currency_code': organisation['base_currency'],
+            'last_synced_at': now,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      await batch.commit(noResult: true);
+      return organisations;
+    } catch (error) {
+      final cached = await _local.database.query(
+        'cached_organisations',
+        orderBy: 'name COLLATE NOCASE ASC',
+      );
+      if (cached.isEmpty) rethrow;
+      return cached.map((row) => {
+        'organization_id': row['id'],
+        'organizations': {
+          'id': row['id'],
+          'name': row['name'],
+          'base_currency': row['currency_code'],
+        },
+        'offline_cached': true,
+      }).toList();
+    }
   }
 
   Future<void> createOrganisation({
@@ -41,35 +84,57 @@ class OrganisationRepository {
   Future<Set<String>> permissionsForOrganisation(String organisationId) async {
     final user = _client.auth.currentUser;
     if (user == null) throw StateError('Sign in before loading permissions.');
-    final membership = await _client
-        .from('organization_members')
-        .select('id')
-        .eq('organization_id', organisationId)
-        .eq('user_id', user.id)
-        .eq('status', 'active')
-        .maybeSingle();
-    if (membership == null) {
-      throw StateError('You are not an active member of this organisation.');
-    }
-    final assignments = await _client
-        .from('member_roles')
-        .select('roles(role_permissions(permissions(code)))')
-        .eq('organization_id', organisationId)
-        .eq('member_id', membership['id']);
-    final codes = <String>{};
-    for (final assignment in assignments) {
-      final role = assignment['roles'];
-      if (role is! Map) continue;
-      final rolePermissions = role['role_permissions'];
-      if (rolePermissions is! List) continue;
-      for (final rolePermission in rolePermissions) {
-        if (rolePermission is! Map) continue;
-        final permission = rolePermission['permissions'];
-        if (permission is Map && permission['code'] is String) {
-          codes.add(permission['code'] as String);
+
+    try {
+      final membership = await _client
+          .from('organization_members')
+          .select('id')
+          .eq('organization_id', organisationId)
+          .eq('user_id', user.id)
+          .eq('status', 'active')
+          .maybeSingle();
+      if (membership == null) {
+        throw StateError('You are not an active member of this organisation.');
+      }
+      final assignments = await _client
+          .from('member_roles')
+          .select('roles(role_permissions(permissions(code)))')
+          .eq('organization_id', organisationId)
+          .eq('member_id', membership['id']);
+      final codes = <String>{};
+      for (final assignment in assignments) {
+        final role = assignment['roles'];
+        if (role is! Map) continue;
+        final rolePermissions = role['role_permissions'];
+        if (rolePermissions is! List) continue;
+        for (final rolePermission in rolePermissions) {
+          if (rolePermission is! Map) continue;
+          final permission = rolePermission['permissions'];
+          if (permission is Map && permission['code'] is String) {
+            codes.add(permission['code'] as String);
+          }
         }
       }
+      await _local.database.insert(
+        'cached_permissions',
+        {
+          'organisation_id': organisationId,
+          'permissions_json': jsonEncode(codes.toList()),
+          'last_synced_at': DateTime.now().toUtc().toIso8601String(),
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      return codes;
+    } catch (error) {
+      final rows = await _local.database.query(
+        'cached_permissions',
+        where: 'organisation_id = ?',
+        whereArgs: [organisationId],
+        limit: 1,
+      );
+      if (rows.isEmpty) rethrow;
+      final decoded = jsonDecode(rows.first['permissions_json'] as String);
+      return (decoded as List).whereType<String>().toSet();
     }
-    return codes;
   }
 }
