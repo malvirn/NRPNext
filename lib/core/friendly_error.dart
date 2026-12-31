@@ -14,6 +14,13 @@ String friendlyErrorMessage(Object error) {
         return 'An account with this email already exists.';
       case 'weak_password':
         return 'Choose a stronger password.';
+      case 'over_email_send_rate_limit':
+      case 'over_request_rate_limit':
+        return 'Too many email requests. Wait a little while before trying again.';
+      case 'otp_expired':
+        return 'This email link has expired. Request a fresh link and try again.';
+      case 'email_address_invalid':
+        return 'That email address could not receive messages. Check it and try again.';
       default:
         return 'We could not complete the account request. Check your details and try again.';
     }
