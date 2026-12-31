@@ -11,7 +11,7 @@ class JournalRepository {
         .select('id, code, name, normal_balance, is_active, allow_manual_entries')
         .eq('organization_id', organisationId)
         .eq('is_active', true).eq('allow_manual_entries', true).order('code');
-    return rows.cast<Map<String, dynamic>>();
+    return rows;
   }
 
   Future<List<Map<String, dynamic>>> loadAllAccounts(String organisationId) async {
@@ -99,13 +99,13 @@ class JournalRepository {
         .gte('journal_date', _date(from)).lte('journal_date', _date(to))
         .order('journal_date').order('journal_number');
     if (headers.isEmpty) return [];
-    final headerRows = headers.cast<Map<String, dynamic>>();
+    final headerRows = headers;
     final ids = headerRows.map((row) => row['id'] as String).toList();
     var lineQuery = _client.from('journal_lines')
         .select('id, journal_id, account_id, description, debit, credit, line_number')
         .eq('organization_id', organisationId).inFilter('journal_id', ids);
     if (accountId != null) lineQuery = lineQuery.eq('account_id', accountId);
-    final lineRows = (await lineQuery.order('line_number')).cast<Map<String, dynamic>>();
+    final lineRows = await lineQuery.order('line_number');
     final headerById = {for (final row in headerRows) row['id']: row};
     lineRows.sort((a, b) {
       final aHeader = headerById[a['journal_id']] as Map<String, dynamic>;
