@@ -100,9 +100,9 @@ class _DashboardPageState extends State<DashboardPage> {
     final compact = MediaQuery.sizeOf(context).width < 850;
     final organisationName = widget.organisation['name'] as String? ?? 'Company';
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7F7),
+      backgroundColor: const Color(0xFFF5F7FB),
       appBar: AppBar(
-        toolbarHeight: 50,
+        toolbarHeight: 60,
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         elevation: 0,
@@ -132,7 +132,7 @@ class _DashboardPageState extends State<DashboardPage> {
         ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: Color(0xFFE8E8E8)),
+          child: Divider(height: 1, color: Color(0xFFE5EAF2)),
         ),
       ),
       drawer: compact
@@ -151,10 +151,10 @@ class _DashboardPageState extends State<DashboardPage> {
       body: Row(
         children: [
           if (!compact) _WorkspaceRail(workspace: _workspace, onSelect: _selectWorkspace),
-          if (!compact) const VerticalDivider(width: 1, color: Color(0xFFE8E8E8)),
+          if (!compact) const VerticalDivider(width: 1, color: Color(0xFFE5EAF2)),
           if (!compact)
             SizedBox(
-              width: 232,
+              width: 248,
               child: _SideNavigation(
                 workspace: _workspace,
                 page: _page,
@@ -163,7 +163,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 onSignOut: () => _signOut(context),
               ),
             ),
-          if (!compact) const VerticalDivider(width: 1, color: Color(0xFFE8E8E8)),
+          if (!compact) const VerticalDivider(width: 1, color: Color(0xFFE5EAF2)),
           Expanded(
             child: _page == 'Sales Invoice'
                 ? InvoicePage(
@@ -264,8 +264,8 @@ class _WorkspaceRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: 56,
-        color: const Color(0xFFFAFAFA),
+        width: 64,
+        color: const Color(0xFFF8FAFE),
         child: Column(
           children: [
             const SizedBox(height: 8),
@@ -281,9 +281,9 @@ class _WorkspaceRail extends StatelessWidget {
                       child: IconButton(
                         onPressed: () => onSelect(item.label),
                         icon: Icon(item.icon, size: 19),
-                        color: workspace == item.label ? const Color(0xFF168FE0) : const Color(0xFF777777),
+                        color: workspace == item.label ? const Color(0xFF1D36A8) : const Color(0xFF667085),
                         style: IconButton.styleFrom(
-                          backgroundColor: workspace == item.label ? const Color(0xFFE8F4FC) : Colors.transparent,
+                          backgroundColor: workspace == item.label ? const Color(0xFFEAF0FF) : Colors.transparent,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
                         ),
                       ),
@@ -334,7 +334,7 @@ class _SideNavigation extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(child: Text(workspace, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
-                  const Icon(Icons.keyboard_arrow_down, size: 19, color: Color(0xFF666666)),
+                  const Icon(Icons.keyboard_arrow_down, size: 19, color: Color(0xFF667085)),
                 ],
               ),
             ),
@@ -385,8 +385,8 @@ class _NavigationTile extends StatelessWidget {
             height: 34,
             margin: const EdgeInsets.symmetric(vertical: 1),
             decoration: BoxDecoration(
-              color: selected ? const Color(0xFFF4F4F4) : Colors.transparent,
-              border: selected ? Border.all(color: const Color(0xFFE4E4E4)) : null,
+              color: selected ? const Color(0xFFEAF0FF) : Colors.transparent,
+              border: selected ? Border.all(color: const Color(0xFFDCE5FF)) : null,
               borderRadius: BorderRadius.circular(8),
             ),
             child: InkWell(
@@ -395,10 +395,10 @@ class _NavigationTile extends StatelessWidget {
               child: Row(
                 children: [
                   const SizedBox(width: 9),
-                  Icon(item.icon, size: 16, color: const Color(0xFF777777)),
+                  Icon(item.icon, size: 16, color: const Color(0xFF667085)),
                   const SizedBox(width: 9),
-                  Expanded(child: Text(item.label, style: const TextStyle(fontSize: 13, color: Color(0xFF444444)))),
-                  if (item.children.isNotEmpty) Icon(expanded ? Icons.expand_more : Icons.chevron_right, size: 17, color: const Color(0xFF888888)),
+                  Expanded(child: Text(item.label, style: const TextStyle(fontSize: 13, color: Color(0xFF172033)))),
+                  if (item.children.isNotEmpty) Icon(expanded ? Icons.expand_more : Icons.chevron_right, size: 17, color: const Color(0xFF7B8496)),
                   const SizedBox(width: 5),
                 ],
               ),
@@ -410,7 +410,7 @@ class _NavigationTile extends StatelessWidget {
                 onTap: () => onChild(child),
                 child: Padding(
                   padding: const EdgeInsets.only(left: 35, top: 7, bottom: 7),
-                  child: Align(alignment: Alignment.centerLeft, child: Text(child, style: const TextStyle(fontSize: 12, color: Color(0xFF666666)))),
+                  child: Align(alignment: Alignment.centerLeft, child: Text(child, style: const TextStyle(fontSize: 12, color: Color(0xFF667085)))),
                 ),
               ),
         ],
@@ -429,7 +429,7 @@ class _AccountingHome extends StatelessWidget {
         builder: (context, constraints) {
           final maxWidth = constraints.maxWidth > 1180 ? 890.0 : constraints.maxWidth - 48;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(24, 22, 24, 32),
+            padding: const EdgeInsets.fromLTRB(28, 28, 28, 36),
             children: [
               Center(
                 child: ConstrainedBox(
@@ -474,7 +474,7 @@ class _SetupCard extends StatelessWidget {
     ];
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
-      decoration: BoxDecoration(color: const Color(0xFFF7F7F7), borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: const Color(0xFFF5F7FB), borderRadius: BorderRadius.circular(12)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -495,7 +495,7 @@ class _SetupCard extends StatelessWidget {
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Text('Review your chart of accounts', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
                   const SizedBox(height: 8),
-                  const Text('We set up a standard chart of accounts for your country. See how your accounts are grouped, and rename or add any to match how you report. See Chart of Accounts.', style: TextStyle(fontSize: 13, height: 1.45, color: Color(0xFF666666))),
+                  const Text('We set up a standard chart of accounts for your country. See how your accounts are grouped, and rename or add any to match how you report. See Chart of Accounts.', style: TextStyle(fontSize: 13, height: 1.45, color: Color(0xFF667085))),
                   const SizedBox(height: 10),
                   Wrap(spacing: 8, children: [
                     FilledButton(
@@ -512,10 +512,10 @@ class _SetupCard extends StatelessWidget {
                     margin: const EdgeInsets.only(left: 14),
                     decoration: BoxDecoration(color: const Color(0xFFEAF4FB), border: Border.all(color: const Color(0xFF333333), width: 4), borderRadius: BorderRadius.circular(9)),
                     child: const Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(Icons.play_circle_fill, size: 40, color: Color(0xFF444444)),
+                      Icon(Icons.play_circle_fill, size: 40, color: Color(0xFF172033)),
                       SizedBox(height: 4),
                       Text('Company and Accounts', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                      Text('Implementation guide', style: TextStyle(fontSize: 9, color: Color(0xFF777777))),
+                      Text('Implementation guide', style: TextStyle(fontSize: 9, color: Color(0xFF667085))),
                     ])),
                   ),
               ],
@@ -531,7 +531,7 @@ class _SetupCard extends StatelessWidget {
                   const Icon(Icons.radio_button_unchecked, size: 17, color: Color(0xFF999999)),
                   const SizedBox(width: 9),
                   Expanded(child: Text(step.$1, style: const TextStyle(fontSize: 14))),
-                  const Text('Optional', style: TextStyle(fontSize: 12, color: Color(0xFF888888))),
+                  const Text('Optional', style: TextStyle(fontSize: 12, color: Color(0xFF7B8496))),
                 ]),
               ),
             ),
@@ -547,7 +547,7 @@ class _ShortcutSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const names = ['Chart of Accounts', 'Sales Invoice', 'Purchase Invoice', 'Journal Entry', 'Payment Entry', 'Accounts Receivable', 'General Ledger', 'Trial Balance', 'Dashboard'];
-    return _SectionCard(title: 'Shortcuts', child: Wrap(spacing: 10, runSpacing: 10, children: names.map((name) => OutlinedButton.icon(onPressed: () => onOpen(name), icon: const Icon(Icons.open_in_new, size: 14), label: Text(name), style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF444444), side: const BorderSide(color: Color(0xFFE5E5E5))))).toList()));
+    return _SectionCard(title: 'Shortcuts', child: Wrap(spacing: 10, runSpacing: 10, children: names.map((name) => OutlinedButton.icon(onPressed: () => onOpen(name), icon: const Icon(Icons.open_in_new, size: 14), label: Text(name), style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF172033), side: const BorderSide(color: Color(0xFFE5E5E5))))).toList()));
   }
 }
 
@@ -575,11 +575,11 @@ class _ReportsMastersSection extends StatelessWidget {
         childAspectRatio: 2.15,
         children: groups.entries.map((entry) => Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(border: Border.all(color: const Color(0xFFEAEAEA)), borderRadius: BorderRadius.circular(9)),
+          decoration: BoxDecoration(border: Border.all(color: const Color(0xFFE5EAF2)), borderRadius: BorderRadius.circular(9)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(entry.key, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
-            Expanded(child: Wrap(spacing: 8, runSpacing: 4, children: entry.value.map((v) => InkWell(onTap: () => onOpen(v), child: Text(v, style: const TextStyle(fontSize: 11, color: Color(0xFF666666))))).toList())),
+            Expanded(child: Wrap(spacing: 8, runSpacing: 4, children: entry.value.map((v) => InkWell(onTap: () => onOpen(v), child: Text(v, style: const TextStyle(fontSize: 11, color: Color(0xFF667085))))).toList())),
           ]),
         )).toList(),
       );
@@ -594,7 +594,7 @@ class _SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFEAEAEA)), borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE5EAF2)), borderRadius: BorderRadius.circular(12)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
           const SizedBox(height: 14),
@@ -617,13 +617,13 @@ class _WorkspacePage extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.construction_outlined, size: 48, color: Color(0xFF888888)),
+                const Icon(Icons.construction_outlined, size: 48, color: Color(0xFF7B8496)),
                 const SizedBox(height: 16),
                 Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 8),
                 const Text('Coming soon', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 8),
-                Text('$workspace tools are not available yet. Your existing accounting workflows remain available from Accounts.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF777777))),
+                Text('$workspace tools are not available yet. Your existing accounting workflows remain available from Accounts.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF667085))),
               ],
             ),
           ),
