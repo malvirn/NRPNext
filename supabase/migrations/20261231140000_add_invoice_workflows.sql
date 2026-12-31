@@ -266,7 +266,7 @@ BEGIN
     END IF;
     IF nullif(trim(v_line->>'description'), '') IS NULL THEN RAISE EXCEPTION 'Every invoice line needs a description'; END IF;
     IF NOT EXISTS (SELECT 1 FROM public.accounts a WHERE a.id = v_account_id
-      AND a.organization_id = p_organization_id AND a.account_type = 'income' AND a.is_active) THEN
+      AND a.organization_id = p_organization_id AND a.account_type = 'income' AND NOT a.is_control_account AND a.is_active) THEN
       RAISE EXCEPTION 'Each sales line must use an active income account';
     END IF;
     IF v_product_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.products p
@@ -289,7 +289,7 @@ BEGIN
 
   IF v_tax_total > 0 AND NOT EXISTS (SELECT 1 FROM public.accounts a
     WHERE a.id = p_tax_account_id AND a.organization_id = p_organization_id
-      AND a.account_type = 'liability' AND a.is_active) THEN
+      AND a.account_type = 'liability' AND NOT a.is_control_account AND a.is_active) THEN
     RAISE EXCEPTION 'Select an active tax liability account when tax is charged';
   END IF;
   UPDATE public.sales_invoices SET subtotal = v_subtotal,
@@ -484,7 +484,7 @@ BEGIN
     END IF;
     IF nullif(trim(v_line->>'description'), '') IS NULL THEN RAISE EXCEPTION 'Every bill line needs a description'; END IF;
     IF NOT EXISTS (SELECT 1 FROM public.accounts a WHERE a.id = v_account_id
-      AND a.organization_id = p_organization_id AND a.account_type IN ('expense','asset') AND a.is_active) THEN
+      AND a.organization_id = p_organization_id AND a.account_type IN ('expense','asset') AND NOT a.is_control_account AND a.is_active) THEN
       RAISE EXCEPTION 'Each purchase line must use an active expense or asset account';
     END IF;
     IF v_product_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.products p
@@ -507,7 +507,7 @@ BEGIN
 
   IF v_tax_total > 0 AND NOT EXISTS (SELECT 1 FROM public.accounts a
     WHERE a.id = p_tax_account_id AND a.organization_id = p_organization_id
-      AND a.account_type = 'asset' AND a.is_active) THEN
+      AND a.account_type = 'asset' AND NOT a.is_control_account AND a.is_active) THEN
     RAISE EXCEPTION 'Select an active input tax asset account when tax is charged';
   END IF;
   UPDATE public.supplier_bills SET subtotal = v_subtotal, discount_total = v_discount_total,
