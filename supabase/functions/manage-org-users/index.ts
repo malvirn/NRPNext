@@ -121,6 +121,7 @@ async function resolveRole(
   baseRoleId: string,
   requestedCodes: string[],
   actorPermissions: Set<string>,
+  actorId: string,
 ) {
   const uniqueCodes = [...new Set(requestedCodes)].sort();
   if (!uniqueCodes.length) throw new Error("Select at least one access level.");
@@ -186,6 +187,19 @@ async function resolveRole(
   if (insertError) {
     await admin.from("roles").delete().eq("organization_id", orgId).eq("id", role.id);
     throw new Error("Could not save the selected access levels.");
+  }
+
+  const { error: roleAuditError } = await admin.from("audit_logs").insert({
+    organization_id: orgId,
+    actor_user_id: actorId,
+    action: "role.access_created",
+    entity_type: "role",
+    entity_id: role.id,
+    new_values: { name: role.name, permission_codes: uniqueCodes },
+  });
+  if (roleAuditError) {
+    await admin.from("roles").delete().eq("organization_id", orgId).eq("id", role.id);
+    throw new Error("The custom access level could not be audited and was not saved.");
   }
   return role.id as string;
 }
@@ -436,7 +450,7 @@ Deno.serve(async (request: Request) => {
       : [];
     if (!/^[0-9a-f-]{36}$/i.test(baseRoleId)) return json(400, { error: "Choose a valid role." });
 
-    const assignedRoleId = await resolveRole(admin, orgId, baseRoleId, permissionCodes, actorPermissions);
+    const assignedRoleId = await resolveRole(admin, orgId, baseRoleId, permissionCodes, actorPermissions, actor.id);
     let isNewUser = false;
     let temporaryPassword = "";
     let newUserInviteLink = "";
