@@ -131,11 +131,9 @@ class _ChartOfAccountsPageState extends State<ChartOfAccountsPage> {
         return const BizFloLoadingState(rows: 5);
       }
       if (snapshot.hasError) {
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text('Could not load the chart of accounts.\n${friendlyErrorMessage(snapshot.error!)}'),
-          ),
+        return BizFloErrorState(
+          message: friendlyErrorMessage(snapshot.error!),
+          onRetry: _refresh,
         );
       }
 
@@ -318,23 +316,11 @@ class _ChartOfAccountsPageState extends State<ChartOfAccountsPage> {
     return widgets;
   }
 
-  Widget _emptyState(String message) => Container(
-    padding: const EdgeInsets.all(32),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      border: Border.all(color: const Color(0xFFE5EAF2)),
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Center(
-      child: Column(
-        children: [
-          const Icon(Icons.account_tree_outlined, size: 30, color: Color(0xFF98A2B3)),
-          const SizedBox(height: 10),
-          Text(message, style: const TextStyle(color: Color(0xFF667085))),
-        ],
-      ),
-    ),
-  );
+  Widget _emptyState(String message) => BizFloEmptyState(
+        title: 'No matching accounts',
+        message: message,
+        icon: Icons.account_tree_outlined,
+      );
 }
 
 class _AccountGroupCard extends StatelessWidget {
