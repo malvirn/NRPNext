@@ -207,11 +207,18 @@ async function resolveRole(
 
 async function enforceResendLimit(admin: ReturnType<typeof createClient>, orgId: string, userId: string) {
   const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const { data: member, error: memberError } = await admin
+    .from("organization_members")
+    .select("id")
+    .eq("organization_id", orgId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (memberError || !member) throw new Error("This user is not a member of the selected organisation.");
   const { count, error } = await admin
     .from("audit_logs")
     .select("id", { count: "exact", head: true })
     .eq("organization_id", orgId)
-    .eq("entity_id", userId)
+    .eq("entity_id", member.id)
     .eq("action", "member.invite_sent")
     .gte("occurred_at", since);
   if (error) throw new Error("Could not verify the invitation resend limit.");
@@ -282,6 +289,22 @@ Deno.serve(async (request: Request) => {
       const { data: account, error: accountError } = await admin.auth.admin.getUserById(actor.id);
       if (accountError || !account.user) return json(404, { error: "Your account could not be found." });
       const wasInvited = account.user.app_metadata?.bizflo_invited === true;
+      if (account.user.app_metadata?.must_change_password === true) {
+        const newPassword = String(body.new_password ?? "");
+        if (newPassword.length < 8) {
+          return json(400, { error: "Your new password must contain at least 8 characters." });
+        }
+        const verifier = createClient(supabaseUrl, required(publishableKey, "SUPABASE_PUBLISHABLE_KEY"), {
+          auth: { persistSession: false, autoRefreshToken: false },
+        });
+        const { data: verified, error: passwordError } = await verifier.auth.signInWithPassword({
+          email: account.user.email!,
+          password: newPassword,
+        });
+        if (passwordError || verified.user?.id !== actor.id) {
+          return json(403, { error: "Change your temporary password before completing account setup." });
+        }
+      }
       if (wasInvited) {
         const { error: acceptanceError } = await userClient.rpc("accept_my_org_invitations");
         if (acceptanceError) throw new Error("Your password is ready, but organisation access could not be activated. Try again.");
