@@ -103,6 +103,60 @@ REVOKE INSERT, UPDATE, DELETE ON public.sales_invoices FROM anon, authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.sales_invoice_items FROM anon, authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.supplier_bills FROM anon, authenticated;
 
+-- System-generated sales and purchase journals may use non-manual control accounts.
+CREATE OR REPLACE FUNCTION public.post_journal(p_organization_id uuid, p_journal_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_user_id uuid := auth.uid();
+  v_journal public.journals%rowtype;
+  v_line_count integer;
+  v_debit numeric(20,4);
+  v_credit numeric(20,4);
+BEGIN
+  IF v_user_id IS NULL THEN RAISE EXCEPTION 'Authentication required' USING errcode = '28000'; END IF;
+  IF NOT (private.has_org_permission(p_organization_id, 'accounting.manage')
+      OR private.has_org_permission(p_organization_id, 'accounting.write')) THEN
+    RAISE EXCEPTION 'Insufficient accounting permission' USING errcode = '42501';
+  END IF;
+  SELECT * INTO v_journal FROM public.journals
+  WHERE id = p_journal_id AND organization_id = p_organization_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Journal not found'; END IF;
+  IF v_journal.status = 'posted' THEN
+    RETURN jsonb_build_object('journal_id', v_journal.id, 'status', 'posted', 'already_posted', true);
+  END IF;
+  IF v_journal.status <> 'approved' THEN RAISE EXCEPTION 'Only approved journals can be posted'; END IF;
+  IF v_journal.period_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.accounting_periods ap
+    WHERE ap.id = v_journal.period_id AND ap.organization_id = p_organization_id
+      AND ap.status = 'open' AND v_journal.journal_date BETWEEN ap.starts_on AND ap.ends_on
+  ) THEN RAISE EXCEPTION 'Accounting period is missing, closed, locked, or does not contain the journal date'; END IF;
+  SELECT count(*), coalesce(sum(debit),0), coalesce(sum(credit),0)
+  INTO v_line_count, v_debit, v_credit
+  FROM public.journal_lines WHERE journal_id = p_journal_id AND organization_id = p_organization_id;
+  IF v_line_count < 2 OR v_debit <= 0 OR v_credit <= 0 OR v_debit <> v_credit THEN
+    RAISE EXCEPTION 'Journal is not balanced';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.journal_lines jl
+    JOIN public.accounts a ON a.id = jl.account_id AND a.organization_id = jl.organization_id
+    WHERE jl.journal_id = p_journal_id AND jl.organization_id = p_organization_id
+      AND (NOT a.is_active OR
+        (NOT a.allow_manual_entries AND v_journal.journal_type NOT IN ('sales','purchase')))
+  ) THEN
+    RAISE EXCEPTION 'Journal contains an inactive account or an account that disallows this journal type';
+  END IF;
+  UPDATE public.journals SET total_debit = v_debit, total_credit = v_credit,
+    status = 'posted', posted_by = v_user_id, posted_at = now(), updated_at = now()
+  WHERE id = p_journal_id AND organization_id = p_organization_id;
+  RETURN jsonb_build_object('journal_id', p_journal_id, 'status', 'posted',
+    'total_debit', v_debit, 'total_credit', v_credit, 'already_posted', false);
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.save_sales_invoice_draft(
   p_organization_id uuid,
   p_invoice_id uuid,
@@ -161,7 +215,7 @@ BEGIN
   ) THEN RAISE EXCEPTION 'Customer is unavailable'; END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.accounts a WHERE a.id = p_receivable_account_id
-      AND a.organization_id = p_organization_id AND a.account_type = 'asset' AND a.is_active
+      AND a.organization_id = p_organization_id AND a.account_type = 'asset' AND a.is_control_account AND a.is_active
   ) THEN RAISE EXCEPTION 'Select an active receivable asset account'; END IF;
 
   IF p_invoice_id IS NULL THEN
@@ -378,7 +432,7 @@ BEGIN
     RAISE EXCEPTION 'Supplier is unavailable';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.accounts a WHERE a.id = p_payable_account_id
-    AND a.organization_id = p_organization_id AND a.account_type = 'liability' AND a.is_active) THEN
+    AND a.organization_id = p_organization_id AND a.account_type = 'liability' AND a.is_control_account AND a.is_active) THEN
     RAISE EXCEPTION 'Select an active payable liability account';
   END IF;
 
@@ -517,7 +571,7 @@ BEGIN
     GROUP BY bi.account_id
   ) x;
   IF v_bill.tax_total > 0 THEN
-    SELECT count(*) + 1 INTO v_line_no FROM public.supplier_bill_items
+    SELECT count(DISTINCT account_id) + 1 INTO v_line_no FROM public.supplier_bill_items
     WHERE bill_id = p_bill_id AND organization_id = p_organization_id;
     INSERT INTO public.journal_lines (
       organization_id, journal_id, line_number, account_id, description, debit, credit
@@ -586,7 +640,7 @@ BEGIN
   ) VALUES (
     p_organization_id, v_period,
     'SIR-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12)),
-    'adjustment', 'approved', current_date, v_invoice.invoice_number,
+    'sales', 'approved', current_date, v_invoice.invoice_number,
     'Reversal of sales invoice ' || v_invoice.invoice_number,
     v_original.total_credit, v_original.total_debit, gen_random_uuid(), v_user_id, v_original.id
   ) RETURNING id INTO v_reversal;
@@ -649,7 +703,7 @@ BEGIN
   ) VALUES (
     p_organization_id, v_period,
     'PBR-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12)),
-    'adjustment', 'approved', current_date, v_bill.bill_number,
+    'purchase', 'approved', current_date, v_bill.bill_number,
     'Reversal of supplier bill ' || v_bill.bill_number,
     v_original.total_credit, v_original.total_debit, gen_random_uuid(), v_user_id, v_original.id
   ) RETURNING id INTO v_reversal;
