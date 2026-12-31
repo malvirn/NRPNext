@@ -439,8 +439,6 @@ class _AccountingHome extends StatelessWidget {
                       if (!dismissed.contains('setup'))
                         _SetupCard(onDismiss: () => onDismiss('setup'), onOpen: onOpen),
                       const SizedBox(height: 16),
-                      _ProfitLossCard(),
-                      const SizedBox(height: 18),
                       _ShortcutSection(onOpen: onOpen),
                       const SizedBox(height: 18),
                       _ReportsMastersSection(onOpen: onOpen),
@@ -484,8 +482,6 @@ class _SetupCard extends StatelessWidget {
             const Expanded(child: Text('Get your books ready', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
             TextButton(onPressed: onDismiss, child: const Text('Dismiss', style: TextStyle(color: Color(0xFF222222)))),
           ]),
-          const Padding(padding: EdgeInsets.only(left: 8, top: 1, bottom: 12), child: Text('0 of 3 steps done', style: TextStyle(fontSize: 13, color: Color(0xFF888888)))),
-          Row(children: List.generate(3, (i) => Expanded(child: Container(height: 3, margin: const EdgeInsets.symmetric(horizontal: 2), color: const Color(0xFFE8E8E8))))),
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(12),
@@ -506,7 +502,6 @@ class _SetupCard extends StatelessWidget {
                       onPressed: () => onOpen('Chart of Accounts'),
                       child: const Text('Open Chart of Accounts'),
                     ),
-                    TextButton(onPressed: () {}, child: const Text('Skip', style: TextStyle(color: Color(0xFF333333)))),
                   ]),
                 ])),
                 if (MediaQuery.sizeOf(context).width > 1000)
@@ -543,25 +538,6 @@ class _SetupCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _ProfitLossCard extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFEAEAEA)), borderRadius: BorderRadius.circular(12)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            const Expanded(child: Text('Profit and Loss', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500))),
-            IconButton(tooltip: 'Filter', onPressed: () {}, icon: const Icon(Icons.filter_alt_outlined, size: 18), style: IconButton.styleFrom(backgroundColor: const Color(0xFFF5F5F5), minimumSize: const Size(34, 34))),
-            const SizedBox(width: 4),
-            IconButton(tooltip: 'More options', onPressed: () {}, icon: const Icon(Icons.more_horiz, size: 18), style: IconButton.styleFrom(backgroundColor: const Color(0xFFF5F5F5), minimumSize: const Size(34, 34))),
-          ]),
-          const SizedBox(height: 70),
-          const Center(child: Text('No financial activity to display yet', style: TextStyle(fontSize: 13, color: Color(0xFF999999)))),
-          const SizedBox(height: 42),
-        ]),
-      );
 }
 
 class _ShortcutSection extends StatelessWidget {
@@ -631,20 +607,26 @@ class _WorkspacePage extends StatelessWidget {
   final String title;
   final String workspace;
   final ValueChanged<String> onOpen;
+
   @override
-  Widget build(BuildContext context) => ListView(
-        padding: const EdgeInsets.all(28),
-        children: [
-          Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
-          Text('$workspace workspace', style: const TextStyle(color: Color(0xFF777777))),
-          const SizedBox(height: 24),
-          Wrap(spacing: 12, runSpacing: 12, children: [
-            for (final label in ['Home', 'Dashboard', 'Transactions', 'Reports', 'Setup'])
-              SizedBox(width: 210, child: OutlinedButton.icon(onPressed: () => onOpen(label), icon: const Icon(Icons.arrow_forward, size: 16), label: Text(label), style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft, padding: const EdgeInsets.all(16)))),
-          ]),
-          const SizedBox(height: 24),
-          const Text('Choose a workspace section from the navigation to continue.', style: TextStyle(color: Color(0xFF777777))),
-        ],
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.construction_outlined, size: 48, color: Color(0xFF888888)),
+                const SizedBox(height: 16),
+                Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 8),
+                const Text('Coming soon', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 8),
+                Text('$workspace tools are not available yet. Your existing accounting workflows remain available from Accounts.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF777777))),
+              ],
+            ),
+          ),
+        ),
       );
 }
