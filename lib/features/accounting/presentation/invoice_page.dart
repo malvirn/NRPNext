@@ -245,7 +245,7 @@ class _InvoicePageState extends State<InvoicePage> {
         return const Center(child: CircularProgressIndicator());
       }
       if (snapshot.hasError) {
-        return Center(child: Text('Could not load invoices. ${snapshot.error}'));
+        return Center(child: Text('Could not load invoices. ${friendlyErrorMessage(snapshot.error!)}'));
       }
       final data = snapshot.data!;
       final partyMap = {
