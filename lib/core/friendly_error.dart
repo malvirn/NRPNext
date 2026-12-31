@@ -41,6 +41,9 @@ String friendlyErrorMessage(Object error) {
   if (error is FormatException || error is ArgumentError) {
     return 'Some of the information is invalid. Check the fields and try again.';
   }
+  if (error is UnsupportedError) {
+    return error.message.toString();
+  }
   if (error is StateError) {
     return error.message;
   }
