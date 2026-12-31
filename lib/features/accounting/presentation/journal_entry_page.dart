@@ -327,6 +327,10 @@ class _JournalEditorState extends State<_JournalEditor> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    insetPadding: MediaQuery.sizeOf(context).width < 600
+        ? EdgeInsets.zero
+        : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+    scrollable: true,
     title: Text(widget.journal == null ? 'New journal entry' : 'Edit journal draft'),
     content: SizedBox(
       width: 820,
