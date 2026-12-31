@@ -54,6 +54,10 @@ void main() {
     await tester.tap(find.byTooltip('Open navigation'));
     await tester.pumpAndSettle();
     expect(find.byType(Drawer), findsOneWidget);
+    await tester.tap(find.byTooltip('Choose workspace'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Accounting').last);
+    await tester.pumpAndSettle();
     expect(
       find.descendant(
         of: find.byType(Drawer),
