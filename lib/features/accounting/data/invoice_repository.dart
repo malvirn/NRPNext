@@ -48,7 +48,7 @@ class InvoiceRepository {
     final header = await _client.from('sales_invoices').select()
         .eq('id', id).eq('organization_id', organisationId).single();
     final lines = await _client.from('sales_invoice_items').select()
-        .eq('invoice_id', id).eq('organization_id', organisationId).order('created_at');
+        .eq('invoice_id', id).eq('organization_id', organisationId).order('line_number');
     return {'header': header, 'lines': lines};
   }
 
@@ -56,7 +56,7 @@ class InvoiceRepository {
     final header = await _client.from('supplier_bills').select()
         .eq('id', id).eq('organization_id', organisationId).single();
     final lines = await _client.from('supplier_bill_items').select()
-        .eq('bill_id', id).eq('organization_id', organisationId).order('created_at');
+        .eq('bill_id', id).eq('organization_id', organisationId).order('line_number');
     return {'header': header, 'lines': lines};
   }
 
