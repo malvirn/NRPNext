@@ -1,5 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient, type User } from "npm:@supabase/supabase-js@2";
+import { createClient, type SupabaseClient, type User } from "npm:@supabase/supabase-js@2";
+
+type BizFloSupabaseClient = SupabaseClient<any, "public", "public", any, any>;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -47,7 +49,7 @@ async function sendEmail(to: string, subject: string, html: string) {
   }
 }
 
-async function findUserByEmail(admin: ReturnType<typeof createClient>, email: string): Promise<User | null> {
+async function findUserByEmail(admin: BizFloSupabaseClient, email: string): Promise<User | null> {
   for (let page = 1; page <= 50; page++) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
     if (error) throw new Error("Could not check the email address against existing accounts.");
@@ -59,22 +61,29 @@ async function findUserByEmail(admin: ReturnType<typeof createClient>, email: st
 }
 
 async function makeAuthLink(
-  admin: ReturnType<typeof createClient>,
+  admin: BizFloSupabaseClient,
   email: string,
   authUrl: string,
   type: "signup" | "recovery",
   orgId: string,
   options: { password?: string; fullName?: string } = {},
 ) {
-  const { data, error } = await admin.auth.admin.generateLink({
-    type,
-    email,
-    ...(options.password ? { password: options.password } : {}),
-    options: {
-      redirectTo: `${authUrl}/confirm.html`,
-      ...(options.fullName ? { data: { full_name: options.fullName } } : {}),
-    },
-  });
+  const generateParams = type === "signup"
+    ? {
+        type: "signup" as const,
+        email,
+        password: required(options.password, "temporary password"),
+        options: {
+          redirectTo: `${authUrl}/confirm.html`,
+          ...(options.fullName ? { data: { full_name: options.fullName } } : {}),
+        },
+      }
+    : {
+        type: "recovery" as const,
+        email,
+        options: { redirectTo: `${authUrl}/confirm.html` },
+      };
+  const { data, error } = await admin.auth.admin.generateLink(generateParams);
   if (error || !data.properties?.hashed_token) {
     console.error("Authentication link generation failed", error?.message);
     throw new Error("Could not generate a confirmation link. Please resend the invitation.");
@@ -87,7 +96,7 @@ async function makeAuthLink(
   };
 }
 
-async function getActorPermissions(userClient: ReturnType<typeof createClient>, orgId: string, actorId: string) {
+async function getActorPermissions(userClient: BizFloSupabaseClient, orgId: string, actorId: string) {
   const { data: membership, error: memberError } = await userClient
     .from("organization_members")
     .select("id")
@@ -118,7 +127,7 @@ async function getActorPermissions(userClient: ReturnType<typeof createClient>, 
 }
 
 async function resolveRole(
-  admin: ReturnType<typeof createClient>,
+  admin: BizFloSupabaseClient,
   orgId: string,
   baseRoleId: string,
   requestedCodes: string[],
@@ -207,7 +216,7 @@ async function resolveRole(
   return role.id as string;
 }
 
-async function enforceResendLimit(admin: ReturnType<typeof createClient>, orgId: string, userId: string) {
+async function enforceResendLimit(admin: BizFloSupabaseClient, orgId: string, userId: string) {
   const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
   const { data: member, error: memberError } = await admin
     .from("organization_members")
@@ -230,7 +239,7 @@ async function enforceResendLimit(admin: ReturnType<typeof createClient>, orgId:
 }
 
 async function recordInviteSent(
-  admin: ReturnType<typeof createClient>,
+  admin: BizFloSupabaseClient,
   orgId: string,
   actorId: string,
   memberId: string,
