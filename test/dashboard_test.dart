@@ -59,6 +59,7 @@ void main() {
     expect(find.text('Overview'), findsWidgets);
     expect(find.text('Sales'), findsOneWidget);
     expect(find.text('Purchases'), findsOneWidget);
+    expect(find.text('Stock'), findsOneWidget);
     expect(find.text('Accounting'), findsWidgets);
     expect(find.text('Budgeting'), findsOneWidget);
     expect(find.text('Setup'), findsOneWidget);
