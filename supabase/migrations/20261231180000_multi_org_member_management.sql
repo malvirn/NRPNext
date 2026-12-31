@@ -10,9 +10,32 @@ language sql
 stable
 security definer
 set search_path = ''
-as $$
+as $
   select private.has_org_permission(p_organization_id, 'organization.delete');
-$$;
+$;
+
+-- The account/profile directory is global to Auth. Organisation members may
+-- see profiles for users who share an active organisation with them.
+drop policy if exists profiles_select_own on public.profiles;
+create policy profiles_select_org_member
+on public.profiles for select to authenticated
+using (
+  user_id = (select auth.uid())
+  or exists (
+    select 1
+    from public.organization_members target_member
+    join public.organization_members actor_member
+      on actor_member.organization_id = target_member.organization_id
+    where target_member.user_id = profiles.user_id
+      and target_member.status = 'active'
+      and actor_member.user_id = (select auth.uid())
+      and actor_member.status = 'active'
+  )
+);
+
+-- Names and contact details remain self-editable only. The Edge Function uses
+-- the guarded server-side transaction to update a member profile.
+
 
 create or replace function private.member_is_org_owner(
   p_organization_id uuid,
