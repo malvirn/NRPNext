@@ -164,12 +164,13 @@ async function resolveRole(
     throw new Error("One or more selected access levels are no longer available. Refresh and try again.");
   }
 
+  const roleName = `${baseRole.name} (Custom)`;
   const { data: role, error: roleError } = await admin
     .from("roles")
     .insert({
       organization_id: orgId,
       code,
-      name: `${baseRole.name} (Custom)`,
+      name: roleName,
       description: `Custom access based on ${baseRole.name}`,
       is_system: false,
     })
@@ -195,7 +196,7 @@ async function resolveRole(
     action: "role.access_created",
     entity_type: "role",
     entity_id: role.id,
-    new_values: { name: role.name, permission_codes: uniqueCodes },
+    new_values: { name: roleName, permission_codes: uniqueCodes },
   });
   if (roleAuditError) {
     await admin.from("roles").delete().eq("organization_id", orgId).eq("id", role.id);
