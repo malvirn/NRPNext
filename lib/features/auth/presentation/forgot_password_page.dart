@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/friendly_error.dart';
+
 import '../data/auth_repository.dart';
 import 'login_page.dart';
 
@@ -51,7 +53,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       await AuthRepository().verifyPasswordResetCode(email: _email.text, code: _code.text);
       if (mounted) setState(() { _verified = true; _message = 'Email verified. Choose a new password.'; });
     } catch (error) {
-      if (mounted) setState(() => _message = error.toString().replaceFirst('Exception: ', ''));
+      if (mounted) setState(() => _message = friendlyErrorMessage(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -74,7 +76,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         (_) => false,
       );
     } catch (error) {
-      if (mounted) setState(() => _message = error.toString().replaceFirst('Exception: ', ''));
+      if (mounted) setState(() => _message = friendlyErrorMessage(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
