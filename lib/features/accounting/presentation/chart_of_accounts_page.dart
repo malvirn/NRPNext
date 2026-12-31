@@ -157,7 +157,7 @@ class _ChartOfAccountsPageState extends State<ChartOfAccountsPage> {
                           style: TextStyle(fontSize: 23, fontWeight: FontWeight.w600)),
                       SizedBox(height: 5),
                       Text('Manage the accounts used by your organisation.',
-                          style: TextStyle(color: Color(0xFF777777))),
+                          style: TextStyle(color: Color(0xFF667085))),
                     ],
                   ),
                 ),
@@ -303,15 +303,15 @@ class _ChartOfAccountsPageState extends State<ChartOfAccountsPage> {
     padding: const EdgeInsets.all(32),
     decoration: BoxDecoration(
       color: Colors.white,
-      border: Border.all(color: const Color(0xFFEAEAEA)),
+      border: Border.all(color: const Color(0xFFE5EAF2)),
       borderRadius: BorderRadius.circular(12),
     ),
     child: Center(
       child: Column(
         children: [
-          const Icon(Icons.account_tree_outlined, size: 30, color: Color(0xFF999999)),
+          const Icon(Icons.account_tree_outlined, size: 30, color: Color(0xFF98A2B3)),
           const SizedBox(height: 10),
-          Text(message, style: const TextStyle(color: Color(0xFF777777))),
+          Text(message, style: const TextStyle(color: Color(0xFF667085))),
         ],
       ),
     ),
@@ -363,12 +363,12 @@ class _AccountGroupCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
             decoration: const BoxDecoration(
-              color: Color(0xFFFAFAFA),
+              color: Color(0xFFF8FAFE),
               borderRadius: BorderRadius.vertical(top: Radius.circular(11)),
             ),
             child: Row(
               children: [
-                const Icon(Icons.folder_outlined, size: 19, color: Color(0xFF777777)),
+                const Icon(Icons.folder_outlined, size: 19, color: Color(0xFF667085)),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -377,7 +377,7 @@ class _AccountGroupCard extends StatelessWidget {
                   ),
                 ),
                 Text('${accounts.length} accounts',
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF777777))),
+                    style: const TextStyle(fontSize: 12, color: Color(0xFF667085))),
               ],
             ),
           ),
@@ -425,7 +425,7 @@ class _AccountRow extends StatelessWidget {
                     ? Icons.lock_outline
                     : Icons.account_balance_wallet_outlined,
                 size: 17,
-                color: const Color(0xFF777777),
+                color: const Color(0xFF667085),
               ),
               const SizedBox(width: 10),
               SizedBox(
@@ -440,14 +440,14 @@ class _AccountRow extends StatelessWidget {
                     Text(account['name'] as String,
                         style: TextStyle(
                           fontSize: 13,
-                          color: inactive ? const Color(0xFF999999) : const Color(0xFF292929),
+                          color: inactive ? const Color(0xFF98A2B3) : const Color(0xFF292929),
                           fontWeight: FontWeight.w500,
                         )),
                     if (account['description'] != null)
                       Text(account['description'] as String,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF888888))),
+                          style: const TextStyle(fontSize: 11, color: Color(0xFF7B8496))),
                   ],
                 ),
               ),
@@ -501,13 +501,13 @@ class _SummaryCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border.all(color: const Color(0xFFEAEAEA)),
+        border: Border.all(color: const Color(0xFFE5EAF2)),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF777777))),
+          Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF667085))),
           const SizedBox(height: 5),
           Text(value, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w600)),
         ],
@@ -527,7 +527,7 @@ class _Tag extends StatelessWidget {
       color: const Color(0xFFF1F1F1),
       borderRadius: BorderRadius.circular(5),
     ),
-    child: Text(label, style: const TextStyle(fontSize: 10, color: Color(0xFF666666))),
+    child: Text(label, style: const TextStyle(fontSize: 10, color: Color(0xFF667085))),
   );
 }
 
