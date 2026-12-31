@@ -268,11 +268,12 @@ class _DashboardPageState extends State<DashboardPage> {
 
   void _toggleTheme() {
     final current = BizFloTheme.mode.value;
-    BizFloTheme.mode.value = current == ThemeMode.system
+    final next = current == ThemeMode.system
         ? ThemeMode.dark
         : current == ThemeMode.dark
             ? ThemeMode.light
             : ThemeMode.system;
+    BizFloTheme.setMode(next);
   }
 
   void _showTutorial() {
