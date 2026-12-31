@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/bizflo_states.dart';
+
 import '../../../core/friendly_error.dart';
 import '../data/financial_reports_repository.dart';
 
@@ -76,7 +78,7 @@ class _FinancialReportPageState extends State<FinancialReportPage> {
         OutlinedButton(onPressed: _loading ? null : () => _pickDate(false), child: Text('${range ? 'To' : 'As at'}: ${_date(_to)}')),
       ]),
       const SizedBox(height: 16),
-      if (_loading) const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))
+      if (_loading) const BizFloLoadingState(rows: 5)
       else if (_error != null) _ReportMessage(_error!)
       else ...[
         Wrap(spacing: 12, runSpacing: 12, children: [
