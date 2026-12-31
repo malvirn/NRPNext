@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/bizflo_states.dart';
+
 import '../../../core/friendly_error.dart';
 
 import '../data/accounting_calendar_repository.dart';
@@ -240,7 +242,7 @@ class _AccountingCalendarPageState extends State<AccountingCalendarPage>
       builder: (context, periodSnapshot) {
         if (yearSnapshot.connectionState != ConnectionState.done ||
             periodSnapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
+          return const BizFloLoadingState(rows: 4);
         }
         if (yearSnapshot.hasError || periodSnapshot.hasError) {
           return Center(child: Text('Could not load accounting calendar. '
