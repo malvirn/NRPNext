@@ -423,18 +423,12 @@ Deno.serve(async (request: Request) => {
       if (metadataError) throw new Error("The account was created, but its first-sign-in protection could not be enabled.");
     }
 
-    const { error: profileError } = await admin.from("profiles").upsert({
-      user_id: targetUser.id,
-      display_name: name,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: "user_id" });
-    if (profileError) throw new Error("The user account exists, but the profile could not be saved.");
-
     const { data: memberResult, error: membershipError } = await userClient.rpc("manage_organization_member", {
       p_organization_id: orgId,
       p_user_id: targetUser.id,
       p_role_ids: [assignedRoleId],
       p_action: "upsert",
+      p_display_name: name,
     });
     if (membershipError) {
       throw new Error(membershipError.message.includes("You cannot grant access")
