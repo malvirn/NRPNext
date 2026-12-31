@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#1D36A8">
+  <title>BizFlo ERP | Secure account access</title>
+  <style>
+    :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#172033;background:#f5f7fc}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px}
+    main{width:min(100%,480px);background:#fff;border:1px solid #e5eaf2;border-radius:22px;padding:32px;box-shadow:0 16px 50px #17203312}
+    .mark{width:48px;height:48px;border-radius:14px;background:#1D36A8;color:white;display:grid;place-items:center;font-size:24px;font-weight:800}
+    h1{font-size:24px;margin:22px 0 8px}p{color:#667085;line-height:1.6;margin:8px 0 18px}
+    label{display:block;font-size:13px;font-weight:650;margin:16px 0 7px}
+    input{width:100%;padding:13px 14px;border:1px solid #d7deea;border-radius:11px;font:inherit;outline:none}
+    input:focus{border-color:#1D36A8;box-shadow:0 0 0 3px #9DB6FF55}
+    button,.button{display:inline-flex;justify-content:center;align-items:center;width:100%;padding:13px 16px;border:0;border-radius:11px;background:#1D36A8;color:#fff;font:inherit;font-weight:650;text-decoration:none;cursor:pointer;margin-top:18px}
+    button:disabled{opacity:.55;cursor:wait}.secondary{background:#edf1ff;color:#1D36A8}
+    .status{padding:12px 14px;background:#f2f5fb;border-radius:10px;font-size:14px;color:#475467;margin-top:18px}
+    .error{background:#fff1f0;color:#a3261c}.success{background:#eaf7ef;color:#176b3a}
+    .hidden{display:none!important}.small{font-size:12px;color:#98a2b3;margin-top:22px}
+  </style>
+  <script src="./config.js"></script>
+</head>
+<body>
+<main>
+  <div class="mark">B</div>
+  <h1>Secure BizFlo access</h1>
+  <p id="intro">Confirm your email address to continue to BizFlo ERP.</p>
+  <section id="confirm-section">
+    <button id="confirm-button" type="button">Confirm email</button>
+  </section>
+  <section id="password-section" class="hidden">
+    <label for="new-password">Create a new password</label>
+    <input id="new-password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters">
+    <label for="confirm-password">Confirm new password</label>
+    <input id="confirm-password" type="password" autocomplete="new-password" minlength="8" placeholder="Enter it again">
+    <button id="save-password" type="button">Save password</button>
+  </section>
+  <section id="open-section" class="hidden">
+    <div class="status success" id="success-message">Your email is confirmed.</div>
+    <a id="open-app" class="button" href="bizflo://auth/callback">Open BizFlo ERP</a>
+    <p class="small">If BizFlo does not open, install or launch the app and sign in with your email and password.</p>
+  </section>
+  <div id="status" class="status hidden" role="status" aria-live="polite"></div>
+  <p class="small">This secure link can only be used once. If it has expired, return to BizFlo and request a new email.</p>
+</main>
+<script type="module">
+  import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+  const config = window.BIZFLO_CONFIG || {};
+  const statusBox = document.getElementById("status");
+  const confirmSection = document.getElementById("confirm-section");
+  const passwordSection = document.getElementById("password-section");
+  const openSection = document.getElementById("open-section");
+  const intro = document.getElementById("intro");
+  const params = new URLSearchParams(window.location.search);
+  const tokenHash = params.get("token_hash");
+  const type = params.get("type");
+  let supabase;
+  let activeSession = null;
+  let requirePasswordChange = false;
+
+  function status(message, kind = "") {
+    statusBox.textContent = message;
+    statusBox.className = "status " + kind;
+  }
+  function showError(message) {
+    confirmSection.classList.add("hidden");
+    passwordSection.classList.add("hidden");
+    status(message, "error");
+    statusBox.classList.remove("hidden");
+  }
+  function openApp(session) {
+    if (!session?.refresh_token) {
+      showError("Your session could not be prepared. Return to BizFlo and sign in normally.");
+      return;
+    }
+    const target = "bizflo://auth/callback?refresh_token=" + encodeURIComponent(session.refresh_token);
+    document.getElementById("open-app").href = target;
+    openSection.classList.remove("hidden");
+    statusBox.classList.add("hidden");
+    intro.textContent = "Your account is ready. You can now open BizFlo ERP.";
+  }
+
+  if (!config.supabaseUrl || !config.publishableKey) {
+    showError("BizFlo authentication is not configured on this page. Contact your administrator.");
+  } else if (!tokenHash || !["signup", "email", "invite", "recovery", "magiclink"].includes(type)) {
+    showError("This link is incomplete or unsupported. Return to BizFlo and request a new email.");
+  } else {
+    supabase = createClient(config.supabaseUrl, config.publishableKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    });
+    if (type === "recovery" || type === "invite") {
+      intro.textContent = type === "invite"
+        ? "Confirm your email, then choose a new password before opening BizFlo."
+        : "Confirm this password reset request, then choose a new password.";
+    }
+  }
+
+  document.getElementById("confirm-button").addEventListener("click", async () => {
+    const button = document.getElementById("confirm-button");
+    button.disabled = true;
+    statusBox.classList.remove("hidden");
+    status("Checking your secure link...");
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
+      if (error || !data.session) {
+        showError("This link has expired or has already been used. Return to BizFlo and request a new email.");
+        return;
+      }
+      activeSession = data.session;
+      requirePasswordChange = type === "invite" || type === "recovery" ||
+        data.user?.app_metadata?.must_change_password === true;
+      confirmSection.classList.add("hidden");
+      if (requirePasswordChange) {
+        passwordSection.classList.remove("hidden");
+        status("Email confirmed. Choose a new password to finish.", "success");
+      } else {
+        openApp(activeSession);
+      }
+    } catch (error) {
+      showError("We could not reach BizFlo. Check your internet connection and try again.");
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  document.getElementById("save-password").addEventListener("click", async () => {
+    const button = document.getElementById("save-password");
+    const password = document.getElementById("new-password").value;
+    const confirmation = document.getElementById("confirm-password").value;
+    if (password.length < 8) return status("Use at least 8 characters.", "error");
+    if (password !== confirmation) return status("The passwords do not match.", "error");
+    button.disabled = true;
+    status("Updating your password...");
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) {
+        status(error.message.includes("password") ? "Choose a stronger password and try again." : "The password could not be updated. Try again.", "error");
+        return;
+      }
+      if (activeSession?.user?.app_metadata?.must_change_password === true) {
+        const { error: functionError } = await supabase.functions.invoke("manage-org-users", {
+          body: { action: "complete_first_login" }
+        });
+        if (functionError) {
+          status("Your password was changed, but the first-sign-in check could not be cleared. Contact your administrator before signing in.", "error");
+          return;
+        }
+      }
+      const { data: refreshed } = await supabase.auth.refreshSession();
+      activeSession = refreshed.session || activeSession;
+      passwordSection.classList.add("hidden");
+      openApp(activeSession);
+    } catch (error) {
+      status("No internet connection. Your password may not have been changed. Reconnect and try again.", "error");
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
