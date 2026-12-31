@@ -10,9 +10,9 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $bizflo$
   select private.has_org_permission(p_organization_id, 'organization.delete');
-$;
+$bizflo$;
 
 -- The account/profile directory is global to Auth. Organisation members may
 -- see profiles for users who share an active organisation with them.
@@ -159,14 +159,6 @@ with check (
         and private.has_org_permission(organization_id, p.code)
     )
   )
-);
-
-drop policy if exists role_permissions_delete_manage on public.role_permissions;
-create policy role_permissions_delete_manage
-on public.role_permissions for delete to authenticated
-using (
-  private.has_org_permission(organization_id, 'roles.manage')
-  and private.role_is_within_actor_access(organization_id, role_id)
 );
 
 -- Membership and role assignments are changed only through the guarded
