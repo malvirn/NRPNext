@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -42,9 +44,16 @@ abstract final class BizFloTheme {
 
   static void setMode(ThemeMode value) {
     mode.value = value;
-    SharedPreferences.getInstance().then(
-      (preferences) => preferences.setString('bizflo.theme_mode', value.name),
-    ).catchError((_) {});
+    unawaited(_persistMode(value));
+  }
+
+  static Future<void> _persistMode(ThemeMode value) async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString('bizflo.theme_mode', value.name);
+    } catch (_) {
+      // The selected mode remains active for this session if storage is unavailable.
+    }
   }
 
   static ThemeData get light => _build(Brightness.light);
