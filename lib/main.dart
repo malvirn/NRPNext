@@ -34,6 +34,12 @@ Future<void> main() async {
   final config = AppConfig.fromEnvironment();
   await Supabase.initialize(url: config.supabaseUrl, anonKey: config.supabaseAnonKey);
   appLinks.uriLinkStream.listen(_handleAuthLink);
+  try {
+    final initialLink = await appLinks.getInitialLink();
+    if (initialLink != null) await _handleAuthLink(initialLink);
+  } catch (error) {
+    debugPrint('Could not read the initial BizFlo auth callback: $error');
+  }
   await LocalDatabase.instance.initialize();
   runApp(const BizFloApp());
 }
