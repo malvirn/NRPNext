@@ -8,7 +8,7 @@ class InvoiceRepository {
 
   Future<List<Map<String, dynamic>>> loadAccounts(String organisationId) async {
     final rows = await _client.from('accounts')
-        .select('id, code, name, account_type, is_active')
+        .select('id, code, name, account_type, is_active, is_control_account')
         .eq('organization_id', organisationId)
         .eq('is_active', true).order('code');
     return rows.cast<Map<String, dynamic>>();
