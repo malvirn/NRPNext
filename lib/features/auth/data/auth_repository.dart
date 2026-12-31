@@ -30,7 +30,7 @@ class AuthRepository {
       data: {'full_name': fullName.trim()},
     );
     if (response.user == null) {
-      throw const AuthException('Account registration could not be started.');
+      throw AuthException('Account registration could not be started.');
     }
   }
 
