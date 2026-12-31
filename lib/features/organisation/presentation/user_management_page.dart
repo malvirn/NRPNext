@@ -126,9 +126,13 @@ class _UserManagementPageState extends State<UserManagementPage> {
     }
 
     final memberRoleIds = (member?['role_ids'] as List? ?? []).whereType<String>();
-    final existingRole = assignableRoles.where(
-      (role) => memberRoleIds.contains(role['id']),
-    ).firstOrNull;
+    Map<String, dynamic>? existingRole;
+    for (final role in assignableRoles) {
+      if (memberRoleIds.contains(role['id'])) {
+        existingRole = role;
+        break;
+      }
+    }
     String selectedRoleId = (existingRole?['id'] ??
         assignableRoles.firstWhere(
           (role) => role['code'] == 'staff',
@@ -462,7 +466,7 @@ class _UserManagementPageState extends State<UserManagementPage> {
                             runSpacing: 8,
                             children: [
                               OutlinedButton.icon(
-                                onPressed: _busy ? null : () => _resend(member),
+                                onPressed: _busy || member['status'] == 'suspended' ? null : () => _resend(member),
                                 icon: const Icon(Icons.mark_email_unread_outlined, size: 18),
                                 label: const Text('Resend invite'),
                               ),
