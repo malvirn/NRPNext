@@ -10,6 +10,7 @@ import '../../accounting/presentation/chart_of_accounts_page.dart';
 import '../../accounting/presentation/journal_entry_page.dart';
 import '../../accounting/presentation/invoice_page.dart';
 import '../../accounting/presentation/financial_report_page.dart';
+import '../../organisation/presentation/user_management_page.dart';
 
 class _NavItem {
   const _NavItem(this.label, this.icon, {this.children = const []});
@@ -30,7 +31,7 @@ const _accountingNav = <_NavItem>[
   _NavItem('Banking', Icons.account_balance_outlined, children: ['Bank Account', 'Bank Transaction', 'Bank Reconciliation']),
   _NavItem('Taxes', Icons.percent_outlined, children: ['Tax Category', 'Tax Rule', 'Sales Taxes', 'Purchase Taxes']),
   _NavItem('Budgeting', Icons.pie_chart_outline, children: ['Budget', 'Cost Center', 'Budget Variance']),
-  _NavItem('Setup', Icons.settings_outlined, children: ['Company', 'Fiscal Year', 'Accounting Period', 'Accounts Settings', 'Currency', 'Payment Terms']),
+  _NavItem('Setup', Icons.settings_outlined, children: ['Company', 'Users & Access', 'Fiscal Year', 'Accounting Period', 'Accounts Settings', 'Currency', 'Payment Terms']),
 ];
 
 const _workspaces = <_NavItem>[
@@ -223,6 +224,12 @@ class _DashboardPageState extends State<DashboardPage> {
                                     currencyCode: widget.organisation['base_currency'] as String? ?? 'USD',
                                     type: FinancialReportType.balanceSheet,
                                   )
+                    : _page == 'Users & Access'
+                        ? UserManagementPage(
+                            organizationId: widget.organisation['id'] as String,
+                            organizationName: organisationName,
+                            permissions: widget.permissions,
+                          )
                     : _page == 'Fiscal Year' || _page == 'Accounting Period'
                 ? AccountingCalendarPage(
                     organisationId: widget.organisation['id'] as String,
