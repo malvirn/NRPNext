@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/bizflo_states.dart';
+
 import '../../../core/friendly_error.dart';
 
 import '../data/invoice_repository.dart';
@@ -242,7 +244,7 @@ class _InvoicePageState extends State<InvoicePage> {
     future: _data,
     builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) {
-        return const Center(child: CircularProgressIndicator());
+        return const BizFloLoadingState(rows: 4);
       }
       if (snapshot.hasError) {
         return Center(child: Text('Could not load invoices. ${friendlyErrorMessage(snapshot.error!)}'));
