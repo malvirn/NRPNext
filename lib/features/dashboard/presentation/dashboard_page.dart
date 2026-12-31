@@ -16,6 +16,7 @@ import '../../accounting/presentation/invoice_page.dart';
 import '../../parties/presentation/customer_supplier_page.dart';
 import '../../accounting/presentation/financial_report_page.dart';
 import '../../organisation/presentation/user_management_page.dart';
+import '../../budgeting/presentation/budget_page.dart';
 
 class _NavItem {
   const _NavItem(this.label, this.icon, {this.children = const []});
@@ -29,6 +30,7 @@ const _accountingNav = <_NavItem>[
   _NavItem('Chart of Accounts', Icons.account_tree_outlined),
   _NavItem('Journal Entry', Icons.edit_note_outlined),
   _NavItem('Reports', Icons.table_chart_outlined, children: ['General Ledger', 'Trial Balance', 'Profit and Loss', 'Balance Sheet']),
+  _NavItem('Budgeting', Icons.pie_chart_outline, children: ['Budget']),
   _NavItem('Setup', Icons.settings_outlined, children: ['Users & Access', 'Fiscal Year', 'Accounting Period']),
 ];
 
@@ -188,6 +190,12 @@ class _DashboardPageState extends State<DashboardPage> {
                                     currencyCode: widget.organisation['base_currency'] as String? ?? 'USD',
                                     type: FinancialReportType.balanceSheet,
                                   )
+                    : _page == 'Budget'
+                        ? BudgetPage(
+                            organisationId: widget.organisation['id'] as String,
+                            currencyCode: widget.organisation['base_currency'] as String? ?? 'USD',
+                            permissions: widget.permissions,
+                          )
                     : _page == 'Users & Access'
                         ? UserManagementPage(
                             organizationId: widget.organisation['id'] as String,
@@ -275,6 +283,7 @@ class _DashboardPageState extends State<DashboardPage> {
       'Users & Access': 'Invite and manage organisation members, assign the permissions they need, and remove access when it is no longer required.',
       'Fiscal Year': 'Maintain the organisation financial year dates before recording transactions in a new period.',
       'Accounting Period': 'Review period dates and controls before closing or reopening an accounting period.',
+      'Budget': 'Create a draft budget for a fiscal year, add account amounts for open accounting periods, then approve and close it. Only members with accounting management permission can make changes. Tap a draft budget line to edit its amount or notes.'
     };
     final guide = guides[_page] ?? 'This page does not have a verified workflow guide yet. Unfinished modules are being tracked in TODO.md and are not presented as completed features.';
     showDialog<void>(
