@@ -107,6 +107,14 @@ using (
 
 -- Prevent an administrator from adding a permission they do not personally
 -- possess to a role, including their own role.
+drop policy if exists role_permissions_delete_manage on public.role_permissions;
+create policy role_permissions_delete_manage
+on public.role_permissions for delete to authenticated
+using (
+  private.has_org_permission(organization_id, 'roles.manage')
+  and private.role_is_within_actor_access(organization_id, role_id)
+);
+
 drop policy if exists role_permissions_insert_manage on public.role_permissions;
 create policy role_permissions_insert_manage
 on public.role_permissions for insert to authenticated
