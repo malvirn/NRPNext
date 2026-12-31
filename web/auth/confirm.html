@@ -142,7 +142,7 @@
       }
       if (activeSession?.user?.app_metadata?.must_change_password === true) {
         const { error: functionError } = await supabase.functions.invoke("manage-org-users", {
-          body: { action: "complete_first_login" }
+          body: { action: "complete_first_login", new_password: password }
         });
         if (functionError) {
           status("Your password was changed, but the first-sign-in check could not be cleared. Contact your administrator before signing in.", "error");
