@@ -255,7 +255,6 @@ class _ChartOfAccountsPageState extends State<ChartOfAccountsPage> {
   Widget _summary(List<Map<String, dynamic>> accounts) {
     final active = accounts.where((a) => a['is_active'] == true).length;
     final system = accounts.where((a) => a['is_system'] == true).length;
-    final manual = accounts.where((a) => a['allow_manual_entries'] == true).length;
     return LayoutBuilder(builder: (context, constraints) {
       final width = (constraints.maxWidth - 24) / 3;
       return Wrap(
