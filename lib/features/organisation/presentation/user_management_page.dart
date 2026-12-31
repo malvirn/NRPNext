@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/friendly_error.dart';
 import '../../../core/widgets/bizflo_states.dart';
+import '../domain/member_access_rules.dart';
 
 class UserManagementPage extends StatefulWidget {
   const UserManagementPage({
@@ -35,7 +36,7 @@ class _UserManagementPageState extends State<UserManagementPage> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (_canManage) _load();
   }
 
   Map<String, dynamic> _map(Object? value) =>
@@ -114,7 +115,7 @@ class _UserManagementPageState extends State<UserManagementPage> {
 
     final assignableRoles = _roles.where((role) {
       final codes = (role['permission_codes'] as List? ?? []).whereType<String>();
-      return codes.every(_actorPermissions.contains);
+      return canGrantPermissions(actorPermissions: _actorPermissions, requestedPermissions: codes);
     }).toList();
 
     if (assignableRoles.isEmpty) {
