@@ -125,7 +125,7 @@ class _JournalEntryPageState extends State<JournalEntryPage> {
                 const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Journal Entry', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w600)),
                   SizedBox(height: 5),
-                  Text('Record, submit and post balanced journal entries.', style: TextStyle(color: Color(0xFF777777))),
+                  Text('Record, submit and post balanced journal entries.', style: TextStyle(color: Color(0xFF667085))),
                 ])),
                 if (_canWrite) FilledButton.icon(
                   onPressed: () => _openEditor(data),
@@ -179,12 +179,12 @@ class _JournalCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Row(children: [
-          const Icon(Icons.article_outlined, color: Color(0xFF777777)),
+          const Icon(Icons.article_outlined, color: Color(0xFF667085)),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(row['journal_number'] as String? ?? 'Journal', style: const TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 3),
-            Text('${row['journal_date']}  •  ${row['description']}', style: const TextStyle(fontSize: 12, color: Color(0xFF777777))),
+            Text('${row['journal_date']}  •  ${row['description']}', style: const TextStyle(fontSize: 12, color: Color(0xFF667085))),
             const SizedBox(height: 5),
             Text('Debit ${row['total_debit'] ?? 0}  |  Credit ${row['total_credit'] ?? 0}',
               style: const TextStyle(fontSize: 12)),
@@ -208,7 +208,7 @@ class _StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-    decoration: BoxDecoration(color: const Color(0xFFF0F0F0), borderRadius: BorderRadius.circular(20)),
+    decoration: BoxDecoration(color: const Color(0xFFEAF0FF), borderRadius: BorderRadius.circular(20)),
     child: Text(status.replaceAll('_', ' '), style: const TextStyle(fontSize: 11)),
   );
 }
@@ -218,11 +218,11 @@ class _EmptyJournalState extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(36),
-    decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFEAEAEA)), borderRadius: BorderRadius.circular(12)),
+    decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE5EAF2)), borderRadius: BorderRadius.circular(12)),
     child: const Column(children: [
-      Icon(Icons.receipt_long_outlined, size: 34, color: Color(0xFF999999)),
+      Icon(Icons.receipt_long_outlined, size: 34, color: Color(0xFF98A2B3)),
       SizedBox(height: 10),
-      Text('No journal entries yet', style: TextStyle(color: Color(0xFF777777))),
+      Text('No journal entries yet', style: TextStyle(color: Color(0xFF667085))),
     ]),
   );
 }
@@ -386,7 +386,7 @@ class _JournalEditorState extends State<_JournalEditor> {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(9),
-      decoration: BoxDecoration(border: Border.all(color: const Color(0xFFEAEAEA)), borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(border: Border.all(color: const Color(0xFFE5EAF2)), borderRadius: BorderRadius.circular(8)),
       child: Column(children: [
         Row(children: [
           Expanded(child: DropdownButtonFormField<String>(
@@ -469,7 +469,7 @@ class _GeneralLedgerPageState extends State<GeneralLedgerPage> {
         child: ListView(padding: const EdgeInsets.all(24), children: [
           const Text('General Ledger', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w600)),
           const SizedBox(height: 5),
-          const Text('Posted journal activity by account.', style: TextStyle(color: Color(0xFF777777))),
+          const Text('Posted journal activity by account.', style: TextStyle(color: Color(0xFF667085))),
           const SizedBox(height: 18),
           Wrap(spacing: 10, runSpacing: 10, children: [
             OutlinedButton.icon(onPressed: () => _pickDate(true), icon: const Icon(Icons.calendar_today, size: 16),
