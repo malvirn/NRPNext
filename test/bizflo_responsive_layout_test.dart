@@ -6,6 +6,7 @@ import 'package:zimbrain_erp/features/auth/presentation/forgot_password_page.dar
 import 'package:zimbrain_erp/features/auth/presentation/login_page.dart';
 import 'package:zimbrain_erp/features/auth/presentation/register_page.dart';
 import 'package:zimbrain_erp/features/auth/presentation/verify_email_page.dart';
+import 'package:zimbrain_erp/features/dashboard/presentation/dashboard_page.dart';
 
 void main() {
   const widths = <double>[320, 360, 768, 1024, 1440];
@@ -30,6 +31,25 @@ void main() {
 
       testWidgets('registration fits at width $width', (tester) async {
         await expectNoLayoutException(tester, width, const RegisterPage());
+      });
+    }
+
+
+    for (final width in widths) {
+      testWidgets('dashboard adapts at width $width', (tester) async {
+        await expectNoLayoutException(
+          tester,
+          width,
+          DashboardPage(
+            organisation: const {
+              'id': 'test-organisation',
+              'name': 'BizFlo Demo',
+              'base_currency': 'USD',
+            },
+            permissions: const <String>{},
+            onSwitchOrganisation: (_) {},
+          ),
+        );
       });
     }
 
