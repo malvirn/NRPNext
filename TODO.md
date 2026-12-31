@@ -2,68 +2,69 @@
 
 Last updated: 2026-12-31
 
-## Current verified checkpoint
+## Current checkpoint
 
-- Dashboard header update is on `main`: commit `ae54c9af0864b662481bf70a711db540c9cb2290`.
-- Supabase Functions workflow for this commit: passed.
-- Flutter CI validation job: tests, Dart analysis and Linux build passed. Windows build was still running at last check.
-- Android workflow: tests and Dart analysis passed. APK build was still running at last check.
-- No Customers, Suppliers, Stock, HR or Payroll module has been implemented as part of this checkpoint.
-- No production schema changes were made for those modules.
-- No Cloudflare deployment or live email test was performed.
+- Work is being committed directly to `main`.
+- The latest UI/auth work is still awaiting the final Flutter CI and Android APK results. Do not treat this checkpoint as release-ready until both pass.
+- Customers and Suppliers remain available with list, debounced search, add, edit, deactivate/reactivate and invoice selection.
+- The global AppBar has been removed from the dashboard.
+- A floating glass footer is wired to Home, Contact/About, live Notifications, Theme and Search.
+- Notifications read from `public.notifications`, scoped to the current organisation and signed-in recipient. Existing RLS policies restrict reads and updates to the recipient who is an active organisation member. No sample notifications are inserted.
+- The About screen shows the existing developer contact details.
+- Page tutorials are available for the currently implemented dashboard, party, invoice, accounting, report and organisation-access pages.
+- Light and dark theme tokens now use navy `#0B1F4D`. The theme switch currently cycles system, dark and light for the running app session.
+- Sign out now explicitly requests local-session sign-out and relies on AuthGate's signed-out event rather than stacking a separate login route. The actual Samsung A24 sign-out/restart behaviour still needs device verification.
+- No production database schema changes have been made for this UI work.
 
-## Required implementation order
+## Next implementation order
 
-1. Customers and Suppliers
-   - Reinspect live schema, foreign keys, permissions and RLS.
-   - Confirm customer/supplier fields and lifecycle conventions from existing migrations and code.
-   - Build list, debounced search, add, edit and deactivate.
-   - Link customers/suppliers to invoice flows using existing foreign keys and invoice screens.
-   - Add widget/repository tests, run `flutter analyze` and `flutter test`, commit directly to `main`, push and verify CI.
-2. Stock
-   - Inspect existing product, warehouse, stock ledger/movement, reservation and permission models.
-   - Implement end-to-end workflows without bypassing RLS or existing accounting/inventory invariants.
-   - Test, analyze, commit, push and verify CI before proceeding.
-3. HR
-   - Inspect employee and role models, permission keys and RLS.
-   - Implement end-to-end employee workflows, then test/analyze/commit/push/verify.
-4. Payroll
-   - STOP before implementing tax, statutory deductions, pay frequencies, overtime, allowances or other jurisdictional rules until the product owner confirms them.
-   - Confirm Zimbabwe payroll rules and effective dates with the product owner.
-   - Implement only the approved rules, test/analyze/commit/push/verify.
+1. Finish the shell
+   - Confirm Flutter CI, Android APK build and tests pass on the latest `main` commit.
+   - Add the full requested navigation grouping: Overview, Sales, Purchases, Stock, Accounting, Banking, Taxes, Budgeting, HR & Payroll and Setup.
+   - Preserve the collapsible desktop sidebar and phone drawer, and add a persisted theme preference.
+   - Verify the glass footer and scrolling performance on a Samsung A24.
+   - Add widget tests for footer actions, notifications empty/error states, theme switching, tutorials, drawer and sign-out state.
 
-## Auth hosting and verification
+2. Setup and Budgeting
+   - Implement actual organisation setup screens using existing organisation, settings, fiscal year, period, member and account data.
+   - Inspect and implement budget headers and budget lines using the existing `budgets` and `budget_lines` tables.
+   - Verify permissions and RLS before enabling create/edit/submit/approve actions.
+   - No schema changes are currently proposed. If a missing field or table is genuinely required, present the exact migration and RLS policy changes for owner approval before applying.
 
-From the repository root on Ubuntu:
+3. Point of Sale and Sales
+   - Build a dedicated Point of Sale workflow. The current Sales Invoice page is not to be presented as a finished POS terminal.
+   - Keep Customers and Sales Invoice workflows intact.
+   - Add a tutorial for each completed POS workflow.
 
-```bash
-npx wrangler login
-npx wrangler pages project create bizflo-auth --production-branch main
-export SUPABASE_URL="https://lsgcqrjglpfjtzotlogp.supabase.co"
-read -rsp "Supabase publishable key: " SUPABASE_PUBLISHABLE_KEY; echo
-export SUPABASE_PUBLISHABLE_KEY
-bash scripts/deploy-auth-page.sh
-unset SUPABASE_PUBLISHABLE_KEY
-```
+4. Purchases and Stock
+   - Inspect products, categories, units, warehouses, stock balances, movements, adjustment headers/items, purchase orders, goods receipts and supplier bills.
+   - Build product and warehouse maintenance, stock visibility, movement history and controlled stock adjustments using existing records and database invariants.
+   - Do not permit negative stock or bypass approvals, RLS or idempotency controls.
+   - Add tutorials and tests before enabling each page.
 
-If the Pages project already exists, skip the project-create command. The script deploys `web/auth` to the `bizflo-auth` Pages project.
+5. Banking and Taxes
+   - Implement only after inspecting the existing bank, journal, tax and accounting models, constraints and RLS policies.
+   - Reconcile real records and never use fabricated transactions or balances.
 
-Supabase Dashboard:
-1. Open project `lsgcqrjglpfjtzotlogp`.
-2. Authentication → URL Configuration.
-3. Set Site URL to `https://bizflo-auth.pages.dev`.
-4. Add redirect URLs:
-   - `https://bizflo-auth.pages.dev/confirm.html`
-   - `https://bizflo-auth.pages.dev/**`
-   - `bizflo://auth/callback`
-5. Authentication → Email Templates. Set Confirm signup to `supabase/templates/confirmation.html`; Reset password to `supabase/templates/recovery.html`. Also review Invite user and Magic link templates against `invite.html` and `magic_link.html`.
-6. Configure SMTP only after the sender domain is verified. Resend SMTP values are documented in `docs/multi-organisation-user-management.md`. Never put the Resend API key or Supabase secret/service-role key in Flutter or the web page.
+6. HR
+   - Inspect employee, contract, department, leave and permission models.
+   - Implement employee records and related workflows with restricted handling of personal and payroll information.
 
-Then test signup and recovery using a new email address. Verify the email opens the HTTPS BizFlo page rather than localhost, completes the intended flow, and returns to the app. This test requires the product owner to supply/use an email inbox and confirm the received link. Do not claim it is verified until the user reports the result.
+7. Payroll
+   - Do not calculate or post payroll until the product owner confirms Zimbabwe statutory rules, effective dates, pay frequencies, overtime, allowances, deductions and currencies.
+   - Never invent statutory rates or deductions.
 
-## Remaining blockers / limitations
+## Authentication and external deployment
 
-- The available GitHub connector can inspect files and make individual file commits, but it does not provide a local checkout/runtime for Flutter builds. GitHub Actions is the source of truth for CI.
-- Cloudflare account deployment is not available through the currently connected tools; the owner must run the commands above locally after authenticating Wrangler.
-- Production schema changes must be reviewed and approved per module before applying. No schema changes are proposed or applied in this checkpoint.
-- Keep incomplete workspaces marked "Coming soon" until their complete workflows and tests are finished.
+- Local sign-out has been made explicit in the Flutter repository, but test it on the Samsung A24 with network available and unavailable.
+- Closing the recent-apps view without signing out is expected to preserve a valid session. A deliberate Sign out action must clear the local session and show Login after reopening.
+- Cloudflare Pages deployment and live signup/password-reset email delivery still require an authenticated owner-side deployment and a real inbox test.
+- Never put Supabase secret/service-role keys or Resend API keys in Flutter or public web assets.
+
+## Release gate
+
+- Every module must use real organisation-scoped data and existing RLS policies.
+- No placeholder or fabricated transactions, stock, balances, employees or notifications.
+- Hide unfinished destinations rather than exposing non-working pages.
+- For each module: inspect schema and policies, show proposed schema changes for approval if needed, implement, add tests, run `flutter analyze` and `flutter test`, commit to `main`, push and confirm GitHub Actions.
+- The GitHub connector does not provide a local Flutter runtime. GitHub Actions is the build/test source of truth, and device behaviour must still be verified on the owner's Samsung A24.
