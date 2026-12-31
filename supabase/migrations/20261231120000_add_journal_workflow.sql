@@ -53,9 +53,16 @@ BEGIN
     SELECT j.id INTO v_journal_id FROM public.journals j
     WHERE j.organization_id = p_organization_id AND j.idempotency_key = p_idempotency_key;
     IF v_journal_id IS NOT NULL THEN
-      IF EXISTS (SELECT 1 FROM public.journals j WHERE j.id = v_journal_id AND j.status <> 'draft') THEN
-        RAISE EXCEPTION 'This journal is no longer editable';
-      END IF;
+      PERFORM 1 FROM public.journals j
+      WHERE j.id = v_journal_id AND j.organization_id = p_organization_id
+        AND j.status = 'draft' FOR UPDATE;
+      IF NOT FOUND THEN RAISE EXCEPTION 'This journal is no longer editable'; END IF;
+      UPDATE public.journals SET period_id = p_period_id, journal_date = p_journal_date,
+        reference = nullif(trim(p_reference), ''), description = trim(p_description),
+        updated_at = now()
+      WHERE id = v_journal_id AND organization_id = p_organization_id;
+      DELETE FROM public.journal_lines WHERE journal_id = v_journal_id
+        AND organization_id = p_organization_id;
     ELSE
       v_number := 'JE-' || to_char(p_journal_date, 'YYYYMMDD') || '-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
       INSERT INTO public.journals (
