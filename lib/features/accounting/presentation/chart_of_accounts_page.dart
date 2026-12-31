@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/friendly_error.dart';
+
 import '../data/chart_of_accounts_repository.dart';
 
 class ChartOfAccountsPage extends StatefulWidget {
@@ -97,7 +99,7 @@ class _ChartOfAccountsPageState extends State<ChartOfAccountsPage> {
       }
       if (mounted) setState(_reload);
     } catch (error) {
-      _message('Could not save account: $error');
+      _message('Could not save account: ${friendlyErrorMessage(error)}');
     }
   }
 
