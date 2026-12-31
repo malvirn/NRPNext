@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/friendly_error.dart';
+
 import '../../../core/widgets/bizflo_mark.dart';
 import '../data/auth_repository.dart';
 import 'forgot_password_page.dart';
@@ -34,7 +36,7 @@ class _LoginPageState extends State<LoginPage> {
     try {
       await _auth.signIn(email: _email.text, password: _password.text);
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString().replaceFirst('Exception: ', ''));
+      if (mounted) setState(() => _error = friendlyErrorMessage(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
