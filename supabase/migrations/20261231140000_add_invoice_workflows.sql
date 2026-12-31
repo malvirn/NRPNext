@@ -11,6 +11,7 @@ ALTER TABLE public.sales_invoice_items
   ADD COLUMN IF NOT EXISTS account_id uuid;
 
 ALTER TABLE public.supplier_bills
+  ADD COLUMN IF NOT EXISTS discount_total numeric(20,4) NOT NULL DEFAULT 0 CHECK (discount_total >= 0),
   ADD COLUMN IF NOT EXISTS payable_account_id uuid,
   ADD COLUMN IF NOT EXISTS tax_account_id uuid,
   ADD COLUMN IF NOT EXISTS journal_id uuid,
@@ -509,7 +510,7 @@ BEGIN
       AND a.account_type = 'asset' AND a.is_active) THEN
     RAISE EXCEPTION 'Select an active input tax asset account when tax is charged';
   END IF;
-  UPDATE public.supplier_bills SET subtotal = v_subtotal,
+  UPDATE public.supplier_bills SET subtotal = v_subtotal, discount_total = v_discount_total,
     tax_total = v_tax_total, grand_total = v_subtotal - v_discount_total + v_tax_total,
     updated_at = now()
   WHERE id = v_id AND organization_id = p_organization_id;
