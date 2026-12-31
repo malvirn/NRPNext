@@ -280,6 +280,22 @@ begin
     v_was_owner := private.member_is_org_owner(p_organization_id, v_member_id);
   end if;
 
+  if v_was_owner
+     and p_status = 'invited'
+     and v_old_values->>'status' = 'active' then
+    if not v_is_owner then
+      raise exception 'Only an owner can change another owner access' using errcode = '42501';
+    end if;
+    select count(distinct m.id)::integer into v_owner_count
+    from public.organization_members m
+    where m.organization_id = p_organization_id
+      and m.status = 'active'
+      and private.member_is_org_owner(p_organization_id, m.id);
+    if v_owner_count <= 1 then
+      raise exception 'The last organisation owner cannot be moved to invited status' using errcode = '23514';
+    end if;
+  end if;
+
   if v_was_owner and not exists (
     select 1
     from public.role_permissions rp
