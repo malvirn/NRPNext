@@ -465,13 +465,15 @@ class _InvoiceEditorState extends State<_InvoiceEditor> {
       firstDate: DateTime(2000),
       lastDate: DateTime(2200),
     );
-    if (picked != null) setState(() {
-      if (due) {
-        _dueDate = picked;
-      } else {
-        _date = picked;
-      }
-    });
+    if (picked != null) {
+      setState(() {
+        if (due) {
+          _dueDate = picked;
+        } else {
+          _date = picked;
+        }
+      });
+    }
   }
 
   void _finish(bool submit) {
