@@ -8,7 +8,7 @@ void main() {
     expect(theme.colorScheme.primary, BizFloColors.royalBlue);
     expect(theme.scaffoldBackgroundColor, BizFloColors.canvas);
     expect(theme.brightness, Brightness.light);
-    expect(theme.fontFamily, 'Inter');
+    expect(theme.textTheme.bodyMedium?.fontFamily, 'Inter');
   });
 
   test('BizFlo dark theme keeps the same brand accent', () {
