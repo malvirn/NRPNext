@@ -34,7 +34,6 @@ as $$
     join public.permissions p on p.id = rp.permission_id
     where m.id = p_member_id
       and m.organization_id = p_organization_id
-      and m.status = 'active'
       and p.code = 'organization.delete'
   );
 $$;
@@ -213,13 +212,15 @@ begin
       if not v_is_owner then
         raise exception 'Only an owner can deactivate another owner' using errcode = '42501';
       end if;
-      select count(distinct m.id)::integer into v_owner_count
-      from public.organization_members m
-      where m.organization_id = p_organization_id
-        and m.status = 'active'
-        and private.member_is_org_owner(p_organization_id, m.id);
-      if v_owner_count <= 1 then
-        raise exception 'The last organisation owner cannot be deactivated' using errcode = '23514';
+      if v_old_values->>'status' = 'active' then
+        select count(distinct m.id)::integer into v_owner_count
+        from public.organization_members m
+        where m.organization_id = p_organization_id
+          and m.status = 'active'
+          and private.member_is_org_owner(p_organization_id, m.id);
+        if v_owner_count <= 1 then
+          raise exception 'The last organisation owner cannot be deactivated' using errcode = '23514';
+        end if;
       end if;
     end if;
 
@@ -290,13 +291,15 @@ begin
     if not v_is_owner then
       raise exception 'Only an owner can change another owner access' using errcode = '42501';
     end if;
-    select count(distinct m.id)::integer into v_owner_count
-    from public.organization_members m
-    where m.organization_id = p_organization_id
-      and m.status = 'active'
-      and private.member_is_org_owner(p_organization_id, m.id);
-    if v_owner_count <= 1 then
-      raise exception 'The last organisation owner cannot lose owner access' using errcode = '23514';
+    if v_old_values->>'status' = 'active' then
+      select count(distinct m.id)::integer into v_owner_count
+      from public.organization_members m
+      where m.organization_id = p_organization_id
+        and m.status = 'active'
+        and private.member_is_org_owner(p_organization_id, m.id);
+      if v_owner_count <= 1 then
+        raise exception 'The last organisation owner cannot lose owner access' using errcode = '23514';
+      end if;
     end if;
   end if;
 
