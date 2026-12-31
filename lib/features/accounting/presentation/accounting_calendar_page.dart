@@ -254,7 +254,7 @@ class _AccountingCalendarPageState extends State<AccountingCalendarPage>
             child: TabBar(
               controller: _tabs,
               labelColor: const Color(0xFF1D36A8),
-              unselectedLabelColor: const Color(0xFF777777),
+              unselectedLabelColor: const Color(0xFF667085),
               tabs: const [Tab(text: 'Fiscal Years'), Tab(text: 'Accounting Periods')],
             ),
           ),
@@ -301,7 +301,7 @@ class _AccountingCalendarPageState extends State<AccountingCalendarPage>
             children: [
               Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
               const SizedBox(height: 5),
-              Text(subtitle, style: const TextStyle(color: Color(0xFF777777))),
+              Text(subtitle, style: const TextStyle(color: Color(0xFF667085))),
             ])),
           if (onAdd != null) FilledButton.icon(
             onPressed: onAdd,
@@ -315,9 +315,9 @@ class _AccountingCalendarPageState extends State<AccountingCalendarPage>
           Container(
             padding: const EdgeInsets.all(28),
             decoration: BoxDecoration(color: Colors.white,
-              border: Border.all(color: const Color(0xFFEAEAEA)),
+              border: Border.all(color: const Color(0xFFE5EAF2)),
               borderRadius: BorderRadius.circular(12)),
-            child: Center(child: Text(empty, style: const TextStyle(color: Color(0xFF888888)))),
+            child: Center(child: Text(empty, style: const TextStyle(color: Color(0xFF7B8496)))),
           )
         else
           ...rows.map((row) {
@@ -327,10 +327,10 @@ class _AccountingCalendarPageState extends State<AccountingCalendarPage>
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(15),
               decoration: BoxDecoration(color: Colors.white,
-                border: Border.all(color: const Color(0xFFEAEAEA)),
+                border: Border.all(color: const Color(0xFFE5EAF2)),
                 borderRadius: BorderRadius.circular(10)),
               child: Row(children: [
-                const Icon(Icons.calendar_month_outlined, color: Color(0xFF777777)),
+                const Icon(Icons.calendar_month_outlined, color: Color(0xFF667085)),
                 const SizedBox(width: 12),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -338,7 +338,7 @@ class _AccountingCalendarPageState extends State<AccountingCalendarPage>
                       style: const TextStyle(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 4),
                     Text('${row['starts_on']}  to  ${row['ends_on']}',
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF777777))),
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF667085))),
                   ])),
                 _StatusChip(status: status),
                 if (_canManage && status != 'locked')
