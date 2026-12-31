@@ -42,8 +42,9 @@ class AuthGate extends StatelessWidget {
           if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
             return const _BizFloSplashScreen();
           }
-          final user = snapshot.data?.session?.user ??
-              Supabase.instance.client.auth.currentUser;
+          final user = snapshot.hasData
+              ? snapshot.data!.session?.user
+              : Supabase.instance.client.auth.currentUser;
           if (user == null) return const LoginPage();
           if (user.appMetadata['must_change_password'] == true) {
             return const ForcePasswordChangePage();
