@@ -9,6 +9,13 @@ void main() {
     );
   });
 
+  test('disabled offline sync explains that queued changes remain local', () {
+    expect(
+      friendlyErrorMessage(UnsupportedError('Offline sync is not available yet. Your pending changes remain saved on this device.')),
+      'Offline sync is not available yet. Your pending changes remain saved on this device.',
+    );
+  });
+
   test('unknown exceptions are not exposed to users', () {
     expect(
       friendlyErrorMessage(Exception('postgres host, query and internals')),
