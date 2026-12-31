@@ -26,18 +26,18 @@ class _NavItem {
 }
 
 const _accountingNav = <_NavItem>[
-  _NavItem('Home', Icons.home_outlined),
   _NavItem('Chart of Accounts', Icons.account_tree_outlined),
   _NavItem('Journal Entry', Icons.edit_note_outlined),
   _NavItem('Reports', Icons.table_chart_outlined, children: ['General Ledger', 'Trial Balance', 'Profit and Loss', 'Balance Sheet']),
-  _NavItem('Budgeting', Icons.pie_chart_outline, children: ['Budget']),
-  _NavItem('Setup', Icons.settings_outlined, children: ['Users & Access', 'Fiscal Year', 'Accounting Period']),
 ];
 
 const _workspaces = <_NavItem>[
-  _NavItem('Accounts', Icons.calculate_outlined),
-  _NavItem('Selling', Icons.point_of_sale_outlined),
-  _NavItem('Buying', Icons.shopping_cart_outlined),
+  _NavItem('Overview', Icons.home_outlined),
+  _NavItem('Sales', Icons.point_of_sale_outlined),
+  _NavItem('Purchases', Icons.shopping_cart_outlined),
+  _NavItem('Accounting', Icons.calculate_outlined),
+  _NavItem('Budgeting', Icons.pie_chart_outline),
+  _NavItem('Setup', Icons.settings_outlined),
 ];
 
 class DashboardPage extends StatefulWidget {
@@ -57,8 +57,8 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-  String _workspace = 'Accounts';
-  String _page = 'Accounting';
+  String _workspace = 'Overview';
+  String _page = 'Home';
   bool _sidebarCollapsed = false;
   final Set<String> _dismissed = {};
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
@@ -80,7 +80,7 @@ class _DashboardPageState extends State<DashboardPage> {
   void _selectWorkspace(String value) {
     setState(() {
       _workspace = value;
-      _page = value == 'Accounts' ? 'Accounting' : value == 'Selling' ? 'Sales Invoice' : 'Purchase Invoice';
+      _page = value == 'Overview' ? 'Home' : value == 'Sales' ? 'Sales Invoice' : value == 'Purchases' ? 'Purchase Invoice' : value == 'Accounting' ? 'Chart of Accounts' : value == 'Budgeting' ? 'Budget' : 'Users & Access';
     });
   }
 
@@ -110,7 +110,7 @@ class _DashboardPageState extends State<DashboardPage> {
             )
           : null,
       bottomNavigationBar: _GlassFooterBar(
-        onHome: () { _selectWorkspace('Accounts'); _selectPage('Accounting'); },
+        onHome: () { _selectWorkspace('Overview'); _selectPage('Home'); },
         onContact: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AboutPage())),
         onNotifications: () => _showNotifications(context),
         onTheme: _toggleTheme,
@@ -328,9 +328,13 @@ class _DashboardPageState extends State<DashboardPage> {
     );
     controller.dispose();
     if (result == null || result.trim().isEmpty || !mounted) return;
-    final all = ['Customers', 'Suppliers', 'Sales Invoice', 'Purchase Invoice', ..._accountingNav.map((e) => e.label), ..._accountingNav.expand((e) => e.children)];
+    final all = ['Home', 'Customers', 'Suppliers', 'Sales Invoice', 'Purchase Invoice', 'Budgeting', 'Budget', 'Setup', 'Users & Access', 'Fiscal Year', 'Accounting Period', ..._accountingNav.map((e) => e.label), ..._accountingNav.expand((e) => e.children)];
     final match = all.where((e) => e.toLowerCase().contains(result.toLowerCase())).firstOrNull;
-    if (match == 'Reports') {
+    if (match == 'Budgeting') {
+      _selectPage('Budget');
+    } else if (match == 'Setup') {
+      _selectPage('Users & Access');
+    } else if (match == 'Reports') {
       _selectPage('General Ledger');
     } else if (match == 'Setup') {
       _selectPage('Users & Access');
@@ -604,27 +608,27 @@ class _SideNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = workspace == 'Accounts'
-        ? _accountingNav
-        : workspace == 'Selling'
+    final items = workspace == 'Overview'
+        ? <_NavItem>[_NavItem('Home', Icons.home_outlined)]
+        : workspace == 'Sales'
             ? <_NavItem>[
-                _NavItem('Home', Icons.home_outlined),
                 _NavItem('Customers', Icons.people_outline),
                 _NavItem('Sales Invoice', Icons.receipt_long_outlined),
               ]
-            : workspace == 'Buying'
+            : workspace == 'Purchases'
                 ? <_NavItem>[
-                    _NavItem('Home', Icons.home_outlined),
                     _NavItem('Suppliers', Icons.local_shipping_outlined),
                     _NavItem('Purchase Invoice', Icons.description_outlined),
                   ]
-                : <_NavItem>[
-                    _NavItem('Home', Icons.home_outlined),
-                    _NavItem('Dashboard', Icons.dashboard_outlined),
-                    _NavItem('Transactions', Icons.receipt_long_outlined),
-                    _NavItem('Reports', Icons.bar_chart_outlined),
-                    _NavItem('Setup', Icons.settings_outlined),
-                  ];
+                : workspace == 'Accounting'
+                    ? _accountingNav
+                    : workspace == 'Budgeting'
+                        ? <_NavItem>[_NavItem('Budget', Icons.pie_chart_outline)]
+                        : <_NavItem>[
+                            _NavItem('Users & Access', Icons.manage_accounts_outlined),
+                            _NavItem('Fiscal Year', Icons.calendar_month_outlined),
+                            _NavItem('Accounting Period', Icons.event_note_outlined),
+                          ];
     return Container(
       color: Theme.of(context).colorScheme.surface,
       child: Column(
