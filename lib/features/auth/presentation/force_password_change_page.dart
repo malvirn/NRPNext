@@ -38,12 +38,19 @@ class _ForcePasswordChangePageState extends State<ForcePasswordChangePage> {
     setState(() { _busy = true; _error = null; });
     try {
       await AuthRepository().updatePassword(_password.text);
+      final pendingOrgIds = Supabase.instance.client.auth.currentUser?.appMetadata['pending_org_ids'];
+      final organizationId = pendingOrgIds is List && pendingOrgIds.isNotEmpty
+          ? pendingOrgIds.first as String
+          : null;
+      if (organizationId == null) {
+        throw StateError('Open your organisation invitation email to finish joining BizFlo.');
+      }
       final response = await Supabase.instance.client.functions.invoke(
         'manage-org-users',
         body: {
           'action': 'complete_first_login',
           'new_password': _password.text,
-          'organization_id': (Supabase.instance.client.auth.currentUser?.appMetadata['pending_org_ids'] as List?)?.firstOrNull,
+          'organization_id': organizationId,
         },
       );
       if (response.status < 200 || response.status >= 300) {
