@@ -6,6 +6,7 @@ import '../../../core/widgets/bizflo_mark.dart';
 import '../../accounting/presentation/accounting_calendar_page.dart';
 import '../../accounting/presentation/chart_of_accounts_page.dart';
 import '../../accounting/presentation/journal_entry_page.dart';
+import '../../accounting/presentation/invoice_page.dart';
 
 class _NavItem {
   const _NavItem(this.label, this.icon, {this.children = const []});
@@ -161,7 +162,21 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
           if (!compact) const VerticalDivider(width: 1, color: Color(0xFFE8E8E8)),
           Expanded(
-            child: _page == 'Chart of Accounts'
+            child: _page == 'Sales Invoice'
+                ? InvoicePage(
+                    organisationId: widget.organisation['id'] as String,
+                    currencyCode: widget.organisation['base_currency'] as String? ?? 'USD',
+                    permissions: widget.permissions,
+                    purchase: false,
+                  )
+                : _page == 'Purchase Invoice'
+                    ? InvoicePage(
+                        organisationId: widget.organisation['id'] as String,
+                        currencyCode: widget.organisation['base_currency'] as String? ?? 'USD',
+                        permissions: widget.permissions,
+                        purchase: true,
+                      )
+                : _page == 'Chart of Accounts'
                 ? ChartOfAccountsPage(
                     organisationId: widget.organisation['id'] as String,
                     permissions: widget.permissions,
