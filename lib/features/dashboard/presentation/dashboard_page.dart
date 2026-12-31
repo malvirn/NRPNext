@@ -253,6 +253,10 @@ class _DashboardPageState extends State<DashboardPage> {
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
+    insetPadding: MediaQuery.sizeOf(context).width < 600
+        ? EdgeInsets.zero
+        : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+    scrollable: true,
         title: const Text('Search workspace'),
         content: TextField(
           controller: controller,
