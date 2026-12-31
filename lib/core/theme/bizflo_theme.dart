@@ -31,11 +31,13 @@ abstract final class BizFloTheme {
 
   static ThemeData _build(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
+    final primary = isDark ? BizFloColors.lightBlue : BizFloColors.royalBlue;
+    final secondary = isDark ? const Color(0xFF607AAE) : BizFloColors.lightBlue;
     final scheme = ColorScheme.fromSeed(
       seedColor: BizFloColors.royalBlue,
       brightness: brightness,
-      primary: BizFloColors.royalBlue,
-      secondary: BizFloColors.lightBlue,
+      primary: primary,
+      secondary: secondary,
       surface: isDark ? const Color(0xFF171D2B) : BizFloColors.surface,
       error: BizFloColors.danger,
     );
@@ -81,7 +83,8 @@ abstract final class BizFloTheme {
         iconTheme: IconThemeData(color: muted),
       ),
       cardTheme: CardThemeData(
-        color: scheme.surface,
+        color: scheme.surface.withValues(alpha: isDark ? .96 : .86),
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
@@ -107,8 +110,8 @@ abstract final class BizFloTheme {
           minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
           padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 20, vertical: 13)),
           shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(11))),
-          backgroundColor: const WidgetStatePropertyAll(BizFloColors.royalBlue),
-          foregroundColor: const WidgetStatePropertyAll(Colors.white),
+          backgroundColor: WidgetStatePropertyAll(primary),
+          foregroundColor: WidgetStatePropertyAll(isDark ? const Color(0xFF0B1F4D) : Colors.white),
           overlayColor: WidgetStatePropertyAll(Colors.white.withValues(alpha: .12)),
           textStyle: const WidgetStatePropertyAll(TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w600)),
         ),
@@ -117,15 +120,15 @@ abstract final class BizFloTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 46),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-          foregroundColor: BizFloColors.royalBlue,
-          side: const BorderSide(color: BizFloColors.lightBlue),
+          foregroundColor: primary,
+          side: BorderSide(color: primary.withValues(alpha: .7)),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
           textStyle: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w600),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: BizFloColors.royalBlue,
+          foregroundColor: primary,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
           textStyle: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w600),
         ),
@@ -142,6 +145,11 @@ abstract final class BizFloTheme {
         horizontalMargin: 16,
         columnSpacing: 24,
       ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: scheme.surface.withValues(alpha: .92),
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      ),
       dialogTheme: DialogThemeData(
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
@@ -156,7 +164,7 @@ abstract final class BizFloTheme {
         contentTextStyle: const TextStyle(fontFamily: 'Inter', color: Colors.white, fontSize: 13),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(color: BizFloColors.royalBlue, linearTrackColor: BizFloColors.lightBlue),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: primary, linearTrackColor: secondary),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(color: const Color(0xFF202B43), borderRadius: BorderRadius.circular(8)),
         textStyle: const TextStyle(fontFamily: 'Inter', color: Colors.white, fontSize: 12),
