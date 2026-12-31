@@ -82,6 +82,10 @@ BEGIN
 END;
 $function$;
 
+-- Remove the earlier non-ledger RPC signatures so payments cannot bypass posting.
+DROP FUNCTION IF EXISTS public.record_customer_payment(uuid,uuid,text,numeric,text,text,uuid,text,text);
+DROP FUNCTION IF EXISTS public.record_supplier_payment(uuid,uuid,text,numeric,text,text,uuid,text,text);
+
 CREATE OR REPLACE FUNCTION public.record_customer_payment(
   p_organization_id uuid, p_invoice_id uuid, p_payment_number text,
   p_amount numeric, p_currency_code text, p_payment_method text,
