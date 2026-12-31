@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/theme/bizflo_theme.dart';
 import 'core/widgets/bizflo_mark.dart';
 import 'features/auth/presentation/login_page.dart';
+import 'features/auth/presentation/force_password_change_page.dart';
 import 'features/organisation/presentation/organisation_page.dart';
 
 class BizFloApp extends StatelessWidget {
@@ -40,9 +41,11 @@ class AuthGate extends StatelessWidget {
           }
           final user = snapshot.data?.session?.user ??
               Supabase.instance.client.auth.currentUser;
-          return user == null
-              ? const LoginPage()
-              : const OrganisationPage();
+          if (user == null) return const LoginPage();
+          if (user.appMetadata['must_change_password'] == true) {
+            return const ForcePasswordChangePage();
+          }
+          return const OrganisationPage();
         },
       );
 }
