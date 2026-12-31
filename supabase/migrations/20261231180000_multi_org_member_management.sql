@@ -489,6 +489,7 @@ grant execute on function public.accept_my_org_invitations(uuid) to authenticate
 revoke all on function public.manage_organization_member(uuid, uuid, uuid[], text, text, text) from public;
 grant execute on function public.manage_organization_member(uuid, uuid, uuid[], text, text, text) to authenticated;
 
+revoke all on function private.audit_role_permission_change() from public, anon;
 revoke all on function private.is_org_owner(uuid) from public, anon;
 revoke all on function private.member_is_org_owner(uuid, uuid) from public, anon;
 revoke all on function private.role_is_within_actor_access(uuid, uuid) from public, anon;
