@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/friendly_error.dart';
+
 import '../data/auth_repository.dart';
 
 class VerifyEmailPage extends StatefulWidget {
@@ -28,7 +30,7 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
       await AuthRepository().verifySignUpCode(email: widget.email, code: _code.text);
       if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString().replaceFirst('Exception: ', ''));
+      if (mounted) setState(() => _error = friendlyErrorMessage(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -40,7 +42,7 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
       await AuthRepository().resendSignUpCode(widget.email);
       if (mounted) setState(() => _error = 'A new code has been sent to your email.');
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString().replaceFirst('Exception: ', ''));
+      if (mounted) setState(() => _error = friendlyErrorMessage(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
