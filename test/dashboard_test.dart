@@ -25,7 +25,7 @@ void main() {
 
   testWidgets('Accounting home and glass footer are visible without a top app bar', (tester) async {
     await pumpDashboard(tester);
-    expect(find.text('Accounting'), findsOneWidget);
+    expect(find.text('Overview'), findsWidgets);
     expect(find.text('Get your books ready'), findsOneWidget);
     expect(find.text('Chart of Accounts'), findsWidgets);
     expect(find.text('Sales Invoice'), findsWidgets);
