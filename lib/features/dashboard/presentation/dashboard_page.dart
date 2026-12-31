@@ -666,7 +666,7 @@ class _WorkspacePage extends StatelessWidget {
 String _userInitials() {
   try {
     final name = Supabase.instance.client.auth.currentUser?.userMetadata?['full_name'];
-    final words = '${name ?? ''}'.trim().split(RegExp(r'\\s+')).where((w) => w.isNotEmpty);
+    final words = '${name ?? ''}'.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
     final initials = words.take(2).map((w) => w.substring(0, 1).toUpperCase()).join();
     return initials.isEmpty ? '?' : initials;
   } catch (_) {
