@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/friendly_error.dart';
 import '../../../core/widgets/bizflo_states.dart';
