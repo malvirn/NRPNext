@@ -134,8 +134,8 @@ class JournalRepository {
       if (accountId != null) priorQuery = priorQuery.eq('account_id', accountId);
       final priorRows = await priorQuery;
       for (final prior in priorRows) {
-        final priorAccountId = prior['account_id'] as String;
-        final account = accountById[priorAccountId] as Map<String, dynamic>?;
+        final priorAccountId = prior['account_id'];
+        final account = accountById[priorAccountId];
         if (account == null) continue;
         final normal = account['normal_balance'] == 'credit' ? -1.0 : 1.0;
         balances[priorAccountId] = (balances[priorAccountId] ?? 0) +
@@ -143,7 +143,7 @@ class JournalRepository {
       }
     }
     for (final line in lineRows) {
-      final accountIdValue = line['account_id'] as String;
+      final accountIdValue = line['account_id'];
       final account = accountById[accountIdValue] as Map<String, dynamic>?;
       final journal = headerById[line['journal_id']] as Map<String, dynamic>?;
       if (account == null || journal == null) continue;
