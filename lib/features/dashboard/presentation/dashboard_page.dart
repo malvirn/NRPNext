@@ -429,15 +429,13 @@ class _FooterAction extends StatelessWidget {
         child: Semantics(
           button: true,
           label: label,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 7),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 23, color: color),
-                ],
+          child: Tooltip(
+            message: label,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                child: Center(child: Icon(icon, size: 23, color: color)),
               ),
             ),
           ),
