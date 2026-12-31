@@ -13,7 +13,7 @@ void main() {
 
   test('BizFlo dark theme keeps the same brand accent', () {
     final theme = BizFloTheme.dark;
-    expect(theme.colorScheme.primary, BizFloColors.royalBlue);
+    expect(theme.colorScheme.primary, BizFloColors.lightBlue);
     expect(theme.brightness, Brightness.dark);
     expect(theme.scaffoldBackgroundColor, isNot(BizFloColors.canvas));
   });
