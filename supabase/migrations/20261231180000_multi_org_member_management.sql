@@ -121,13 +121,15 @@ drop policy if exists member_roles_update_manage on public.member_roles;
 drop policy if exists member_roles_delete_manage on public.member_roles;
 
 drop function if exists public.manage_organization_member(uuid, uuid, uuid[], text);
+drop function if exists public.manage_organization_member(uuid, uuid, uuid[], text, text);
 
 create or replace function public.manage_organization_member(
   p_organization_id uuid,
   p_user_id uuid,
   p_role_ids uuid[] default null,
   p_action text default 'upsert',
-  p_display_name text default null
+  p_display_name text default null,
+  p_status text default 'active'
 )
 returns jsonb
 language plpgsql
@@ -240,6 +242,10 @@ begin
     raise exception 'Unsupported member action' using errcode = '22023';
   end if;
 
+  if p_status not in ('active', 'invited') then
+    raise exception 'Invalid member status' using errcode = '22023';
+  end if;
+
   if p_display_name is null
      or length(trim(p_display_name)) < 2
      or length(trim(p_display_name)) > 120 then
@@ -308,13 +314,13 @@ begin
     insert into public.organization_members(
       organization_id, user_id, status, invited_by, joined_at
     ) values (
-      p_organization_id, p_user_id, 'active', v_actor, now()
+      p_organization_id, p_user_id, p_status, v_actor, case when p_status = 'active' then now() else null end
     )
     returning id into v_member_id;
   else
     update public.organization_members
-    set status = 'active',
-        joined_at = coalesce(joined_at, now()),
+    set status = p_status,
+        joined_at = case when p_status = 'active' then coalesce(joined_at, now()) else joined_at end,
         updated_at = now()
     where id = v_member_id and organization_id = p_organization_id;
   end if;
@@ -337,7 +343,7 @@ begin
     'organization_member', v_member_id, v_old_values,
     jsonb_build_object(
       'user_id', p_user_id,
-      'status', 'active',
+      'status', p_status,
       'display_name', trim(p_display_name),
       'role_ids', to_jsonb(v_role_ids)
     )
@@ -346,14 +352,55 @@ begin
   return jsonb_build_object(
     'member_id', v_member_id,
     'user_id', p_user_id,
-    'status', 'active',
+    'status', p_status,
     'role_ids', to_jsonb(v_role_ids)
   );
 end;
 $$;
 
-revoke all on function public.manage_organization_member(uuid, uuid, uuid[], text, text) from public;
-grant execute on function public.manage_organization_member(uuid, uuid, uuid[], text, text) to authenticated;
+create or replace function public.accept_my_org_invitations()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_actor uuid := (select auth.uid());
+  v_member record;
+  v_count integer := 0;
+begin
+  if v_actor is null then
+    raise exception 'Sign in to accept organisation invitations' using errcode = '42501';
+  end if;
+
+  for v_member in
+    update public.organization_members
+    set status = 'active',
+        joined_at = coalesce(joined_at, now()),
+        updated_at = now()
+    where user_id = v_actor
+      and status = 'invited'
+    returning id, organization_id
+  loop
+    insert into public.audit_logs(
+      organization_id, actor_user_id, action, entity_type, entity_id, new_values
+    ) values (
+      v_member.organization_id, v_actor, 'member.invitation_accepted',
+      'organization_member', v_member.id,
+      jsonb_build_object('status', 'active')
+    );
+    v_count := v_count + 1;
+  end loop;
+
+  return v_count;
+end;
+$;
+
+revoke all on function public.accept_my_org_invitations() from public;
+grant execute on function public.accept_my_org_invitations() to authenticated;
+
+revoke all on function public.manage_organization_member(uuid, uuid, uuid[], text, text, text) from public;
+grant execute on function public.manage_organization_member(uuid, uuid, uuid[], text, text, text) to authenticated;
 
 grant execute on function private.is_org_owner(uuid) to authenticated;
 grant execute on function private.member_is_org_owner(uuid, uuid) to authenticated;
