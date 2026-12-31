@@ -7,7 +7,8 @@ import 'package:uuid/uuid.dart';
 import '../database/local_database.dart';
 import 'outbox_item.dart';
 
-/// Sync bookkeeping only. Business mutations must use authorised domain RPCs.
+/// Offline changes are stored locally. Server sync is intentionally disabled until
+/// each supported entity has an authorised domain mutation RPC.
 class SyncService {
   SyncService({SupabaseClient? client, LocalDatabase? localDatabase})
       : _client = client ?? Supabase.instance.client,
@@ -83,7 +84,8 @@ class SyncService {
     if (_client.auth.currentUser == null) {
       throw StateError('Sign in before synchronising.');
     }
-    // Next milestone: device registration, batch start, domain RPC dispatch,
-    // result tracking, conflict handling and batch completion.
+    throw UnsupportedError(
+      'Offline sync is not available yet. Your pending changes remain saved on this device.',
+    );
   }
 }
