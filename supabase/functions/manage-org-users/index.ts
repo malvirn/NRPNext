@@ -149,7 +149,10 @@ async function resolveRole(
   if (baseError || !baseRole) throw new Error("The selected role is not available in this organisation.");
 
   const currentCodes = (baseRole.role_permissions ?? [])
-    .map((item: { permissions?: { code?: string } | null }) => item.permissions?.code)
+    .map((item: any) => {
+      const permission = Array.isArray(item.permissions) ? item.permissions[0] : item.permissions;
+      return permission?.code as string | undefined;
+    })
     .filter((code: string | undefined): code is string => Boolean(code))
     .sort();
 
