@@ -448,8 +448,9 @@ class _InvoiceEditorState extends State<_InvoiceEditor> {
   }
 
   double _number(TextEditingController controller) => double.tryParse(controller.text.trim()) ?? 0;
-  double get _total => _lines.fold(0, (sum, line) {
-    final net = (_number(line.quantity) * _number(line.unitPrice) - _number(line.discount)).clamp(0, double.infinity);
+  double get _total => _lines.fold(0.0, (sum, line) {
+    final raw = _number(line.quantity) * _number(line.unitPrice) - _number(line.discount);
+    final net = raw < 0 ? 0.0 : raw;
     return sum + net + net * _number(line.taxRate) / 100;
   });
 
