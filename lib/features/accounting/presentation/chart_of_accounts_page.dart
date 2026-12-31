@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/friendly_error.dart';
@@ -21,6 +23,8 @@ class ChartOfAccountsPage extends StatefulWidget {
 class _ChartOfAccountsPageState extends State<ChartOfAccountsPage> {
   final _repository = ChartOfAccountsRepository();
   final _search = TextEditingController();
+  Timer? _searchDebounce;
+  String _searchQuery = '';
   late Future<_ChartData> _data;
   String _type = 'all';
   bool _showInactive = false;
@@ -35,8 +39,22 @@ class _ChartOfAccountsPageState extends State<ChartOfAccountsPage> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _search.dispose();
     super.dispose();
+  }
+
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+      if (mounted) setState(() => _searchQuery = value.trim().toLowerCase());
+    });
+  }
+
+  void _clearSearch() {
+    _searchDebounce?.cancel();
+    _search.clear();
+    setState(() => _searchQuery = '');
   }
 
   void _reload() {
@@ -120,7 +138,7 @@ class _ChartOfAccountsPageState extends State<ChartOfAccountsPage> {
       }
 
       final data = snapshot.data!;
-      final query = _search.text.trim().toLowerCase();
+      final query = _searchQuery;
       final visible = data.accounts.where((account) {
         final active = account['is_active'] == true;
         if (!_showInactive && !active) return false;
@@ -187,7 +205,7 @@ class _ChartOfAccountsPageState extends State<ChartOfAccountsPage> {
                   width: 310,
                   child: TextField(
                     controller: _search,
-                    onChanged: (_) => setState(() {}),
+                    onChanged: _onSearchChanged,
                     decoration: InputDecoration(
                       hintText: 'Search code or account name',
                       prefixIcon: const Icon(Icons.search, size: 19),
@@ -195,8 +213,7 @@ class _ChartOfAccountsPageState extends State<ChartOfAccountsPage> {
                           ? null
                           : IconButton(
                               onPressed: () {
-                                _search.clear();
-                                setState(() {});
+                                _clearSearch();
                               },
                               icon: const Icon(Icons.close, size: 17),
                             ),
