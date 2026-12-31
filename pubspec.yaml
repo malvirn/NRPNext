@@ -1,5 +1,5 @@
 name: zimbrain_erp
-description: Offline-first multi-organisation ERP client for ZimBrain.
+description: Multi-organisation ERP client with a local change queue.
 publish_to: "none"
 version: 0.1.0+1
 
