@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/friendly_error.dart';
 import '../data/financial_reports_repository.dart';
 
 enum FinancialReportType { trialBalance, profitAndLoss, balanceSheet }
@@ -41,7 +43,7 @@ class _FinancialReportPageState extends State<FinancialReportPage> {
       setState(() { _rows = rows; _loading = false; });
     } catch (error) {
       if (!mounted) return;
-      setState(() { _error = error.toString(); _loading = false; });
+      setState(() { _error = friendlyErrorMessage(error); _loading = false; });
     }
   }
 
