@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/theme/bizflo_theme.dart';
+import 'core/widgets/bizflo_mark.dart';
 import 'features/auth/presentation/login_page.dart';
 import 'features/organisation/presentation/organisation_page.dart';
 
@@ -34,6 +35,9 @@ class AuthGate extends StatelessWidget {
   Widget build(BuildContext context) => StreamBuilder<AuthState>(
         stream: Supabase.instance.client.auth.onAuthStateChange,
         builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+            return const _BizFloSplashScreen();
+          }
           final user = snapshot.data?.session?.user ??
               Supabase.instance.client.auth.currentUser;
           return user == null
@@ -41,4 +45,33 @@ class AuthGate extends StatelessWidget {
               : const OrganisationPage();
         },
       );
+}
+
+class _BizFloSplashScreen extends StatelessWidget {
+  const _BizFloSplashScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedScale(
+              scale: 1,
+              duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 200),
+              child: const BizFloMark(size: 64),
+            ),
+            const SizedBox(height: 18),
+            Text('BizFlo ERP', style: Theme.of(context).textTheme.headlineMedium),
+            const SizedBox(height: 8),
+            Text('Your business, in one place', style: Theme.of(context).textTheme.bodyMedium),
+            const SizedBox(height: 24),
+            const SizedBox(width: 120, child: LinearProgressIndicator(minHeight: 3)),
+          ],
+        ),
+      ),
+    );
+  }
 }
