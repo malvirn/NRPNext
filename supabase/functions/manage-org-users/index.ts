@@ -80,8 +80,9 @@ async function makeAuthLink(
     throw new Error("Could not generate a confirmation link. Please resend the invitation.");
   }
   const token = encodeURIComponent(data.properties.hashed_token);
+  const verificationType = type === "signup" ? "email" : type;
   return {
-    link: `${authUrl}/confirm.html?token_hash=${token}&type=${type}&organization_id=${encodeURIComponent(orgId)}`,
+    link: `${authUrl}/confirm.html?token_hash=${token}&type=${verificationType}&organization_id=${encodeURIComponent(orgId)}`,
     user: data.user,
   };
 }
