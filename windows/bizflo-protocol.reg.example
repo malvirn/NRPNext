@@ -1,8 +1,8 @@
 Windows Registry Editor Version 5.00
 
-[HKEY_CURRENT_USER\\Software\\Classes\\bizflo]
+[HKEY_CURRENT_USER\Software\Classes\bizflo]
 @="URL:BizFlo ERP Protocol"
 "URL Protocol"=""
 
-[HKEY_CURRENT_USER\\Software\\Classes\\bizflo\\shell\\open\\command]
-@="\\\"C:\\\\Program Files\\\\BizFlo\\\\bizflo.exe\\\" \\\"%1\\\""
+[HKEY_CURRENT_USER\Software\Classes\bizflo\shell\open\command]
+@="\"C:\\Program Files\\BizFlo\\bizflo.exe\" \"%1\""
