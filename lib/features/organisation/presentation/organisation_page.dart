@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/bizflo_states.dart';
+
 import '../../auth/data/auth_repository.dart';
 import '../../auth/presentation/login_page.dart';
 import '../../dashboard/presentation/dashboard_page.dart';
@@ -186,7 +188,7 @@ class _OrganisationPageState extends State<OrganisationPage> {
             future: _organisations,
             builder: (context, snapshot) {
               if (snapshot.connectionState != ConnectionState.done) {
-                return const Center(child: CircularProgressIndicator());
+                return const BizFloLoadingState(rows: 3);
               }
               if (snapshot.hasError) {
                 return Center(
