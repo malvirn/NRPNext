@@ -116,7 +116,7 @@ class _DashboardPageState extends State<DashboardPage> {
         children: [
           Row(
         children: [
-          if (!compact) _WorkspaceRail(workspace: _workspace, onSelect: _selectWorkspace),
+          if (!compact) _WorkspaceRail(workspace: _workspace, onSelect: _selectWorkspace, onToggleSidebar: () => setState(() => _sidebarCollapsed = !_sidebarCollapsed)),
           if (!compact) const VerticalDivider(width: 1, color: Color(0xFFE5EAF2)),
           if (!compact && !_sidebarCollapsed)
             SizedBox(
@@ -389,7 +389,7 @@ class _FooterAction extends StatelessWidget {
           button: true,
           label: label,
           child: InkWell(
-            onTap: onTap,
+            onTap: item.children.isNotEmpty ? () => onChild(item.children.first) : onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 7),
               child: Column(
@@ -526,9 +526,10 @@ class _NotificationsSheetState extends State<_NotificationsSheet> {
 }
 
 class _WorkspaceRail extends StatelessWidget {
-  const _WorkspaceRail({required this.workspace, required this.onSelect});
+  const _WorkspaceRail({required this.workspace, required this.onSelect, required this.onToggleSidebar});
   final String workspace;
   final ValueChanged<String> onSelect;
+  final VoidCallback onToggleSidebar;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -538,7 +539,12 @@ class _WorkspaceRail extends StatelessWidget {
           children: [
             const SizedBox(height: 8),
             const BizFloMark(size: 34),
-            const SizedBox(height: 14),
+            IconButton(
+              tooltip: 'Collapse or expand sidebar',
+              onPressed: onToggleSidebar,
+              icon: const Icon(Icons.menu_open, size: 19),
+            ),
+            const SizedBox(height: 8),
             const Divider(height: 1, indent: 10, endIndent: 10),
             Expanded(
               child: ListView(
@@ -668,6 +674,8 @@ class _NavigationTile extends StatelessWidget {
   final VoidCallback onTap;
   final ValueChanged<String> onChild;
 
+  void onPageForNavigation() => onTap();
+
   @override
   Widget build(BuildContext context) => Column(
         children: [
@@ -681,7 +689,7 @@ class _NavigationTile extends StatelessWidget {
             ),
             child: InkWell(
               borderRadius: BorderRadius.circular(8),
-              onTap: onTap,
+              onTap: () => onPageForNavigation(),
               child: Row(
                 children: [
                   const SizedBox(width: 9),
