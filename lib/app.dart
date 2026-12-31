@@ -13,12 +13,14 @@ class BizFloApp extends StatelessWidget {
   final Widget? home;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => ValueListenableBuilder<ThemeMode>(
+        valueListenable: BizFloTheme.mode,
+        builder: (context, mode, _) => MaterialApp(
         title: 'BizFlo ERP',
         debugShowCheckedModeBanner: false,
         theme: BizFloTheme.light,
         darkTheme: BizFloTheme.dark,
-        themeMode: ThemeMode.system,
+        themeMode: mode,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(
             boldText: MediaQuery.boldTextOf(context),
@@ -26,6 +28,7 @@ class BizFloApp extends StatelessWidget {
           child: child ?? const SizedBox.shrink(),
         ),
         home: home ?? const AuthGate(),
+      ),
       );
 }
 
