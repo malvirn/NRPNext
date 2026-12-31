@@ -69,7 +69,7 @@ class _FinancialReportPageState extends State<FinancialReportPage> {
     return ListView(padding: const EdgeInsets.all(24), children: [
       Row(children: [Expanded(child: Text(_title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600))), IconButton(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh), tooltip: 'Refresh')]),
       const SizedBox(height: 6),
-      Text(range ? 'Posted activity: ${_date(_from)} to ${_date(_to)}' : 'Balances as at ${_date(_to)}', style: const TextStyle(color: Color(0xFF777777))),
+      Text(range ? 'Posted activity: ${_date(_from)} to ${_date(_to)}' : 'Balances as at ${_date(_to)}', style: const TextStyle(color: Color(0xFF667085))),
       const SizedBox(height: 14),
       Wrap(spacing: 10, children: [
         if (range) OutlinedButton(onPressed: _loading ? null : () => _pickDate(true), child: Text('From: ${_date(_from)}')),
@@ -117,12 +117,12 @@ class _ReportMetric extends StatelessWidget {
   const _ReportMetric(this.label, this.value);
   final String label, value;
   @override
-  Widget build(BuildContext context) => Container(width: 220, padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE8E8E8)), borderRadius: BorderRadius.circular(10)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF777777))), const SizedBox(height: 8), Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))]));
+  Widget build(BuildContext context) => Container(width: 220, padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE5EAF2)), borderRadius: BorderRadius.circular(10)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF667085))), const SizedBox(height: 8), Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))]));
 }
 
 class _ReportMessage extends StatelessWidget {
   const _ReportMessage(this.message);
   final String message;
   @override
-  Widget build(BuildContext context) => Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: const Color(0xFFF7F7F7), borderRadius: BorderRadius.circular(10)), child: Text(message));
+  Widget build(BuildContext context) => Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: const Color(0xFFF5F7FB), borderRadius: BorderRadius.circular(10)), child: Text(message));
 }
