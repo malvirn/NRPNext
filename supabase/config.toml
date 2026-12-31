@@ -1,0 +1,4 @@
+project_id = "lsgcqrjglpfjtzotlogp"
+
+[functions.manage-org-users]
+verify_jwt = true
