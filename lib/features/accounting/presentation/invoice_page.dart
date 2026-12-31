@@ -271,7 +271,7 @@ class _InvoicePageState extends State<InvoicePage> {
                       widget.purchase
                           ? 'Record supplier bills and post them to the ledger.'
                           : 'Create customer invoices and post them to the ledger.',
-                      style: const TextStyle(color: Color(0xFF777777)),
+                      style: const TextStyle(color: Color(0xFF667085)),
                     ),
                   ],
                 )),
@@ -300,7 +300,7 @@ class _InvoicePageState extends State<InvoicePage> {
                       child: Row(children: [
                         Icon(
                           widget.purchase ? Icons.description_outlined : Icons.receipt_long_outlined,
-                          color: const Color(0xFF777777),
+                          color: const Color(0xFF667085),
                         ),
                         const SizedBox(width: 12),
                         Expanded(child: Column(
@@ -310,7 +310,7 @@ class _InvoicePageState extends State<InvoicePage> {
                             const SizedBox(height: 3),
                             Text(
                               '${partyMap[partyId] ?? (widget.purchase ? 'Supplier' : 'Walk-in customer')}  •  $date',
-                              style: const TextStyle(fontSize: 12, color: Color(0xFF777777)),
+                              style: const TextStyle(fontSize: 12, color: Color(0xFF667085)),
                             ),
                             const SizedBox(height: 5),
                             Text(
@@ -321,7 +321,7 @@ class _InvoicePageState extends State<InvoicePage> {
                         )),
                         Expanded(child: Text(
                           'Paid: ${_money(row['amount_paid'])}  •  Due: ${_money((double.tryParse('${row['grand_total']}') ?? 0) - (double.tryParse('${row['amount_paid']}') ?? 0))}',
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF777777)),
+                          style: const TextStyle(fontSize: 11, color: Color(0xFF667085)),
                         )),
                         _InvoiceStatus(status),
                         if (_canPost && (status == 'posted' || status == 'partially_paid') &&
@@ -688,8 +688,8 @@ class _InvoiceEditorState extends State<_InvoiceEditor> {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFFFAFAFA),
-        border: Border.all(color: const Color(0xFFEAEAEA)),
+        color: const Color(0xFFF8FAFE),
+        border: Border.all(color: const Color(0xFFE5EAF2)),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(children: [
@@ -879,7 +879,7 @@ class _InvoiceStatus extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
     decoration: BoxDecoration(
-      color: const Color(0xFFF0F0F0),
+      color: const Color(0xFFEAF0FF),
       borderRadius: BorderRadius.circular(20),
     ),
     child: Text(status.replaceAll('_', ' '), style: const TextStyle(fontSize: 11)),
@@ -894,16 +894,16 @@ class _EmptyInvoices extends StatelessWidget {
     padding: const EdgeInsets.all(36),
     decoration: BoxDecoration(
       color: Colors.white,
-      border: Border.all(color: const Color(0xFFEAEAEA)),
+      border: Border.all(color: const Color(0xFFE5EAF2)),
       borderRadius: BorderRadius.circular(12),
     ),
     child: Column(children: [
       Icon(purchase ? Icons.description_outlined : Icons.receipt_long_outlined,
-        size: 34, color: const Color(0xFF999999)),
+        size: 34, color: const Color(0xFF98A2B3)),
       const SizedBox(height: 10),
       Text(
         purchase ? 'No purchase invoices yet' : 'No sales invoices yet',
-        style: const TextStyle(color: Color(0xFF777777)),
+        style: const TextStyle(color: Color(0xFF667085)),
       ),
     ]),
   );
