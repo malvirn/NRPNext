@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/friendly_error.dart';
+
 import '../data/journal_repository.dart';
 
 class JournalEntryPage extends StatefulWidget {
@@ -79,7 +81,7 @@ class _JournalEntryPageState extends State<JournalEntryPage> {
         _message(result.submit ? 'Journal submitted for approval.' : 'Draft saved.');
       }
     } catch (error) {
-      _message('Could not save journal: $error');
+      _message('Could not save journal: ${friendlyErrorMessage(error)}');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -98,7 +100,7 @@ class _JournalEntryPageState extends State<JournalEntryPage> {
         _message(action == 'approve' ? 'Journal approved.' : 'Journal posted.');
       }
     } catch (error) {
-      _message('Could not $action journal: $error');
+      _message('Could not $action journal: ${friendlyErrorMessage(error)}');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
