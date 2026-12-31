@@ -113,7 +113,7 @@ class _JournalEntryPageState extends State<JournalEntryPage> {
       if (snapshot.connectionState != ConnectionState.done) {
         return const Center(child: CircularProgressIndicator());
       }
-      if (snapshot.hasError) return Center(child: Text('Could not load journals. ${snapshot.error}'));
+      if (snapshot.hasError) return Center(child: Text('Could not load journals. ${friendlyErrorMessage(snapshot.error!)}'));
       final data = snapshot.data!;
       return Stack(children: [
         RefreshIndicator(
@@ -462,7 +462,7 @@ class _GeneralLedgerPageState extends State<GeneralLedgerPage> {
     future: _data,
     builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Text('Could not load general ledger. ${snapshot.error}'));
+      if (snapshot.hasError) return Center(child: Text('Could not load general ledger. ${friendlyErrorMessage(snapshot.error!)}'));
       final data = snapshot.data!;
       return RefreshIndicator(
         onRefresh: _refresh,
