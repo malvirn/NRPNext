@@ -690,7 +690,7 @@ class _InvoiceEditorState extends State<_InvoiceEditor> {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Theme.of(context).scaffoldBackgroundColor,
+        color: Theme.of(context).scaffoldBackgroundColor,
         border: Border.all(color: const Color(0xFFE5EAF2)),
         borderRadius: BorderRadius.circular(8),
       ),
