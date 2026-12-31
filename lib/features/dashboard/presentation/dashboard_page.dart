@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../auth/presentation/login_page.dart';
 import '../../../core/widgets/bizflo_mark.dart';
+import '../../accounting/presentation/accounting_calendar_page.dart';
 
 class _NavItem {
   const _NavItem(this.label, this.icon, {this.children = const []});
@@ -158,18 +159,24 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
           if (!compact) const VerticalDivider(width: 1, color: Color(0xFFE8E8E8)),
           Expanded(
-            child: _page == 'Accounting' || _page == 'Home'
-                ? _AccountingHome(
-                    organisationName: organisationName,
-                    dismissed: _dismissed,
-                    onDismiss: (key) => setState(() => _dismissed.add(key)),
-                    onOpen: _selectPage,
+            child: _page == 'Fiscal Year' || _page == 'Accounting Period'
+                ? AccountingCalendarPage(
+                    organisationId: widget.organisation['id'] as String,
+                    permissions: widget.permissions,
+                    initialTab: _page,
                   )
-                : _WorkspacePage(
-                    title: _page,
-                    workspace: _workspace,
-                    onOpen: _selectPage,
-                  ),
+                : _page == 'Accounting' || _page == 'Home'
+                    ? _AccountingHome(
+                        organisationName: organisationName,
+                        dismissed: _dismissed,
+                        onDismiss: (key) => setState(() => _dismissed.add(key)),
+                        onOpen: _selectPage,
+                      )
+                    : _WorkspacePage(
+                        title: _page,
+                        workspace: _workspace,
+                        onOpen: _selectPage,
+                      ),
           ),
         ],
       ),
