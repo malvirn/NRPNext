@@ -101,7 +101,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 child: _SideNavigation(
                   workspace: _workspace,
                   page: _page,
-                  onWorkspace: (v) { _selectWorkspace(v); Navigator.pop(context); },
+                  onWorkspace: _selectWorkspace,
                   onPage: (v) { _selectPage(v); Navigator.pop(context); },
                   onSignOut: () => _signOut(context),
                   onSwitchOrganisation: () => widget.onSwitchOrganisation(context),
