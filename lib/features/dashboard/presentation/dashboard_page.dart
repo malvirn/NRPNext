@@ -353,7 +353,7 @@ class _DashboardPageState extends State<DashboardPage> {
     );
     controller.dispose();
     if (result == null || result.trim().isEmpty || !mounted) return;
-    final all = ['Home', 'Customers', 'Suppliers', 'Sales Invoice', 'Purchase Invoice', 'Products', 'Warehouses', 'Stock On Hand', 'Stock Movements', 'Budgeting', 'Budget', 'Setup', 'Users & Access', 'Fiscal Year', 'Accounting Period', ..._accountingNav.map((e) => e.label), ..._accountingNav.expand((e) => e.children)];
+    final all = ['Home', 'Customers', 'Suppliers', 'Sales Invoice', 'Purchase Invoice', 'Products', 'Warehouses', 'Stock On Hand', 'Stock Movements', 'Budgeting', 'Budget', 'Setup', 'Users & Access', 'Fiscal Year', 'Accounting Period', ..._categories['Accounting']!.map((e) => e.label)];
     final match = all.where((e) => e.toLowerCase().contains(result.toLowerCase())).firstOrNull;
     if (match == 'Budgeting') {
       _selectPage('Budget');
