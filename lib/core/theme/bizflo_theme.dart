@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Shared visual language for every BizFlo screen.
 abstract final class BizFloColors {
@@ -25,6 +26,26 @@ abstract final class BizFloSpace {
 
 abstract final class BizFloTheme {
   static final ValueNotifier<ThemeMode> mode = ValueNotifier<ThemeMode>(ThemeMode.system);
+
+  static Future<void> restoreMode() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final saved = preferences.getString('bizflo.theme_mode');
+      mode.value = ThemeMode.values.firstWhere(
+        (value) => value.name == saved,
+        orElse: () => ThemeMode.system,
+      );
+    } catch (_) {
+      mode.value = ThemeMode.system;
+    }
+  }
+
+  static void setMode(ThemeMode value) {
+    mode.value = value;
+    SharedPreferences.getInstance().then(
+      (preferences) => preferences.setString('bizflo.theme_mode', value.name),
+    ).catchError((_) {});
+  }
 
   static ThemeData get light => _build(Brightness.light);
   static ThemeData get dark => _build(Brightness.dark);
