@@ -55,5 +55,5 @@ class AuthRepository {
     await _client.auth.updateUser(UserAttributes(password: password));
   }
 
-  Future<void> signOut() => _client.auth.signOut();
+  Future<void> signOut() => _client.auth.signOut(scope: SignOutScope.local);
 }
