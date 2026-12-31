@@ -1626,6 +1626,7 @@ BEGIN
   IF length(v_base) < 2 THEN
     RAISE EXCEPTION 'Organisation name must produce a valid slug';
   END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended(v_base, 0));
   NEW.slug := v_base;
   IF EXISTS (SELECT 1 FROM public.organizations o WHERE o.slug = NEW.slug) THEN
     LOOP
