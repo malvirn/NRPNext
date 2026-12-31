@@ -140,7 +140,7 @@
         status(error.message.includes("password") ? "Choose a stronger password and try again." : "The password could not be updated. Try again.", "error");
         return;
       }
-      if (activeSession?.user?.app_metadata?.must_change_password === true) {
+      if (params.get("organization_id")) {
         const { error: functionError } = await supabase.functions.invoke("manage-org-users", {
           body: { action: "complete_first_login", new_password: password, organization_id: params.get("organization_id") }
         });
