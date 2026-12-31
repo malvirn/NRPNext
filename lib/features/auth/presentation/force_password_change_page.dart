@@ -40,7 +40,7 @@ class _ForcePasswordChangePageState extends State<ForcePasswordChangePage> {
       await AuthRepository().updatePassword(_password.text);
       final response = await Supabase.instance.client.functions.invoke(
         'manage-org-users',
-        body: {'action': 'complete_first_login'},
+        body: {'action': 'complete_first_login', 'new_password': _password.text},
       );
       if (response.status < 200 || response.status >= 300) {
         throw StateError('Your password changed, but account setup could not be completed. Try again.');
