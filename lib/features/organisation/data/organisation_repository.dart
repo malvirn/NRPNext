@@ -33,6 +33,7 @@ class OrganisationRepository {
           'cached_organisations',
           {
             'id': organisation['id'],
+            'user_id': user.id,
             'name': organisation['name'],
             'currency_code': organisation['base_currency'],
             'last_synced_at': now,
@@ -42,9 +43,11 @@ class OrganisationRepository {
       }
       await batch.commit(noResult: true);
       return organisations;
-    } catch (error) {
+    } catch (_) {
       final cached = await _local.database.query(
         'cached_organisations',
+        where: 'user_id = ?',
+        whereArgs: [user.id],
         orderBy: 'name COLLATE NOCASE ASC',
       );
       if (cached.isEmpty) rethrow;
@@ -119,17 +122,18 @@ class OrganisationRepository {
         'cached_permissions',
         {
           'organisation_id': organisationId,
+          'user_id': user.id,
           'permissions_json': jsonEncode(codes.toList()),
           'last_synced_at': DateTime.now().toUtc().toIso8601String(),
         },
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
       return codes;
-    } catch (error) {
+    } catch (_) {
       final rows = await _local.database.query(
         'cached_permissions',
-        where: 'organisation_id = ?',
-        whereArgs: [organisationId],
+        where: 'organisation_id = ? AND user_id = ?',
+        whereArgs: [organisationId, user.id],
         limit: 1,
       );
       if (rows.isEmpty) rethrow;
