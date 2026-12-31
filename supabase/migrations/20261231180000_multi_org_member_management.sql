@@ -120,11 +120,14 @@ drop policy if exists member_roles_insert_manage on public.member_roles;
 drop policy if exists member_roles_update_manage on public.member_roles;
 drop policy if exists member_roles_delete_manage on public.member_roles;
 
+drop function if exists public.manage_organization_member(uuid, uuid, uuid[], text);
+
 create or replace function public.manage_organization_member(
   p_organization_id uuid,
   p_user_id uuid,
   p_role_ids uuid[] default null,
-  p_action text default 'upsert'
+  p_action text default 'upsert',
+  p_display_name text default null
 )
 returns jsonb
 language plpgsql
@@ -174,6 +177,12 @@ begin
   where m.organization_id = p_organization_id
     and m.user_id = p_user_id
   for update;
+
+  v_old_values := coalesce(v_old_values, '{}'::jsonb)
+    || jsonb_build_object(
+      'display_name',
+      (select p.display_name from public.profiles p where p.user_id = p_user_id)
+    );
 
   if p_action = 'invite_sent' then
     if v_member_id is null then
@@ -228,6 +237,12 @@ begin
     raise exception 'Unsupported member action' using errcode = '22023';
   end if;
 
+  if p_display_name is null
+     or length(trim(p_display_name)) < 2
+     or length(trim(p_display_name)) > 120 then
+    raise exception 'Enter a valid member name' using errcode = '22023';
+  end if;
+
   if p_role_ids is null or cardinality(p_role_ids) = 0 then
     raise exception 'Select at least one access role' using errcode = '22023';
   end if;
@@ -280,6 +295,12 @@ begin
     raise exception 'User account not found' using errcode = 'P0002';
   end if;
 
+  insert into public.profiles(user_id, display_name, updated_at)
+  values(p_user_id, trim(p_display_name), now())
+  on conflict(user_id) do update
+    set display_name = excluded.display_name,
+        updated_at = excluded.updated_at;
+
   if v_member_id is null then
     insert into public.organization_members(
       organization_id, user_id, status, invited_by, joined_at
@@ -314,6 +335,7 @@ begin
     jsonb_build_object(
       'user_id', p_user_id,
       'status', 'active',
+      'display_name', trim(p_display_name),
       'role_ids', to_jsonb(v_role_ids)
     )
   );
@@ -327,8 +349,8 @@ begin
 end;
 $$;
 
-revoke all on function public.manage_organization_member(uuid, uuid, uuid[], text) from public;
-grant execute on function public.manage_organization_member(uuid, uuid, uuid[], text) to authenticated;
+revoke all on function public.manage_organization_member(uuid, uuid, uuid[], text, text) from public;
+grant execute on function public.manage_organization_member(uuid, uuid, uuid[], text, text) to authenticated;
 
 grant execute on function private.is_org_owner(uuid) to authenticated;
 grant execute on function private.member_is_org_owner(uuid, uuid) to authenticated;
