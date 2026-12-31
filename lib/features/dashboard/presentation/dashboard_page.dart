@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/friendly_error.dart';
+
 import '../../auth/data/auth_repository.dart';
 import '../../auth/presentation/login_page.dart';
 import '../../../core/widgets/bizflo_mark.dart';
@@ -78,7 +80,7 @@ class _DashboardPageState extends State<DashboardPage> {
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not sign out: $error')),
+          SnackBar(content: Text('Could not sign out: ${friendlyErrorMessage(error)}')),
         );
       }
     }
