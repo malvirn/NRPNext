@@ -326,18 +326,12 @@ Deno.serve(async (request: Request) => {
     if (action === "list") {
       const { data: memberRows, error: memberListError } = await admin
         .from("organization_members")
-        .select("id,user_id,status,created_at,member_roles(role_id,roles(id,code,name,description,is_system,role_permissions(permissions(code))))")
+        .select("id,user_id,display_name,status,created_at,member_roles(role_id,roles(id,code,name,description,is_system,role_permissions(permissions(code))))")
         .eq("organization_id", orgId)
         .order("created_at", { ascending: true });
       if (memberListError) throw new Error("Could not load organisation members.");
 
       const userIds = (memberRows ?? []).map((row: { user_id: string }) => row.user_id);
-      const { data: profiles, error: profileListError } = userIds.length
-        ? await admin.from("profiles").select("user_id,display_name").in("user_id", userIds)
-        : { data: [], error: null };
-      if (profileListError) throw new Error("Could not load member profiles.");
-
-      const profileById = new Map((profiles ?? []).map((profile: { user_id: string; display_name: string | null }) => [profile.user_id, profile.display_name]));
       const users = await Promise.all(userIds.map(async (id: string) => {
         const { data } = await admin.auth.admin.getUserById(id);
         return [id, data.user] as const;
@@ -374,7 +368,7 @@ Deno.serve(async (request: Request) => {
           id: member.id,
           user_id: member.user_id,
           email: user?.email ?? "",
-          display_name: profileById.get(member.user_id) ?? user?.user_metadata?.full_name ?? "",
+          display_name: member.display_name ?? user?.user_metadata?.full_name ?? "",
           status: member.status,
           created_at: member.created_at,
           role_ids: (member.member_roles ?? []).map((assignment: any) => assignment.role_id),
