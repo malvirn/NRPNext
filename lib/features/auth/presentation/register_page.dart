@@ -76,7 +76,7 @@ class _RegisterPageState extends State<RegisterPage> {
                               textAlign: TextAlign.center,
                               style: Theme.of(context).textTheme.titleLarge),
                           const SizedBox(height: 8),
-                          const Text('We will email you a verification code.',
+                          const Text('We will email you a secure confirmation link.',
                               textAlign: TextAlign.center),
                           const SizedBox(height: 22),
                           TextFormField(
