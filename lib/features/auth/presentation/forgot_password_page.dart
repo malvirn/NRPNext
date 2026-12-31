@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/auth_repository.dart';
+import 'login_page.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({super.key});
@@ -38,7 +39,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       await AuthRepository().requestPasswordReset(_email.text);
       if (mounted) setState(() { _sent = true; _message = 'If an account exists for this email, a recovery code has been sent.'; });
     } catch (error) {
-      if (mounted) setState(() => _message = error.toString().replaceFirst('Exception: ', ''));
+      if (mounted) setState(() => _message = 'We could not complete that request. Check your details and connection, then try again.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -63,10 +64,15 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     }
     setState(() { _busy = true; _message = null; });
     try {
-      await AuthRepository().updatePassword(_password.text);
+      final auth = AuthRepository();
+      await auth.updatePassword(_password.text);
+      await auth.signOut();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Password updated. Sign in with your new password.')));
-      Navigator.of(context).pop();
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LoginPage()),
+        (_) => false,
+      );
     } catch (error) {
       if (mounted) setState(() => _message = error.toString().replaceFirst('Exception: ', ''));
     } finally {
