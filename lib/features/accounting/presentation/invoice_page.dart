@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/friendly_error.dart';
+
 import '../data/invoice_repository.dart';
 
 class InvoicePage extends StatefulWidget {
@@ -134,7 +136,7 @@ class _InvoicePageState extends State<InvoicePage> {
         _message(result.submit ? 'Invoice submitted and posted.' : 'Draft saved.');
       }
     } catch (error) {
-      _message('Could not save invoice: $error');
+      _message('Could not save invoice: ${friendlyErrorMessage(error)}');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -153,7 +155,7 @@ class _InvoicePageState extends State<InvoicePage> {
         _message('Invoice submitted and posted.');
       }
     } catch (error) {
-      _message('Could not submit invoice: $error');
+      _message('Could not submit invoice: ${friendlyErrorMessage(error)}');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -190,7 +192,7 @@ class _InvoicePageState extends State<InvoicePage> {
         _message('Payment recorded. Journal: ${response['journal_id'] ?? 'posted'}');
       }
     } catch (error) {
-      _message('Could not record payment: $error');
+      _message('Could not record payment: ${friendlyErrorMessage(error)}');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -229,7 +231,7 @@ class _InvoicePageState extends State<InvoicePage> {
         _message('Invoice cancelled.');
       }
     } catch (error) {
-      _message('Could not cancel invoice: $error');
+      _message('Could not cancel invoice: ${friendlyErrorMessage(error)}');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
