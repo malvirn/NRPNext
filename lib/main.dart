@@ -44,7 +44,8 @@ class _BizFloBootstrapState extends State<BizFloBootstrap> {
       await dotenv.load(fileName: '.env');
 
       final encodedFont = await rootBundle.loadString('assets/fonts/inter_variable.ttf.base64');
-      final fontBytes = base64Decode(encodedFont);
+      final normalizedFont = encodedFont.replaceAll(RegExp(r'\s'), '');
+      final fontBytes = base64Decode(normalizedFont);
       final fontLoader = FontLoader('Inter')
         ..addFont(Future<ByteData>.value(ByteData.sublistView(fontBytes)));
       await fontLoader.load();
