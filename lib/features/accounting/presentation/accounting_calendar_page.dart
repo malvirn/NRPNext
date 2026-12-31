@@ -132,6 +132,10 @@ class _AccountingCalendarPageState extends State<AccountingCalendarPage>
         }
 
         return AlertDialog(
+    insetPadding: MediaQuery.sizeOf(context).width < 600
+        ? EdgeInsets.zero
+        : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+    scrollable: true,
           title: Text(title),
           content: SizedBox(
             width: 420,
