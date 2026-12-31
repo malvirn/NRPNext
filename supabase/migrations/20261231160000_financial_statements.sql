@@ -1,0 +1,70 @@
+-- BizFlo Task 8: permission-checked financial statements.
+-- Review and run manually in Supabase SQL Editor. Not applied automatically.
+
+CREATE OR REPLACE FUNCTION public.get_trial_balance(p_organization_id uuid, p_as_of_date date)
+RETURNS TABLE(account_id uuid, account_code text, account_name text, account_type text, debit numeric, credit numeric, balance numeric)
+LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path = ''
+AS $$
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required' USING errcode = '28000'; END IF;
+  IF p_as_of_date IS NULL THEN RAISE EXCEPTION 'As-of date is required'; END IF;
+  IF NOT (private.has_org_permission(p_organization_id, 'accounting.read') OR private.has_org_permission(p_organization_id, 'accounting.write') OR private.has_org_permission(p_organization_id, 'accounting.manage')) THEN
+    RAISE EXCEPTION 'Insufficient accounting permission' USING errcode = '42501';
+  END IF;
+  RETURN QUERY SELECT a.id, a.code, a.name, a.account_type,
+    coalesce(sum(jl.debit),0)::numeric, coalesce(sum(jl.credit),0)::numeric,
+    (CASE WHEN a.normal_balance='credit' THEN coalesce(sum(jl.credit-jl.debit),0) ELSE coalesce(sum(jl.debit-jl.credit),0) END)::numeric
+  FROM public.accounts a
+  LEFT JOIN public.journal_lines jl ON jl.account_id=a.id AND jl.organization_id=a.organization_id
+  LEFT JOIN public.journals j ON j.id=jl.journal_id AND j.organization_id=jl.organization_id AND j.status='posted' AND j.journal_date<=p_as_of_date
+  WHERE a.organization_id=p_organization_id
+  GROUP BY a.id,a.code,a.name,a.account_type,a.normal_balance ORDER BY a.code;
+END; $$;
+
+CREATE OR REPLACE FUNCTION public.get_profit_and_loss(p_organization_id uuid, p_from_date date, p_to_date date)
+RETURNS TABLE(account_id uuid, account_code text, account_name text, account_type text, debit numeric, credit numeric, balance numeric)
+LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path = ''
+AS $$
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required' USING errcode = '28000'; END IF;
+  IF p_from_date IS NULL OR p_to_date IS NULL OR p_from_date>p_to_date THEN RAISE EXCEPTION 'A valid report date range is required'; END IF;
+  IF NOT (private.has_org_permission(p_organization_id, 'accounting.read') OR private.has_org_permission(p_organization_id, 'accounting.write') OR private.has_org_permission(p_organization_id, 'accounting.manage')) THEN
+    RAISE EXCEPTION 'Insufficient accounting permission' USING errcode = '42501';
+  END IF;
+  RETURN QUERY SELECT a.id,a.code,a.name,a.account_type,
+    coalesce(sum(jl.debit),0)::numeric,coalesce(sum(jl.credit),0)::numeric,
+    (CASE WHEN a.account_type='income' THEN coalesce(sum(jl.credit-jl.debit),0) ELSE coalesce(sum(jl.debit-jl.credit),0) END)::numeric
+  FROM public.accounts a
+  LEFT JOIN public.journal_lines jl ON jl.account_id=a.id AND jl.organization_id=a.organization_id
+  LEFT JOIN public.journals j ON j.id=jl.journal_id AND j.organization_id=jl.organization_id AND j.status='posted' AND j.journal_date BETWEEN p_from_date AND p_to_date
+  WHERE a.organization_id=p_organization_id AND a.account_type IN ('income','expense')
+  GROUP BY a.id,a.code,a.name,a.account_type ORDER BY a.account_type,a.code;
+END; $$;
+
+CREATE OR REPLACE FUNCTION public.get_balance_sheet(p_organization_id uuid, p_as_of_date date)
+RETURNS TABLE(account_id uuid, account_code text, account_name text, account_type text, debit numeric, credit numeric, balance numeric)
+LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path = ''
+AS $$
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required' USING errcode = '28000'; END IF;
+  IF p_as_of_date IS NULL THEN RAISE EXCEPTION 'As-of date is required'; END IF;
+  IF NOT (private.has_org_permission(p_organization_id, 'accounting.read') OR private.has_org_permission(p_organization_id, 'accounting.write') OR private.has_org_permission(p_organization_id, 'accounting.manage')) THEN
+    RAISE EXCEPTION 'Insufficient accounting permission' USING errcode = '42501';
+  END IF;
+  RETURN QUERY SELECT a.id,a.code,a.name,a.account_type,
+    coalesce(sum(jl.debit),0)::numeric,coalesce(sum(jl.credit),0)::numeric,
+    (CASE WHEN a.normal_balance='credit' THEN coalesce(sum(jl.credit-jl.debit),0) ELSE coalesce(sum(jl.debit-jl.credit),0) END)::numeric
+  FROM public.accounts a
+  LEFT JOIN public.journal_lines jl ON jl.account_id=a.id AND jl.organization_id=a.organization_id
+  LEFT JOIN public.journals j ON j.id=jl.journal_id AND j.organization_id=jl.organization_id AND j.status='posted' AND j.journal_date<=p_as_of_date
+  WHERE a.organization_id=p_organization_id AND a.account_type IN ('asset','liability','equity')
+  GROUP BY a.id,a.code,a.name,a.account_type,a.normal_balance
+  ORDER BY CASE a.account_type WHEN 'asset' THEN 1 WHEN 'liability' THEN 2 ELSE 3 END,a.code;
+END; $$;
+
+REVOKE ALL ON FUNCTION public.get_trial_balance(uuid,date) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.get_profit_and_loss(uuid,date,date) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.get_balance_sheet(uuid,date) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_trial_balance(uuid,date) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_profit_and_loss(uuid,date,date) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_balance_sheet(uuid,date) TO authenticated;
