@@ -394,7 +394,7 @@ class _FooterAction extends StatelessWidget {
           button: true,
           label: label,
           child: InkWell(
-            onTap: item.children.isNotEmpty ? () => onChild(item.children.first) : onTap,
+            onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 7),
               child: Column(
