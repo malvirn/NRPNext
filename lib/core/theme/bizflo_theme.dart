@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 
 /// Shared visual language for every BizFlo screen.
 abstract final class BizFloColors {
-  static const royalBlue = Color(0xFF1D36A8);
-  static const lightBlue = Color(0xFF9DB6FF);
+  static const royalBlue = Color(0xFF0B1F4D);
+  static const lightBlue = Color(0xFF9DB9E8);
   static const ink = Color(0xFF172033);
   static const muted = Color(0xFF667085);
-  static const canvas = Color(0xFFF5F7FB);
+  static const canvas = Color(0xFFF3F6FC);
   static const border = Color(0xFFE5EAF2);
   static const surface = Colors.white;
   static const success = Color(0xFF16845B);
@@ -24,6 +24,8 @@ abstract final class BizFloSpace {
 }
 
 abstract final class BizFloTheme {
+  static final ValueNotifier<ThemeMode> mode = ValueNotifier<ThemeMode>(ThemeMode.system);
+
   static ThemeData get light => _build(Brightness.light);
   static ThemeData get dark => _build(Brightness.dark);
 
