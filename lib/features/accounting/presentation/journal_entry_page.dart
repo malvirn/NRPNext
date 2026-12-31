@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/bizflo_states.dart';
+
 import '../../../core/friendly_error.dart';
 
 import '../data/journal_repository.dart';
@@ -111,7 +113,7 @@ class _JournalEntryPageState extends State<JournalEntryPage> {
     future: _data,
     builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) {
-        return const Center(child: CircularProgressIndicator());
+        return const BizFloLoadingState(rows: 4);
       }
       if (snapshot.hasError) return Center(child: Text('Could not load journals. ${friendlyErrorMessage(snapshot.error!)}'));
       final data = snapshot.data!;
@@ -461,7 +463,7 @@ class _GeneralLedgerPageState extends State<GeneralLedgerPage> {
   Widget build(BuildContext context) => FutureBuilder<_LedgerData>(
     future: _data,
     builder: (context, snapshot) {
-      if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+      if (snapshot.connectionState != ConnectionState.done) return const BizFloLoadingState(rows: 4);
       if (snapshot.hasError) return Center(child: Text('Could not load general ledger. ${friendlyErrorMessage(snapshot.error!)}'));
       final data = snapshot.data!;
       return RefreshIndicator(
