@@ -2,6 +2,14 @@
 -- Depends on Task 6 migration: 20261231140000_add_invoice_workflows.sql.
 -- Review and run manually in Supabase SQL Editor. This migration is not applied automatically.
 
+-- Supplier bill journals preserve the source branch for ledger dimensions.
+ALTER TABLE public.supplier_bills
+  ADD COLUMN IF NOT EXISTS branch_id uuid;
+ALTER TABLE public.supplier_bills
+  ADD CONSTRAINT supplier_bills_branch_org_fk
+    FOREIGN KEY (branch_id, organization_id)
+    REFERENCES public.branches(id, organization_id) ON DELETE RESTRICT;
+
 ALTER TABLE public.customer_payments
   ADD COLUMN IF NOT EXISTS account_id uuid,
   ADD COLUMN IF NOT EXISTS journal_id uuid;
