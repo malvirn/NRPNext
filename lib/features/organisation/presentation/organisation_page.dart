@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../core/widgets/bizflo_states.dart';
 
 import '../../auth/data/auth_repository.dart';
-import '../../auth/presentation/login_page.dart';
 import '../../dashboard/presentation/dashboard_page.dart';
 import '../data/organisation_repository.dart';
 import '../../../core/widgets/about_page.dart';
@@ -42,11 +41,7 @@ class _OrganisationPageState extends State<OrganisationPage> {
     setState(() => _busy = true);
     try {
       await AuthRepository().signOut();
-      if (!mounted) return;
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const LoginPage()),
-        (_) => false,
-      );
+      // AuthGate receives SIGNED_OUT and returns to the login screen.
     } catch (error) {
       if (mounted) _message('Could not sign out. Check your connection and try again.');
     } finally {
