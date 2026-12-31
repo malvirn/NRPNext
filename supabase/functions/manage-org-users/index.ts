@@ -243,6 +243,72 @@ Deno.serve(async (request: Request) => {
 
     const actorPermissions = await getActorPermissions(userClient, orgId, actor.id);
 
+    if (action === "list") {
+      const { data: memberRows, error: memberListError } = await admin
+        .from("organization_members")
+        .select("id,user_id,status,created_at,member_roles(role_id,roles(id,code,name,description,is_system,role_permissions(permissions(code))))")
+        .eq("organization_id", orgId)
+        .order("created_at", { ascending: true });
+      if (memberListError) throw new Error("Could not load organisation members.");
+
+      const userIds = (memberRows ?? []).map((row: { user_id: string }) => row.user_id);
+      const { data: profiles, error: profileListError } = userIds.length
+        ? await admin.from("profiles").select("user_id,display_name").in("user_id", userIds)
+        : { data: [], error: null };
+      if (profileListError) throw new Error("Could not load member profiles.");
+
+      const profileById = new Map((profiles ?? []).map((profile: { user_id: string; display_name: string | null }) => [profile.user_id, profile.display_name]));
+      const users = await Promise.all(userIds.map(async (id: string) => {
+        const { data } = await admin.auth.admin.getUserById(id);
+        return [id, data.user] as const;
+      }));
+      const userById = new Map(users);
+
+      const { data: roleRows, error: rolesError } = await admin
+        .from("roles")
+        .select("id,code,name,description,is_system,role_permissions(permissions(code))")
+        .eq("organization_id", orgId)
+        .order("name");
+      if (rolesError) throw new Error("Could not load organisation roles.");
+      const { data: permissionRows, error: permissionsError } = await admin
+        .from("permissions")
+        .select("id,code,name,description")
+        .order("code");
+      if (permissionsError) throw new Error("Could not load access levels.");
+
+      const roles = (roleRows ?? []).map((role: any) => ({
+        id: role.id,
+        code: role.code,
+        name: role.name,
+        description: role.description,
+        is_system: role.is_system,
+        permission_codes: (role.role_permissions ?? [])
+          .map((item: any) => item.permissions?.code)
+          .filter((code: string | undefined): code is string => Boolean(code))
+          .sort(),
+      }));
+      const members = (memberRows ?? []).map((member: any) => {
+        const user = userById.get(member.user_id);
+        const memberRoles = (member.member_roles ?? []).map((assignment: any) => assignment.roles).filter(Boolean);
+        return {
+          id: member.id,
+          user_id: member.user_id,
+          email: user?.email ?? "",
+          display_name: profileById.get(member.user_id) ?? user?.user_metadata?.full_name ?? "",
+          status: member.status,
+          created_at: member.created_at,
+          role_ids: (member.member_roles ?? []).map((assignment: any) => assignment.role_id),
+          roles: memberRoles.map((role: any) => ({ id: role.id, name: role.name, code: role.code })),
+        };
+      });
+      return json(200, {
+        members,
+        roles,
+        permissions: permissionRows ?? [],
+        actor_permissions: [...actorPermissions].sort(),
+      });
+    }
+
     if (action === "deactivate") {
       const userId = String(body.user_id ?? "");
       if (!/^[0-9a-f-]{36}$/i.test(userId)) return json(400, { error: "Choose a valid member." });
