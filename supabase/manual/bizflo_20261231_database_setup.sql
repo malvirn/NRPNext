@@ -728,6 +728,7 @@ BEGIN
     FROM public.sales_invoice_items si
     WHERE si.invoice_id = p_invoice_id AND si.organization_id = p_organization_id
     GROUP BY si.account_id
+    HAVING sum(si.quantity * si.unit_price - si.discount_amount) > 0
   ) x;
   IF v_invoice.tax_total > 0 THEN
     SELECT count(*) + 2 INTO v_line_no FROM public.sales_invoice_items
@@ -936,6 +937,7 @@ BEGIN
     FROM public.supplier_bill_items bi
     WHERE bi.bill_id = p_bill_id AND bi.organization_id = p_organization_id
     GROUP BY bi.account_id
+    HAVING sum(bi.quantity * bi.unit_cost - bi.discount_amount) > 0
   ) x;
   IF v_bill.tax_total > 0 THEN
     SELECT count(DISTINCT account_id) + 1 INTO v_line_no FROM public.supplier_bill_items
