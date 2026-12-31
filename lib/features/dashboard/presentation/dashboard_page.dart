@@ -26,32 +26,16 @@ class _NavItem {
 
 const _accountingNav = <_NavItem>[
   _NavItem('Home', Icons.home_outlined),
-  _NavItem('Dashboard', Icons.bar_chart_outlined),
   _NavItem('Chart of Accounts', Icons.account_tree_outlined),
-  _NavItem('Sales Invoice', Icons.receipt_long_outlined),
-  _NavItem('Purchase Invoice', Icons.description_outlined),
-  _NavItem('Payment Entry', Icons.payments_outlined),
   _NavItem('Journal Entry', Icons.edit_note_outlined),
-  _NavItem('Reports', Icons.table_chart_outlined, children: ['General Ledger', 'Trial Balance', 'Accounts Receivable', 'Accounts Payable', 'Profit and Loss', 'Balance Sheet']),
-  _NavItem('Banking', Icons.account_balance_outlined, children: ['Bank Account', 'Bank Transaction', 'Bank Reconciliation']),
-  _NavItem('Taxes', Icons.percent_outlined, children: ['Tax Category', 'Tax Rule', 'Sales Taxes', 'Purchase Taxes']),
-  _NavItem('Budgeting', Icons.pie_chart_outline, children: ['Budget', 'Cost Center', 'Budget Variance']),
-  _NavItem('Setup', Icons.settings_outlined, children: ['Company', 'Users & Access', 'Fiscal Year', 'Accounting Period', 'Accounts Settings', 'Currency', 'Payment Terms']),
+  _NavItem('Reports', Icons.table_chart_outlined, children: ['General Ledger', 'Trial Balance', 'Profit and Loss', 'Balance Sheet']),
+  _NavItem('Setup', Icons.settings_outlined, children: ['Users & Access', 'Fiscal Year', 'Accounting Period']),
 ];
 
 const _workspaces = <_NavItem>[
   _NavItem('Accounts', Icons.calculate_outlined),
   _NavItem('Selling', Icons.point_of_sale_outlined),
   _NavItem('Buying', Icons.shopping_cart_outlined),
-  _NavItem('Stock', Icons.inventory_2_outlined),
-  _NavItem('Manufacturing', Icons.factory_outlined),
-  _NavItem('Projects', Icons.work_outline),
-  _NavItem('Support', Icons.support_agent_outlined),
-  _NavItem('CRM', Icons.people_outline),
-  _NavItem('Assets', Icons.apartment_outlined),
-  _NavItem('Human Resources', Icons.groups_outlined),
-  _NavItem('Payroll', Icons.request_quote_outlined),
-  _NavItem('Quality', Icons.verified_outlined),
 ];
 
 class DashboardPage extends StatefulWidget {
@@ -93,7 +77,7 @@ class _DashboardPageState extends State<DashboardPage> {
   void _selectWorkspace(String value) {
     setState(() {
       _workspace = value;
-      _page = value == 'Accounts' ? 'Accounting' : value;
+      _page = value == 'Accounts' ? 'Accounting' : value == 'Selling' ? 'Sales Invoice' : 'Purchase Invoice';
     });
   }
 
@@ -116,6 +100,8 @@ class _DashboardPageState extends State<DashboardPage> {
                   onWorkspace: (v) { _selectWorkspace(v); Navigator.pop(context); },
                   onPage: (v) { _selectPage(v); Navigator.pop(context); },
                   onSignOut: () => _signOut(context),
+                onSwitchOrganisation: () => widget.onSwitchOrganisation(context),
+                  onSwitchOrganisation: () => widget.onSwitchOrganisation(context),
                 ),
               ),
             )
@@ -334,7 +320,7 @@ class _DashboardPageState extends State<DashboardPage> {
     );
     controller.dispose();
     if (result == null || result.trim().isEmpty || !mounted) return;
-    final all = [..._accountingNav.map((e) => e.label), ..._accountingNav.expand((e) => e.children)];
+    final all = ['Customers', 'Suppliers', 'Sales Invoice', 'Purchase Invoice', ..._accountingNav.map((e) => e.label), ..._accountingNav.expand((e) => e.children)];
     final match = all.where((e) => e.toLowerCase().contains(result.toLowerCase())).firstOrNull;
     if (match != null) _selectPage(match);
   }
@@ -587,12 +573,14 @@ class _SideNavigation extends StatelessWidget {
     required this.onWorkspace,
     required this.onPage,
     required this.onSignOut,
+    required this.onSwitchOrganisation,
   });
   final String workspace;
   final String page;
   final ValueChanged<String> onWorkspace;
   final ValueChanged<String> onPage;
   final VoidCallback onSignOut;
+  final VoidCallback onSwitchOrganisation;
 
   @override
   Widget build(BuildContext context) {
@@ -650,13 +638,21 @@ class _SideNavigation extends StatelessWidget {
           ),
           const Divider(height: 1),
           Material(
-            color: Colors.white,
-            child: ListTile(
+            color: Theme.of(context).colorScheme.surface,
+            child: Column(children: [
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.swap_horiz, size: 18),
+                title: const Text('Switch organisation', style: TextStyle(fontSize: 13)),
+                onTap: onSwitchOrganisation,
+              ),
+              ListTile(
               dense: true,
               leading: const Icon(Icons.logout, size: 18),
               title: const Text('Sign out', style: TextStyle(fontSize: 13)),
               onTap: onSignOut,
-            ),
+              ),
+            ]),
           ),
         ],
       ),
@@ -679,8 +675,8 @@ class _NavigationTile extends StatelessWidget {
             height: 34,
             margin: const EdgeInsets.symmetric(vertical: 1),
             decoration: BoxDecoration(
-              color: selected ? const Color(0xFFEAF0FF) : Colors.transparent,
-              border: selected ? Border.all(color: const Color(0xFFDCE5FF)) : null,
+              color: selected ? Theme.of(context).colorScheme.primaryContainer : Colors.transparent,
+              border: selected ? Border.all(color: Theme.of(context).colorScheme.outlineVariant) : null,
               borderRadius: BorderRadius.circular(8),
             ),
             child: InkWell(
@@ -689,10 +685,10 @@ class _NavigationTile extends StatelessWidget {
               child: Row(
                 children: [
                   const SizedBox(width: 9),
-                  Icon(item.icon, size: 16, color: const Color(0xFF667085)),
+                  Icon(item.icon, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
                   const SizedBox(width: 9),
-                  Expanded(child: Text(item.label, style: const TextStyle(fontSize: 13, color: Color(0xFF172033)))),
-                  if (item.children.isNotEmpty) Icon(expanded ? Icons.expand_more : Icons.chevron_right, size: 17, color: const Color(0xFF7B8496)),
+                  Expanded(child: Text(item.label, style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurface))),
+                  if (item.children.isNotEmpty) Icon(expanded ? Icons.expand_more : Icons.chevron_right, size: 17, color: Theme.of(context).colorScheme.onSurfaceVariant),
                   const SizedBox(width: 5),
                 ],
               ),
@@ -704,7 +700,7 @@ class _NavigationTile extends StatelessWidget {
                 onTap: () => onChild(child),
                 child: Padding(
                   padding: const EdgeInsets.only(left: 35, top: 7, bottom: 7),
-                  child: Align(alignment: Alignment.centerLeft, child: Text(child, style: const TextStyle(fontSize: 12, color: Color(0xFF667085)))),
+                  child: Align(alignment: Alignment.centerLeft, child: Text(child, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant))),
                 ),
               ),
         ],
@@ -903,26 +899,7 @@ class _WorkspacePage extends StatelessWidget {
   final String workspace;
 
   @override
-  Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.construction_outlined, size: 48, color: Color(0xFF7B8496)),
-                const SizedBox(height: 16),
-                Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 8),
-                const Text('Coming soon', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 8),
-                Text('$workspace tools are not available yet. Your existing accounting workflows remain available from Accounts.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF667085))),
-              ],
-            ),
-          ),
-        ),
-      );
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 /// Initials of the signed-in user, or a neutral mark when unknown.
