@@ -336,7 +336,7 @@ class _DashboardPageState extends State<DashboardPage> {
       _selectPage('Users & Access');
     } else if (match == 'Reports') {
       _selectPage('General Ledger');
-    } else if (match == 'Setup') {
+    }
       _selectPage('Users & Access');
     } else if (match != null) {
       _selectPage(match);
@@ -633,14 +633,25 @@ class _SideNavigation extends StatelessWidget {
       color: Theme.of(context).colorScheme.surface,
       child: Column(
         children: [
-          InkWell(
-            onTap: () => onWorkspace(workspace),
+          PopupMenuButton<String>(
+            tooltip: 'Choose workspace',
+            onSelected: onWorkspace,
+            itemBuilder: (_) => _workspaces
+                .map((item) => PopupMenuItem<String>(
+                      value: item.label,
+                      child: Row(children: [
+                        Icon(item.icon, size: 18),
+                        const SizedBox(width: 10),
+                        Text(item.label),
+                      ]),
+                    ))
+                .toList(),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
               child: Row(
                 children: [
                   Expanded(child: Text(workspace, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
-                  const Icon(Icons.keyboard_arrow_down, size: 19, color: Color(0xFF667085)),
+                  const Icon(Icons.keyboard_arrow_down, size: 19),
                 ],
               ),
             ),
