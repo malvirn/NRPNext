@@ -297,11 +297,14 @@ class _SideNavigation extends StatelessWidget {
             ),
           ),
           const Divider(height: 1),
-          ListTile(
-            dense: true,
-            leading: const Icon(Icons.logout, size: 18),
-            title: const Text('Sign out', style: TextStyle(fontSize: 13)),
-            onTap: onSignOut,
+          Material(
+            color: Colors.white,
+            child: ListTile(
+              dense: true,
+              leading: const Icon(Icons.logout, size: 18),
+              title: const Text('Sign out', style: TextStyle(fontSize: 13)),
+              onTap: onSignOut,
+            ),
           ),
         ],
       ),
