@@ -106,6 +106,7 @@ class JournalRepository {
         .eq('organization_id', organisationId).inFilter('journal_id', ids);
     if (accountId != null) lineQuery = lineQuery.eq('account_id', accountId);
     final lineRows = (await lineQuery.order('line_number')).cast<Map<String, dynamic>>();
+    final headerById = {for (final row in headerRows) row['id']: row};
     lineRows.sort((a, b) {
       final aHeader = headerById[a['journal_id']] as Map<String, dynamic>;
       final bHeader = headerById[b['journal_id']] as Map<String, dynamic>;
@@ -119,7 +120,6 @@ class JournalRepository {
         .select('id, code, name, normal_balance')
         .eq('organization_id', organisationId);
     final accountById = {for (final row in accounts) row['id']: row};
-    final headerById = {for (final row in headerRows) row['id']: row};
     final result = <Map<String, dynamic>>[];
     final balances = <String, double>{};
     final priorHeaders = await _client.from('journals')
