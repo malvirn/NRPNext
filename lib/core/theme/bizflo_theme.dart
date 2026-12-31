@@ -1,0 +1,164 @@
+import 'package:flutter/material.dart';
+
+/// Shared visual language for every BizFlo screen.
+abstract final class BizFloColors {
+  static const royalBlue = Color(0xFF1D36A8);
+  static const lightBlue = Color(0xFF9DB6FF);
+  static const ink = Color(0xFF172033);
+  static const muted = Color(0xFF667085);
+  static const canvas = Color(0xFFF5F7FB);
+  static const border = Color(0xFFE5EAF2);
+  static const surface = Colors.white;
+  static const success = Color(0xFF16845B);
+  static const danger = Color(0xFFB42318);
+}
+
+abstract final class BizFloSpace {
+  static const xxs = 4.0;
+  static const xs = 8.0;
+  static const sm = 12.0;
+  static const md = 16.0;
+  static const lg = 24.0;
+  static const xl = 32.0;
+  static const xxl = 48.0;
+}
+
+abstract final class BizFloTheme {
+  static ThemeData get light => _build(Brightness.light);
+  static ThemeData get dark => _build(Brightness.dark);
+
+  static ThemeData _build(Brightness brightness) {
+    final isDark = brightness == Brightness.dark;
+    final scheme = ColorScheme.fromSeed(
+      seedColor: BizFloColors.royalBlue,
+      brightness: brightness,
+      primary: BizFloColors.royalBlue,
+      secondary: BizFloColors.lightBlue,
+      surface: isDark ? const Color(0xFF171D2B) : BizFloColors.surface,
+      error: BizFloColors.danger,
+    );
+    final text = isDark ? const Color(0xFFF1F4FA) : BizFloColors.ink;
+    final muted = isDark ? const Color(0xFFA7B0C2) : BizFloColors.muted;
+    final border = isDark ? const Color(0xFF30394A) : BizFloColors.border;
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+    return ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      colorScheme: scheme,
+      fontFamily: 'Inter',
+      scaffoldBackgroundColor: isDark ? const Color(0xFF101522) : BizFloColors.canvas,
+      visualDensity: VisualDensity.standard,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
+        },
+      ),
+      textTheme: Typography.material2021().black.apply(
+        bodyColor: text,
+        displayColor: text,
+        fontFamily: 'Inter',
+      ).copyWith(
+        headlineLarge: TextStyle(fontSize: 30, height: 1.2, fontWeight: FontWeight.w700, color: text, letterSpacing: -0.7),
+        headlineMedium: TextStyle(fontSize: 25, height: 1.25, fontWeight: FontWeight.w700, color: text, letterSpacing: -0.4),
+        headlineSmall: TextStyle(fontSize: 21, height: 1.3, fontWeight: FontWeight.w650, color: text),
+        titleLarge: TextStyle(fontSize: 18, height: 1.35, fontWeight: FontWeight.w650, color: text),
+        titleMedium: TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w600, color: text),
+        bodyLarge: TextStyle(fontSize: 15, height: 1.5, color: text),
+        bodyMedium: TextStyle(fontSize: 14, height: 1.45, color: text),
+        bodySmall: TextStyle(fontSize: 12, height: 1.4, color: muted),
+        labelLarge: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: isDark ? const Color(0xFF171D2B) : Colors.white,
+        foregroundColor: text,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(fontFamily: 'Inter', fontSize: 17, fontWeight: FontWeight.w650, color: text),
+        iconTheme: IconThemeData(color: muted),
+      ),
+      cardTheme: CardThemeData(
+        color: scheme.surface,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: border),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: isDark ? const Color(0xFF202838) : const Color(0xFFFAFBFD),
+        labelStyle: TextStyle(color: muted, fontSize: 13),
+        hintStyle: TextStyle(color: muted, fontSize: 13),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: BorderSide(color: border)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: BorderSide(color: border)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: const BorderSide(color: BizFloColors.royalBlue, width: 1.5)),
+        errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: const BorderSide(color: BizFloColors.danger)),
+        focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: const BorderSide(color: BizFloColors.danger, width: 1.5)),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+          padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 20, vertical: 13)),
+          shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(11))),
+          backgroundColor: const WidgetStatePropertyAll(BizFloColors.royalBlue),
+          foregroundColor: const WidgetStatePropertyAll(Colors.white),
+          overlayColor: WidgetStatePropertyAll(Colors.white.withValues(alpha: .12)),
+          textStyle: const WidgetStatePropertyAll(TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w600)),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 46),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          foregroundColor: BizFloColors.royalBlue,
+          side: const BorderSide(color: BizFloColors.lightBlue),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+          textStyle: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w600),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: BizFloColors.royalBlue,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+          textStyle: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w600),
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(foregroundColor: muted, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+      ),
+      dividerTheme: DividerThemeData(color: border, thickness: 1, space: 1),
+      dataTableTheme: DataTableThemeData(
+        headingRowColor: WidgetStatePropertyAll(isDark ? const Color(0xFF202838) : const Color(0xFFF3F6FC)),
+        headingTextStyle: TextStyle(fontFamily: 'Inter', color: muted, fontSize: 12, fontWeight: FontWeight.w650),
+        dataTextStyle: TextStyle(fontFamily: 'Inter', color: text, fontSize: 13),
+        dividerThickness: 1,
+        horizontalMargin: 16,
+        columnSpacing: 24,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 12,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        titleTextStyle: TextStyle(fontFamily: 'Inter', color: text, fontSize: 19, fontWeight: FontWeight.w700),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: isDark ? const Color(0xFF293348) : const Color(0xFF202B43),
+        contentTextStyle: const TextStyle(fontFamily: 'Inter', color: Colors.white, fontSize: 13),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: BizFloColors.royalBlue, linearTrackColor: BizFloColors.lightBlue),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(color: const Color(0xFF202B43), borderRadius: BorderRadius.circular(8)),
+        textStyle: const TextStyle(fontFamily: 'Inter', color: Colors.white, fontSize: 12),
+      ),
+    );
+  }
+}
