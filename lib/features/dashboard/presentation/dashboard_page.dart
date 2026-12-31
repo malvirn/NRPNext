@@ -7,6 +7,7 @@ import '../../accounting/presentation/accounting_calendar_page.dart';
 import '../../accounting/presentation/chart_of_accounts_page.dart';
 import '../../accounting/presentation/journal_entry_page.dart';
 import '../../accounting/presentation/invoice_page.dart';
+import '../../accounting/presentation/financial_report_page.dart';
 
 class _NavItem {
   const _NavItem(this.label, this.icon, {this.children = const []});
@@ -190,6 +191,24 @@ class _DashboardPageState extends State<DashboardPage> {
                     ? GeneralLedgerPage(
                         organisationId: widget.organisation['id'] as String,
                       )
+                    : _page == 'Trial Balance'
+                        ? FinancialReportPage(
+                            organisationId: widget.organisation['id'] as String,
+                            currencyCode: widget.organisation['base_currency'] as String? ?? 'USD',
+                            type: FinancialReportType.trialBalance,
+                          )
+                        : _page == 'Profit and Loss'
+                            ? FinancialReportPage(
+                                organisationId: widget.organisation['id'] as String,
+                                currencyCode: widget.organisation['base_currency'] as String? ?? 'USD',
+                                type: FinancialReportType.profitAndLoss,
+                              )
+                            : _page == 'Balance Sheet'
+                                ? FinancialReportPage(
+                                    organisationId: widget.organisation['id'] as String,
+                                    currencyCode: widget.organisation['base_currency'] as String? ?? 'USD',
+                                    type: FinancialReportType.balanceSheet,
+                                  )
                     : _page == 'Fiscal Year' || _page == 'Accounting Period'
                 ? AccountingCalendarPage(
                     organisationId: widget.organisation['id'] as String,
