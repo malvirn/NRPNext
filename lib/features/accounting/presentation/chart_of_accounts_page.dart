@@ -334,7 +334,7 @@ class _AccountGroupCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final byId = {for (final account in allAccounts) account['id']: account};
+    final byId = {for (final account in accounts) account['id']: account};
     final children = <String, List<Map<String, dynamic>>>{};
     final roots = <Map<String, dynamic>>[];
     for (final account in accounts) {
