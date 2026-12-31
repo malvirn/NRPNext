@@ -1,0 +1,439 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient, type User } from "npm:@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const json = (status: number, body: Record<string, unknown>) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+
+const required = (value: string | null | undefined, label: string): string => {
+  if (!value?.trim()) throw new Error(`Server configuration is missing ${label}.`);
+  return value.trim();
+};
+
+const randomTemporaryPassword = (): string => {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const random = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `Bf!${random}a9`;
+};
+
+const escapeHtml = (value: string): string =>
+  value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character]!);
+
+async function sendEmail(to: string, subject: string, html: string) {
+  const apiKey = required(Deno.env.get("RESEND_API_KEY"), "RESEND_API_KEY");
+  const from = required(Deno.env.get("RESEND_FROM_EMAIL"), "RESEND_FROM_EMAIL");
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ from, to: [to], subject, html }),
+  });
+  if (!response.ok) {
+    const details = await response.text();
+    console.error("Invitation email delivery failed", response.status, details);
+    throw new Error("The invitation could not be emailed. Check the email delivery settings and try again.");
+  }
+}
+
+async function findUserByEmail(admin: ReturnType<typeof createClient>, email: string): Promise<User | null> {
+  for (let page = 1; page <= 50; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw new Error("Could not check the email address against existing accounts.");
+    const found = data.users.find((user) => user.email?.toLowerCase() === email);
+    if (found) return found;
+    if (data.users.length < 1000) return null;
+  }
+  throw new Error("The account directory is too large to search safely. Contact support.");
+}
+
+async function makeInviteLink(admin: ReturnType<typeof createClient>, email: string, authUrl: string) {
+  const { data, error } = await admin.auth.admin.generateLink({
+    type: "invite",
+    email,
+    options: { redirectTo: `${authUrl}/confirm.html` },
+  });
+  if (error || !data.properties?.hashed_token) {
+    console.error("Invite link generation failed", error?.message);
+    throw new Error("Could not generate a confirmation link. Please resend the invitation.");
+  }
+  const token = encodeURIComponent(data.properties.hashed_token);
+  return `${authUrl}/confirm.html?token_hash=${token}&type=invite`;
+}
+
+async function getActorPermissions(userClient: ReturnType<typeof createClient>, orgId: string, actorId: string) {
+  const { data: membership, error: memberError } = await userClient
+    .from("organization_members")
+    .select("id")
+    .eq("organization_id", orgId)
+    .eq("user_id", actorId)
+    .eq("status", "active")
+    .maybeSingle();
+  if (memberError || !membership) throw new Error("You are not an active member of this organisation.");
+
+  const { data: assignments, error } = await userClient
+    .from("member_roles")
+    .select("roles(role_permissions(permissions(code)))")
+    .eq("organization_id", orgId)
+    .eq("member_id", membership.id);
+  if (error) throw new Error("Could not verify your organisation access.");
+
+  const permissions = new Set<string>();
+  for (const assignment of assignments ?? []) {
+    const role = assignment.roles as { role_permissions?: Array<{ permissions?: { code?: string } | null }> } | null;
+    for (const item of role?.role_permissions ?? []) {
+      if (item.permissions?.code) permissions.add(item.permissions.code);
+    }
+  }
+  if (!permissions.has("members.manage")) {
+    throw new Error("You do not have permission to manage members.");
+  }
+  return permissions;
+}
+
+async function resolveRole(
+  admin: ReturnType<typeof createClient>,
+  orgId: string,
+  baseRoleId: string,
+  requestedCodes: string[],
+  actorPermissions: Set<string>,
+) {
+  const uniqueCodes = [...new Set(requestedCodes)].sort();
+  if (!uniqueCodes.length) throw new Error("Select at least one access level.");
+  if (uniqueCodes.some((code) => !actorPermissions.has(code))) {
+    throw new Error("You cannot grant access that you do not have yourself.");
+  }
+
+  const { data: baseRole, error: baseError } = await admin
+    .from("roles")
+    .select("id, code, name, role_permissions(permissions(code))")
+    .eq("organization_id", orgId)
+    .eq("id", baseRoleId)
+    .single();
+  if (baseError || !baseRole) throw new Error("The selected role is not available in this organisation.");
+
+  const currentCodes = (baseRole.role_permissions ?? [])
+    .map((item: { permissions?: { code?: string } | null }) => item.permissions?.code)
+    .filter((code: string | undefined): code is string => Boolean(code))
+    .sort();
+
+  if (JSON.stringify(currentCodes) === JSON.stringify(uniqueCodes)) return baseRole.id as string;
+
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(uniqueCodes.join("|")));
+  const suffix = Array.from(new Uint8Array(digest).slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
+  const code = `custom_${suffix}`;
+
+  const { data: existing } = await admin
+    .from("roles")
+    .select("id")
+    .eq("organization_id", orgId)
+    .eq("code", code)
+    .maybeSingle();
+  if (existing) return existing.id as string;
+
+  const { data: permissions, error: permissionError } = await admin
+    .from("permissions")
+    .select("id,code")
+    .in("code", uniqueCodes);
+  if (permissionError || permissions?.length !== uniqueCodes.length) {
+    throw new Error("One or more selected access levels are no longer available. Refresh and try again.");
+  }
+
+  const { data: role, error: roleError } = await admin
+    .from("roles")
+    .insert({
+      organization_id: orgId,
+      code,
+      name: `${baseRole.name} (Custom)`,
+      description: `Custom access based on ${baseRole.name}`,
+      is_system: false,
+    })
+    .select("id")
+    .single();
+  if (roleError || !role) throw new Error("Could not save the custom access level.");
+
+  const { error: insertError } = await admin.from("role_permissions").insert(
+    permissions.map((permission: { id: string }) => ({
+      organization_id: orgId,
+      role_id: role.id,
+      permission_id: permission.id,
+    })),
+  );
+  if (insertError) {
+    await admin.from("roles").delete().eq("organization_id", orgId).eq("id", role.id);
+    throw new Error("Could not save the selected access levels.");
+  }
+  return role.id as string;
+}
+
+async function enforceResendLimit(admin: ReturnType<typeof createClient>, orgId: string, userId: string) {
+  const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const { count, error } = await admin
+    .from("audit_logs")
+    .select("id", { count: "exact", head: true })
+    .eq("organization_id", orgId)
+    .eq("entity_id", userId)
+    .eq("action", "member.invite_sent")
+    .gte("occurred_at", since);
+  if (error) throw new Error("Could not verify the invitation resend limit.");
+  if ((count ?? 0) >= 3) {
+    throw new Error("This invitation has reached the resend limit. Try again in an hour.");
+  }
+}
+
+Deno.serve(async (request: Request) => {
+  if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (request.method !== "POST") return json(405, { error: "Use POST for this request." });
+
+  let createdUserId: string | null = null;
+  let membershipCreated = false;
+
+  try {
+    const authorization = request.headers.get("Authorization");
+    if (!authorization?.startsWith("Bearer ")) return json(401, { error: "Sign in again to continue." });
+    const accessToken = authorization.slice("Bearer ".length);
+
+    const supabaseUrl = required(Deno.env.get("SUPABASE_URL"), "SUPABASE_URL");
+    const publishableKeys = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+    const publishableKey = publishableKeys
+      ? JSON.parse(publishableKeys).default
+      : Deno.env.get("SUPABASE_ANON_KEY");
+    const secretKeys = Deno.env.get("SUPABASE_SECRET_KEYS");
+    const secretKey = secretKeys
+      ? JSON.parse(secretKeys).default
+      : Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const authUrl = required(Deno.env.get("BIZFLO_AUTH_URL"), "BIZFLO_AUTH_URL").replace(/\/$/, "");
+
+    const userClient = createClient(supabaseUrl, required(publishableKey, "SUPABASE_PUBLISHABLE_KEY"), {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: `Bearer ${accessToken}` } },
+    });
+    const admin = createClient(supabaseUrl, required(secretKey, "Supabase server secret key"), {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    const { data: authData, error: authError } = await userClient.auth.getUser();
+    if (authError || !authData.user) return json(401, { error: "Your session has expired. Sign in again." });
+    const actor = authData.user;
+
+    const body = await request.json();
+    const action = String(body.action ?? "");
+    if (action === "complete_first_login") {
+      const { data: account, error: accountError } = await admin.auth.admin.getUserById(actor.id);
+      if (accountError || !account.user) return json(404, { error: "Your account could not be found." });
+      const metadata = { ...(account.user.app_metadata ?? {}), must_change_password: false };
+      const { error } = await admin.auth.admin.updateUserById(actor.id, { app_metadata: metadata });
+      if (error) throw new Error("Your password was updated, but the first-sign-in check could not be cleared. Sign out and try again.");
+      return json(200, { ok: true });
+    }
+
+    const orgId = String(body.organization_id ?? "");
+    if (!/^[0-9a-f-]{36}$/i.test(orgId)) return json(400, { error: "Choose a valid organisation." });
+
+    const actorPermissions = await getActorPermissions(userClient, orgId, actor.id);
+
+    if (action === "deactivate") {
+      const userId = String(body.user_id ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(userId)) return json(400, { error: "Choose a valid member." });
+      const { error } = await userClient.rpc("manage_organization_member", {
+        p_organization_id: orgId,
+        p_user_id: userId,
+        p_role_ids: null,
+        p_action: "suspend",
+      });
+      if (error) throw new Error(error.message.includes("last organisation owner")
+        ? "The last organisation owner cannot be deactivated."
+        : error.message.includes("Only an owner")
+          ? "Only an owner can deactivate another owner."
+          : "Could not deactivate this member. Refresh and try again.");
+      return json(200, { ok: true, message: "Member deactivated." });
+    }
+
+    if (action !== "create" && action !== "update" && action !== "resend") {
+      return json(400, { error: "Choose a supported member action." });
+    }
+
+    const email = String(body.email ?? "").trim().toLowerCase();
+    const name = String(body.full_name ?? "").trim();
+    const userIdFromBody = String(body.user_id ?? "");
+    if (action !== "resend" && (name.length < 2 || name.length > 120)) {
+      return json(400, { error: "Enter a name between 2 and 120 characters." });
+    }
+    if (action !== "update" && action !== "resend" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return json(400, { error: "Enter a valid email address." });
+    }
+
+    let targetUser: User | null = null;
+    if (action === "update" || action === "resend") {
+      if (!/^[0-9a-f-]{36}$/i.test(userIdFromBody)) return json(400, { error: "Choose a valid member." });
+      const { data, error } = await admin.auth.admin.getUserById(userIdFromBody);
+      if (error || !data.user) return json(404, { error: "The member account could not be found." });
+      targetUser = data.user;
+    } else {
+      targetUser = await findUserByEmail(admin, email);
+    }
+
+    if (action === "resend") {
+      await enforceResendLimit(admin, orgId, targetUser!.id);
+      const needsInitialPassword = targetUser!.app_metadata?.must_change_password === true &&
+        !targetUser!.email_confirmed_at;
+      let html: string;
+      if (needsInitialPassword) {
+        const temporaryPassword = randomTemporaryPassword();
+        const { error } = await admin.auth.admin.updateUserById(targetUser!.id, { password: temporaryPassword });
+        if (error) throw new Error("Could not refresh the temporary password. Try again later.");
+        const link = await makeInviteLink(admin, targetUser!.email!, authUrl);
+        html = inviteEmail(String(body.organization_name ?? "your organisation"), name || String(targetUser!.user_metadata?.full_name ?? "there"), temporaryPassword, link);
+      } else {
+        html = existingAccountEmail(String(body.organization_name ?? "your organisation"));
+      }
+      await sendEmail(targetUser!.email!, "BizFlo ERP organisation access", html);
+      const { error } = await userClient.rpc("manage_organization_member", {
+        p_organization_id: orgId,
+        p_user_id: targetUser!.id,
+        p_role_ids: null,
+        p_action: "invite_sent",
+      });
+      if (error) throw new Error("The email was sent, but the audit record could not be saved. Contact an organisation owner.");
+      return json(200, { ok: true, message: "Invitation email sent." });
+    }
+
+    const baseRoleId = String(body.role_id ?? "");
+    const permissionCodes = Array.isArray(body.permission_codes)
+      ? body.permission_codes.map((value: unknown) => String(value))
+      : [];
+    if (!/^[0-9a-f-]{36}$/i.test(baseRoleId)) return json(400, { error: "Choose a valid role." });
+
+    const assignedRoleId = await resolveRole(admin, orgId, baseRoleId, permissionCodes, actorPermissions);
+    let isNewUser = false;
+    let temporaryPassword = "";
+    if (!targetUser) {
+      temporaryPassword = randomTemporaryPassword();
+      const { data, error } = await admin.auth.admin.createUser({
+        email,
+        password: temporaryPassword,
+        email_confirm: false,
+        user_metadata: { full_name: name },
+        app_metadata: { must_change_password: true, bizflo_invited: true },
+      });
+      if (error || !data.user) {
+        console.error("Auth user creation failed", error?.message);
+        throw new Error("Could not create the user account. Check whether this email is already registered.");
+      }
+      targetUser = data.user;
+      createdUserId = targetUser.id;
+      isNewUser = true;
+    }
+
+    const { error: profileError } = await admin.from("profiles").upsert({
+      user_id: targetUser.id,
+      display_name: name,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "user_id" });
+    if (profileError) throw new Error("The user account exists, but the profile could not be saved.");
+
+    const { data: memberResult, error: membershipError } = await userClient.rpc("manage_organization_member", {
+      p_organization_id: orgId,
+      p_user_id: targetUser.id,
+      p_role_ids: [assignedRoleId],
+      p_action: "upsert",
+    });
+    if (membershipError) {
+      throw new Error(membershipError.message.includes("You cannot grant access")
+        ? "You cannot grant access that you do not have yourself."
+        : membershipError.message.includes("last organisation owner")
+          ? "The last organisation owner cannot lose owner access."
+          : "Could not save this member's organisation access. Check your permissions and try again.");
+    }
+    membershipCreated = true;
+
+    if (isNewUser) {
+      const link = await makeInviteLink(admin, email, authUrl);
+      await sendEmail(
+        email,
+        `You're invited to ${escapeHtml(String(body.organization_name ?? "BizFlo"))} on BizFlo ERP`,
+        inviteEmail(String(body.organization_name ?? "your organisation"), name, temporaryPassword, link),
+      );
+    } else {
+      await sendEmail(
+        targetUser.email!,
+        `You now have access to ${escapeHtml(String(body.organization_name ?? "an organisation"))} on BizFlo ERP`,
+        existingAccountEmail(String(body.organization_name ?? "your organisation")),
+      );
+    }
+
+    const { error: auditError } = await userClient.rpc("manage_organization_member", {
+      p_organization_id: orgId,
+      p_user_id: targetUser.id,
+      p_role_ids: null,
+      p_action: "invite_sent",
+    });
+    if (auditError) throw new Error("The member was saved, but the invitation audit record could not be saved.");
+
+    return json(200, {
+      ok: true,
+      user_id: targetUser.id,
+      member: memberResult,
+      message: isNewUser ? "Invitation sent. The user must confirm their email and change the temporary password." : "Existing account added. Their password was not changed.",
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "The request could not be completed.";
+    console.error("manage-org-users:", message);
+    // If a newly-created account could not be onboarded, remove that account.
+    // Auth deletion cascades its incomplete membership and avoids orphan users.
+    if (createdUserId && !membershipCreated) {
+      try {
+        const url = Deno.env.get("SUPABASE_URL");
+        const keys = Deno.env.get("SUPABASE_SECRET_KEYS");
+        const key = keys ? JSON.parse(keys).default : Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+        if (url && key) {
+          const cleanup = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+          await cleanup.auth.admin.deleteUser(createdUserId);
+        }
+      } catch (cleanupError) {
+        console.error("Could not clean up incomplete invited account", cleanupError);
+      }
+    }
+    return json(
+      message.includes("permission") || message.includes("access") ? 403 :
+      message.includes("not found") ? 404 :
+      message.includes("limit") ? 429 : 400,
+      { error: message },
+    );
+  }
+});
+
+function inviteEmail(organisation: string, name: string, temporaryPassword: string, link: string) {
+  return `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#172033;line-height:1.6">
+  <div style="max-width:560px;margin:32px auto;padding:32px;border:1px solid #e5eaf2;border-radius:16px">
+  <h2 style="color:#1D36A8">You're invited to BizFlo ERP</h2>
+  <p>Hello ${escapeHtml(name)},</p>
+  <p>You have been added to <strong>${escapeHtml(organisation)}</strong>.</p>
+  <p>Use this temporary password for your first sign-in. You will be required to replace it immediately.</p>
+  <p style="padding:14px;background:#f4f6fb;border-radius:8px;font-family:monospace;font-size:18px"><strong>${escapeHtml(temporaryPassword)}</strong></p>
+  <p><a href="${link}" style="display:inline-block;padding:12px 20px;background:#1D36A8;color:white;text-decoration:none;border-radius:8px">Confirm email and set your password</a></p>
+  <p>This link expires according to your organisation's Supabase email expiry setting and can only be used once.</p>
+  <p>If you were not expecting this invitation, you can ignore this email.</p>
+  </div></body></html>`;
+}
+
+function existingAccountEmail(organisation: string) {
+  return `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#172033;line-height:1.6">
+  <div style="max-width:560px;margin:32px auto;padding:32px;border:1px solid #e5eaf2;border-radius:16px">
+  <h2 style="color:#1D36A8">Your BizFlo access is ready</h2>
+  <p>You have been added to <strong>${escapeHtml(organisation)}</strong>.</p>
+  <p>Your existing BizFlo password has not been changed. Open BizFlo ERP and sign in with your current email and password.</p>
+  <p>If you did not expect this access, contact the organisation owner.</p>
+  </div></body></html>`;
+}
