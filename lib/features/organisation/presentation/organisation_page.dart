@@ -6,7 +6,9 @@ import '../../dashboard/presentation/dashboard_page.dart';
 import '../data/organisation_repository.dart';
 
 class OrganisationPage extends StatefulWidget {
-  const OrganisationPage({super.key});
+  const OrganisationPage({super.key, this.autoOpenSingleOrganisation = true});
+
+  final bool autoOpenSingleOrganisation;
 
   @override
   State<OrganisationPage> createState() => _OrganisationPageState();
@@ -16,7 +18,7 @@ class _OrganisationPageState extends State<OrganisationPage> {
   final _repository = OrganisationRepository();
   late Future<List<Map<String, dynamic>>> _organisations;
   bool _busy = false;
-  bool _autoOpened = false;
+  late bool _autoOpened = !widget.autoOpenSingleOrganisation;
 
   @override
   void initState() {
@@ -43,7 +45,7 @@ class _OrganisationPageState extends State<OrganisationPage> {
         (_) => false,
       );
     } catch (error) {
-      if (mounted) _message('Could not sign out: $error');
+      if (mounted) _message('Could not sign out. Check your connection and try again.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -122,7 +124,7 @@ class _OrganisationPageState extends State<OrganisationPage> {
       setState(_load);
       _message('Organisation created. Open it to continue.');
     } catch (error) {
-      if (mounted) _message('Could not create organisation: $error');
+      if (mounted) _message('Could not create the organisation. Check the name and connection, then try again.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -147,14 +149,14 @@ class _OrganisationPageState extends State<OrganisationPage> {
             permissions: permissions,
             onSwitchOrganisation: (dashboardContext) {
               Navigator.of(dashboardContext).pushReplacement(
-                MaterialPageRoute(builder: (_) => const OrganisationPage()),
+                MaterialPageRoute(builder: (_) => const OrganisationPage(autoOpenSingleOrganisation: false)),
               );
             },
           ),
         ),
       );
     } catch (error) {
-      if (mounted) _message('Could not open workspace: $error');
+      if (mounted) _message('Could not open this organisation. Refresh and try again.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -197,7 +199,7 @@ class _OrganisationPageState extends State<OrganisationPage> {
                         const SizedBox(height: 12),
                         const Text('Could not load organisations.'),
                         const SizedBox(height: 8),
-                        Text(snapshot.error.toString(),
+                        const Text('Check your connection and try again. If the problem continues, sign out and back in.',
                             textAlign: TextAlign.center),
                         const SizedBox(height: 16),
                         FilledButton.icon(
@@ -277,6 +279,12 @@ class _OrganisationPageState extends State<OrganisationPage> {
                         ),
                       );
                     }),
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : _createOrganisation,
+                      icon: const Icon(Icons.add_business),
+                      label: const Text('Add organisation'),
+                    ),
                   ],
                 ),
               );
