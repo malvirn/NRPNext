@@ -594,7 +594,8 @@ begin
     if v_existing.status='draft' then raise exception 'An incomplete POS sale exists and needs administrator review'; end if;
     select cp.id,cp.payment_number into v_payment_id,v_payment_number
     from public.customer_payments cp where cp.organization_id=p_organization_id
-      and cp.invoice_id=v_existing.id order by cp.created_at desc limit 1;
+      and cp.invoice_id=v_existing.id
+      and cp.idempotency_key=md5(p_idempotency_key::text||':payment')::uuid;
     return jsonb_build_object('invoice_id',v_existing.id,'invoice_number',v_existing.invoice_number,
       'grand_total',v_existing.grand_total,'amount_paid',v_existing.amount_paid,
       'balance_due',v_existing.grand_total-v_existing.amount_paid,'status',v_existing.status,
