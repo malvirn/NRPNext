@@ -96,7 +96,7 @@ class _AutomotiveDashboardPageState extends State<AutomotiveDashboardPage> {
                     physics: const NeverScrollableScrollPhysics(),
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
-                    childAspectRatio: columns == 1 ? 3.1 : 1.65,
+                    childAspectRatio: columns == 1 ? 1.8 : 1.65,
                     children: stats.map((item) => Card(
                       child: InkWell(
                         borderRadius: BorderRadius.circular(12),
