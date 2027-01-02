@@ -25,7 +25,7 @@ void main() {
 
   testWidgets('labelled sidebar and footer are visible', (tester) async {
     await pumpDashboard(tester);
-    for (final label in ['Overview', 'Sales', 'Purchases', 'Stock', 'Accounting', 'Budgeting', 'Setup', 'Balance Sheet', 'Sign out']) {
+    for (final label in ['Overview', 'Sales', 'Purchases', 'Stock', 'Accounting', 'Budgeting', 'Setup', 'Vehicles', 'Parts Catalogue', 'Balance Sheet', 'Sign out']) {
       expect(find.text(label), findsWidgets);
     }
     for (final tip in ['Home', 'Search', 'Notifications', 'Theme']) {
@@ -33,6 +33,8 @@ void main() {
     }
     expect(find.byTooltip('Contact'), findsNothing);
     expect(find.byType(AppBar), findsNothing);
+    expect(find.text('Automotive workspace'), findsOneWidget);
+    expect(find.text('Quick actions'), findsOneWidget);
   });
 
   testWidgets('compact layout opens the labelled drawer', (tester) async {
