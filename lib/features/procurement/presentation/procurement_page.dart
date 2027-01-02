@@ -43,7 +43,7 @@ class _ProcurementPageState extends State<ProcurementPage> {
   List<Map<String,dynamic>> _maps(dynamic v) => List<Map<String,dynamic>>.from(v as List);
   Future<void> _refresh() async { setState(() => _data = _load()); await _data; }
   void _message(String v) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(v))); }
-  String _label(List<Map<String,dynamic>> rows,String id,String field) => rows.where((e)=>e['id']==id).map((e)=>e[field]?.toString()??'').firstOrNull ?? 'Unknown';
+  String _label(List<Map<String,dynamic>> rows,String id,String field) => rows.where((e)=>e['id']==id).map((e)=>e[field]?.toString()??'').isEmpty ? 'Unknown' : rows.firstWhere((e)=>e['id']==id)[field]?.toString() ?? 'Unknown';
   double _num(dynamic v) => double.tryParse(v?.toString() ?? '') ?? 0;
   Future<bool> _confirm(String title,String message) async => await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(title),content:Text(message),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Confirm'))])) ?? false;
 
@@ -75,7 +75,7 @@ class _ProcurementPageState extends State<ProcurementPage> {
         const SizedBox(height:10),
         TextField(controller:note,decoration:const InputDecoration(labelText:'Notes (optional)')),
         const SizedBox(height:6),
-        const Text('This creates a draft with one line. You can add more lines before submitting.',style:TextStyle(fontSize:12)),
+        const Text('This creates a draft purchase order with one product line.',style:TextStyle(fontSize:12)),
       ]))),
       actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),FilledButton(onPressed:(){if(form.currentState!.validate())Navigator.pop(c,[supplier,selectedProduct,qty.text,cost.text,note.text]);},child:const Text('Create draft'))],
     ));
