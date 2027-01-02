@@ -21,6 +21,7 @@ import '../../stock/presentation/stock_page.dart';
 import '../../automotive/presentation/automotive_pages.dart';
 import '../../automotive/presentation/workshop_page.dart';
 import '../../automotive/presentation/sales_operations_page.dart';
+import '../../procurement/presentation/procurement_page.dart';
 
 class _NavItem {
   const _NavItem(this.label, this.icon);
@@ -46,6 +47,10 @@ const _categories = <String, List<_NavItem>>{
   ],
   'Purchases': [
     _NavItem('Suppliers', CupertinoIcons.cube_box),
+    _NavItem('Purchase Orders', CupertinoIcons.doc_text),
+    _NavItem('Goods Receipts', CupertinoIcons.tray_arrow_down),
+    _NavItem('Stock Adjustments', CupertinoIcons.slider_horizontal_3),
+    _NavItem('Customer Returns', CupertinoIcons.arrow.uturn.backward),
     _NavItem('Purchase Invoice', CupertinoIcons.cart),
   ],
   'Stock': [
@@ -194,6 +199,13 @@ class _DashboardPageState extends State<DashboardPage> {
                     permissions: widget.permissions,
                     purchase: false,
                   )
+                : ['Purchase Orders', 'Goods Receipts', 'Stock Adjustments', 'Customer Returns'].contains(_page)
+                    ? ProcurementPage(
+                        organisationId: widget.organisation['id'] as String,
+                        currencyCode: widget.organisation['base_currency'] as String? ?? 'USD',
+                        permissions: widget.permissions,
+                        initialSection: _page,
+                      )
                 : _page == 'Purchase Invoice'
                     ? InvoicePage(
                         organisationId: widget.organisation['id'] as String,
@@ -325,6 +337,10 @@ class _DashboardPageState extends State<DashboardPage> {
       'Job Cards': 'Open a workshop job card against a customer vehicle, record the reported fault, assign a technician, capture arrival condition and track diagnosis, authorisation, repair, completion and collection. Open a job card to record its vehicle inspection checklist.',
       'Technicians': 'Maintain the workshop technician directory, specialisations and contact details. Assign active technicians to job cards and deactivate staff who should no longer receive work.',
       'Parts Catalogue': 'Search active parts by name, SKU, barcode or vehicle compatibility. Add make, model, year range and engine fitments to each product. Use Manage parts to maintain product prices and stock details.',
+      'Purchase Orders': 'Create draft purchase orders, submit them for approval, and track approval and receipt status.',
+      'Goods Receipts': 'Receive approved purchase orders into an active warehouse. Posting a receipt updates stock through an atomic database workflow.',
+      'Stock Adjustments': 'Record a physical count with a reason, obtain approval, then post the adjustment to the stock ledger.',
+      'Customer Returns': 'Review customer return records and their approval status.',
       'Suppliers': 'Search by supplier name or code. Add a supplier before creating a purchase invoice, maintain their contact details, and deactivate records you no longer use.',
       'Sales Invoice': 'Create a sales invoice, select the customer, add invoice lines and review totals before saving. Check the invoice status after saving.',
       'Purchase Invoice': 'Create a purchase invoice, select the supplier, add the bill lines and review totals before saving.',
