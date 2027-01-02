@@ -32,3 +32,4 @@ flutter:
     - .env
     - assets/fonts/inter_variable.ttf.base64
     - assets/fonts/OFL.txt
+    - assets/images/centric_logo.png

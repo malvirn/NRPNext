@@ -7,6 +7,7 @@ import '../../../core/friendly_error.dart';
 
 import '../../auth/data/auth_repository.dart';
 import '../../../core/widgets/bizflo_mark.dart';
+import '../../../core/widgets/about_page.dart';
 import '../../../core/theme/bizflo_theme.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../accounting/presentation/accounting_calendar_page.dart';
@@ -136,7 +137,7 @@ class _DashboardPageState extends State<DashboardPage> {
       key: _scaffoldKey,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: null,
-      extendBody: true,
+      extendBody: false,
       drawer: compact
           ? Drawer(
               width: 272,
@@ -154,6 +155,9 @@ class _DashboardPageState extends State<DashboardPage> {
       bottomNavigationBar: _GlassFooterBar(
         atHome: _page == 'Home',
         onHome: () => _selectPage('Home'),
+        onContact: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const AboutPage()),
+        ),
         onSearch: () => _showSearch(context),
         onNotifications: () => _showNotifications(context),
         onTheme: _toggleTheme,
@@ -482,9 +486,18 @@ class _Backdrop extends StatelessWidget {
 }
 
 class _GlassFooterBar extends StatelessWidget {
-  const _GlassFooterBar({required this.atHome, required this.onHome, required this.onSearch, required this.onNotifications, required this.onTheme});
+  const _GlassFooterBar({
+    required this.atHome,
+    required this.onHome,
+    required this.onContact,
+    required this.onSearch,
+    required this.onNotifications,
+    required this.onTheme,
+  });
+
   final bool atHome;
   final VoidCallback onHome;
+  final VoidCallback onContact;
   final VoidCallback onSearch;
   final VoidCallback onNotifications;
   final VoidCallback onTheme;
@@ -492,14 +505,16 @@ class _GlassFooterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SafeArea(
         top: false,
-        minimum: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-        child: _Glass(
-          child: SizedBox(
-            height: 60,
+        minimum: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+        child: SizedBox(
+          height: 58,
+          child: Material(
+            type: MaterialType.transparency,
             child: Row(children: [
               _FooterAction(icon: atHome ? CupertinoIcons.house_fill : CupertinoIcons.house, label: 'Home', onTap: onHome),
+              _FooterAction(icon: CupertinoIcons.person_crop_circle, label: 'Contact', onTap: onContact),
               _FooterAction(icon: CupertinoIcons.search, label: 'Search', onTap: onSearch),
-              _FooterAction(icon: CupertinoIcons.heart, label: 'Notifications', onTap: onNotifications),
+              _FooterAction(icon: CupertinoIcons.bell, label: 'Notifications', onTap: onNotifications),
               ValueListenableBuilder<ThemeMode>(
                 valueListenable: BizFloTheme.mode,
                 builder: (context, mode, _) => _FooterAction(

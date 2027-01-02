@@ -5,15 +5,24 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Shared visual language for every BizFlo screen.
 abstract final class BizFloColors {
-  static const royalBlue = Color(0xFF000000);
-  static const lightBlue = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF000000);
-  static const muted = Color(0xFF5F5F5F);
-  static const canvas = Color(0xFFF2F2F2);
-  static const border = Color(0xFFE0E0E0);
+  // Centric Auto Parts palette, adapted for BizFlo's light and dark themes.
+  static const lightAccent = Color(0xFF7A5230);
+  static const darkAccent = Color(0xFF5FE0A0);
+  static const ink = Color(0xFF0E1116);
+  static const muted = Color(0xFF5A606B);
+  static const canvas = Color(0xFFF6F4EF);
+  static const border = Color(0x240E1116);
   static const surface = Colors.white;
-  static const success = Color(0xFF16845B);
-  static const danger = Color(0xFFB42318);
+  static const darkCanvas = Color(0xFF0A0A0A);
+  static const darkSurface = Color(0xFF141414);
+  static const darkSurfaceRaised = Color(0xFF1C1C1C);
+  static const darkInk = Color(0xFFF5F5F5);
+  static const darkMuted = Color(0xFFA3A3A3);
+  static const darkBorder = Color(0x24FFFFFF);
+  static const success = Color(0xFF2F7350);
+  static const darkSuccess = Color(0xFF5FE0A0);
+  static const danger = Color(0xFFA6382F);
+  static const darkDanger = Color(0xFFF07A72);
 }
 
 abstract final class BizFloSpace {
@@ -61,27 +70,26 @@ abstract final class BizFloTheme {
 
   static ThemeData _build(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
-    final primary = isDark ? BizFloColors.lightBlue : BizFloColors.royalBlue;
-    final secondary = isDark ? const Color(0xFF8A8A8A) : BizFloColors.lightBlue;
+    final primary = isDark ? BizFloColors.darkAccent : BizFloColors.lightAccent;
     final scheme = ColorScheme.fromSeed(
-      seedColor: BizFloColors.royalBlue,
+      seedColor: primary,
       brightness: brightness,
-      dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
+      dynamicSchemeVariant: DynamicSchemeVariant.tonalSpot,
       primary: primary,
-      onPrimary: isDark ? Colors.black : Colors.white,
-      secondary: secondary,
-      surface: isDark ? const Color(0xFF121212) : BizFloColors.surface,
-      error: BizFloColors.danger,
+      onPrimary: isDark ? const Color(0xFF06281A) : Colors.white,
+      secondary: primary,
+      surface: isDark ? BizFloColors.darkSurface : BizFloColors.surface,
+      error: isDark ? BizFloColors.darkDanger : BizFloColors.danger,
     );
-    final text = isDark ? const Color(0xFFFFFFFF) : BizFloColors.ink;
-    final muted = isDark ? const Color(0xFFB0B0B0) : BizFloColors.muted;
-    final border = isDark ? const Color(0xFF333333) : BizFloColors.border;
+    final text = isDark ? BizFloColors.darkInk : BizFloColors.ink;
+    final muted = isDark ? BizFloColors.darkMuted : BizFloColors.muted;
+    final border = isDark ? BizFloColors.darkBorder : BizFloColors.border;
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
       fontFamily: 'Inter',
-      scaffoldBackgroundColor: isDark ? const Color(0xFF000000) : BizFloColors.canvas,
+      scaffoldBackgroundColor: isDark ? BizFloColors.darkCanvas : BizFloColors.canvas,
       visualDensity: VisualDensity.standard,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
@@ -106,7 +114,7 @@ abstract final class BizFloTheme {
         labelLarge: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600),
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: isDark ? const Color(0xFF121212) : Colors.white,
+        backgroundColor: isDark ? BizFloColors.darkSurface : Colors.white,
         foregroundColor: text,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
@@ -127,7 +135,7 @@ abstract final class BizFloTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFFAFAFA),
+        fillColor: isDark ? const Color(0xFF1A1A1A) : Colors.white,
         labelStyle: TextStyle(color: muted, fontSize: 13),
         hintStyle: TextStyle(color: muted, fontSize: 13),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -143,7 +151,7 @@ abstract final class BizFloTheme {
           padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 20, vertical: 13)),
           shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(11))),
           backgroundColor: WidgetStatePropertyAll(primary),
-          foregroundColor: WidgetStatePropertyAll(isDark ? Colors.black : Colors.white),
+          foregroundColor: WidgetStatePropertyAll(isDark ? const Color(0xFF06281A) : Colors.white),
           overlayColor: WidgetStatePropertyAll(scheme.onPrimary.withValues(alpha: .12)),
           textStyle: const WidgetStatePropertyAll(TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w600)),
         ),
@@ -170,7 +178,7 @@ abstract final class BizFloTheme {
       ),
       dividerTheme: DividerThemeData(color: border, thickness: 1, space: 1),
       dataTableTheme: DataTableThemeData(
-        headingRowColor: WidgetStatePropertyAll(isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF2F2F2)),
+        headingRowColor: WidgetStatePropertyAll(isDark ? BizFloColors.darkSurfaceRaised : const Color(0xFFF2F0EB)),
         headingTextStyle: TextStyle(fontFamily: 'Inter', color: muted, fontSize: 12, fontWeight: FontWeight.w600),
         dataTextStyle: TextStyle(fontFamily: 'Inter', color: text, fontSize: 13),
         dividerThickness: 1,
@@ -192,7 +200,7 @@ abstract final class BizFloTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: isDark ? const Color(0xFF2A2A2A) : const Color(0xFF1F1F1F),
+        backgroundColor: isDark ? BizFloColors.darkSurfaceRaised : const Color(0xFF1F1F1F),
         contentTextStyle: const TextStyle(fontFamily: 'Inter', color: Colors.white, fontSize: 13),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),

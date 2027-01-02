@@ -4,9 +4,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zimbrain_erp/core/theme/bizflo_theme.dart';
 
 void main() {
-  test('BizFlo light theme uses the royal blue design tokens', () {
+  test('BizFlo light theme uses the Centric light palette', () {
     final theme = BizFloTheme.light;
-    expect(theme.colorScheme.primary, BizFloColors.royalBlue);
+    expect(theme.colorScheme.primary, BizFloColors.lightAccent);
     expect(theme.scaffoldBackgroundColor, BizFloColors.canvas);
     expect(theme.brightness, Brightness.light);
     expect(theme.textTheme.bodyMedium?.fontFamily, 'Inter');
@@ -28,8 +28,8 @@ void main() {
 
   test('BizFlo dark theme keeps the same brand accent', () {
     final theme = BizFloTheme.dark;
-    expect(theme.colorScheme.primary, BizFloColors.lightBlue);
+    expect(theme.colorScheme.primary, BizFloColors.darkAccent);
     expect(theme.brightness, Brightness.dark);
-    expect(theme.scaffoldBackgroundColor, isNot(BizFloColors.canvas));
+    expect(theme.scaffoldBackgroundColor, BizFloColors.darkCanvas);
   });
 }
