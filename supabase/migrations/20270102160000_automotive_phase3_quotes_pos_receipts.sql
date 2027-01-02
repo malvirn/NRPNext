@@ -545,6 +545,7 @@ declare
   v_existing public.sales_invoices%rowtype;
   v_request_hash text;
   v_line jsonb;
+  v_stock record;
   v_line_no integer:=0;
   v_product_id uuid;
   v_product_name text;
