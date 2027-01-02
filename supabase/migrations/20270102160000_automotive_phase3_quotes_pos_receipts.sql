@@ -546,7 +546,6 @@ declare
   v_line_no integer:=0;
   v_product_id uuid;
   v_product_name text;
-  v_track_stock boolean;
   v_description text;
   v_qty numeric(20,4);
   v_price numeric(20,4);
@@ -554,7 +553,6 @@ declare
   v_rate numeric(7,4);
   v_net numeric(20,4);
   v_tax numeric(20,4);
-  v_unit_cost numeric(20,4);
   v_subtotal numeric(20,4):=0;
   v_discount_total numeric(20,4):=0;
   v_tax_total numeric(20,4):=0;
@@ -632,7 +630,7 @@ begin
       or v_discount<0 or v_discount>v_qty*v_price or v_rate<0 or v_rate>100 then
       raise exception 'Sale line has an invalid product, quantity, price, discount or tax rate';
     end if;
-    select p.name,p.track_stock into v_product_name,v_track_stock
+    select p.name into v_product_name
     from public.products p where p.id=v_product_id and p.organization_id=p_organization_id and p.is_active;
     if not found then raise exception 'A selected product is unavailable'; end if;
     v_net:=round(v_qty*v_price-v_discount,4);
