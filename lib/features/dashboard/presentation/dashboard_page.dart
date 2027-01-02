@@ -33,7 +33,7 @@ const _categories = <String, List<_NavItem>>{
   ],
   'Workshop': [
     _NavItem('Job Cards', CupertinoIcons.wrench),
-    _NavItem('Technicians', CupertinoIcons.person_2_square_stack),
+    _NavItem('Technicians', CupertinoIcons.person_2),
   ],
   'Sales': [
     _NavItem('Customers', CupertinoIcons.person_2),
