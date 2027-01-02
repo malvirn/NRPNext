@@ -42,7 +42,7 @@ class _SalesOperationsPageState extends State<SalesOperationsPage> with SingleTi
     var ready=true;
     List<Map<String,dynamic>> quotes=[],jobs=[];
     try{
-      final q=await db.from('quotations').select('id,quotation_number,customer_id,job_card_id,status,issue_date,valid_until,currency_code,subtotal,discount_total,tax_total,grand_total,notes').eq('organization_id',widget.organisationId).order('created_at',ascending:false).limit(150);
+      final q=await db.from('quotations').select('id,quotation_number,customer_id,job_card_id,status,issue_date,valid_until,currency_code,subtotal,discount_total,tax_total,grand_total,notes,tax_account_id').eq('organization_id',widget.organisationId).order('created_at',ascending:false).limit(150);
       quotes=List<Map<String,dynamic>>.from(q);
       final j=await db.from('workshop_job_cards').select('id,job_number,customer_id,status').eq('organization_id',widget.organisationId).order('created_at',ascending:false).limit(200);
       jobs=List<Map<String,dynamic>>.from(j);
@@ -65,7 +65,7 @@ class _SalesOperationsPageState extends State<SalesOperationsPage> with SingleTi
     List<Map<String,dynamic>> lines=[];
     if(quote!=null){
       try{
-        final rows=await Supabase.instance.client.from('quotation_items').select('product_id,description,quantity,unit_price,discount_amount,tax_rate').eq('organization_id',widget.organisationId).eq('quotation_id',quote['id']).order('line_number');
+        final rows=await Supabase.instance.client.from('quotation_items').select('product_id,account_id,description,quantity,unit_price,discount_amount,tax_rate').eq('organization_id',widget.organisationId).eq('quotation_id',quote['id']).order('line_number');
         lines=List<Map<String,dynamic>>.from(rows);
       }catch(e){_message(friendlyErrorMessage(e));return;}
     }
@@ -396,7 +396,8 @@ class _QuoteEditorState extends State<_QuoteEditor>{
     _valid=DateTime.tryParse(widget.quote?['valid_until'] as String? ?? '')??DateTime.now().add(const Duration(days:7));
     _customer=widget.quote?['customer_id'] as String?;
     _job=widget.quote?['job_card_id'] as String?;
-    _sales=widget.income.firstOrNull?['id'] as String?;
+    _sales=widget.lines.isNotEmpty ? widget.lines.first['account_id'] as String? : widget.income.firstOrNull?['id'] as String?;
+    _tax=widget.quote?['tax_account_id'] as String?;
     _lines=widget.lines.isEmpty?[_QuoteLine()]:widget.lines.map((x)=>_QuoteLine(
       product:x['product_id'] as String?,description:x['description'] as String? ??'',
       quantity:x['quantity'].toString(),price:x['unit_price'].toString(),
