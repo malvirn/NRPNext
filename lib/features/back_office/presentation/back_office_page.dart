@@ -121,19 +121,20 @@ class _BackOfficePageState extends State<BackOfficePage> {
     String employeeId=active.first['id'] as String;
     String typeId=types.first['id'] as String;
     final reason=TextEditingController();
+    final requestedDays=TextEditingController(text:'1');
     final chosen=await showDialog<List<String>>(context:context,builder:(c)=>AlertDialog(title:const Text('New leave request'),content:Column(mainAxisSize:MainAxisSize.min,children:[
       DropdownButtonFormField<String>(initialValue:employeeId,isExpanded:true,decoration:const InputDecoration(labelText:'Employee'),items:active.map((e)=>DropdownMenuItem(value:e['id'] as String,child:Text(e['first_name'].toString()+' '+e['last_name'].toString()))).toList(),onChanged:(v)=>employeeId=v??employeeId),
       DropdownButtonFormField<String>(initialValue:typeId,isExpanded:true,decoration:const InputDecoration(labelText:'Leave type'),items:types.map((e)=>DropdownMenuItem(value:e['id'] as String,child:Text(e['name'].toString()))).toList(),onChanged:(v)=>typeId=v??typeId),
+      TextField(controller:requestedDays,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Days requested')),
       TextField(controller:reason,decoration:const InputDecoration(labelText:'Reason')),
-    ]),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,[employeeId,typeId,reason.text]),child:const Text('Choose dates'))]));
-    reason.dispose();if(chosen==null)return;
+    ]),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),FilledButton(onPressed:()=>number(requestedDays.text)>0?Navigator.pop(c,[employeeId,typeId,requestedDays.text,reason.text]):null,child:const Text('Choose dates'))]));
+    reason.dispose();requestedDays.dispose();if(chosen==null)return;
     final today=DateTime.now();
     final start=await showDatePicker(context:context,initialDate:today,firstDate:DateTime(today.year-1),lastDate:DateTime(today.year+3));
     if(start==null||!mounted)return;
     final end=await showDatePicker(context:context,initialDate:start,firstDate:start,lastDate:DateTime(start.year+1));
     if(end==null||!mounted)return;
-    final days=end.difference(start).inDays+1;
-    await run(()async{await db.from('leave_requests').insert({'organization_id':widget.organisationId,'employee_id':chosen[0],'leave_type_id':chosen[1],'starts_on':start.toIso8601String().substring(0,10),'ends_on':end.toIso8601String().substring(0,10),'days_requested':days,'reason':chosen[2].trim().isEmpty?null:chosen[2].trim(),'status':'pending'});},'Leave request submitted.');
+    await run(()async{await db.from('leave_requests').insert({'organization_id':widget.organisationId,'employee_id':chosen[0],'leave_type_id':chosen[1],'starts_on':start.toIso8601String().substring(0,10),'ends_on':end.toIso8601String().substring(0,10),'days_requested':number(chosen[2]),'reason':chosen[3].trim().isEmpty?null:chosen[3].trim(),'status':'pending'});},'Leave request submitted.');
   }
 
   Future<void> decideLeave(Map<String,dynamic> item,bool approve) async {
