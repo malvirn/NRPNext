@@ -109,23 +109,40 @@ class _ProcurementPageState extends State<ProcurementPage> {
     if(orders.isEmpty||warehouses.isEmpty){_message('You need an approved purchase order and an active warehouse.');return;}
     String orderId=orders.first['id'] as String, warehouseId=warehouses.first['id'] as String;
     final chosen=await showDialog<List<String>>(context:context,builder:(c)=>AlertDialog(title:const Text('Receive purchase order'),content:Column(mainAxisSize:MainAxisSize.min,children:[
-      DropdownButtonFormField<String>(value:orderId,isExpanded:true,decoration:const InputDecoration(labelText:'Purchase order'),items:orders.map((o)=>DropdownMenuItem(value:o['id'] as String,child:Text('${o['order_number']} · ${o['status']}'))).toList(),onChanged:(v)=>orderId=v??orderId),
+      DropdownButtonFormField<String>(initialValue:orderId,isExpanded:true,decoration:const InputDecoration(labelText:'Purchase order'),items:orders.map((o)=>DropdownMenuItem(value:o['id'] as String,child:Text(o['order_number'].toString()+' · '+o['status'].toString()))).toList(),onChanged:(v)=>orderId=v??orderId),
       const SizedBox(height:12),
-      DropdownButtonFormField<String>(value:warehouseId,isExpanded:true,decoration:const InputDecoration(labelText:'Receive into warehouse'),items:warehouses.map((w)=>DropdownMenuItem(value:w['id'] as String,child:Text('${w['name']} · ${w['code']}'))).toList(),onChanged:(v)=>warehouseId=v??warehouseId),
-    ]),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,[orderId,warehouseId]),child:const Text('Create receipt'))]));
+      DropdownButtonFormField<String>(initialValue:warehouseId,isExpanded:true,decoration:const InputDecoration(labelText:'Receive into warehouse'),items:warehouses.map((w)=>DropdownMenuItem(value:w['id'] as String,child:Text(w['name'].toString()+' · '+w['code'].toString()))).toList(),onChanged:(v)=>warehouseId=v??warehouseId),
+    ]),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,[orderId,warehouseId]),child:const Text('Continue'))]));
     if(chosen==null||!mounted)return;
+    final lines=await _db.from('purchase_order_items').select('id,product_id,quantity_ordered,unit_cost,description').eq('organization_id',widget.organisationId).eq('purchase_order_id',chosen[0]);
+    if((lines as List).isEmpty){_message('Purchase order has no lines.');return;}
+    final controllers=<TextEditingController>[];
+    final remaining=<double>[];
+    for(final line in lines){
+      final prior=await _db.from('goods_receipt_items').select('quantity_received,goods_receipts!inner(status)').eq('organization_id',widget.organisationId).eq('purchase_order_item_id',line['id']).eq('goods_receipts.status','posted');
+      final received=prior.fold<double>(0,(sum,e)=>sum+_num(e['quantity_received']));
+      final left=(_num(line['quantity_ordered'])-received).clamp(0,double.infinity);
+      remaining.add(left);
+      controllers.add(TextEditingController(text:left.toString()));
+    }
+    final form=GlobalKey<FormState>();
+    final quantities=await showDialog<List<String>>(context:context,builder:(c)=>AlertDialog(title:const Text('Delivery quantities'),content:Form(key:form,child:SizedBox(width:420,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+      for(var i=0;i<lines.length;i++)Padding(padding:const EdgeInsets.only(bottom:10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(lines[i]['description']?.toString()??'Purchase order line',style:const TextStyle(fontWeight:FontWeight.w600)),
+        Text('Outstanding: '+remaining[i].toString()),
+        TextFormField(controller:controllers[i],keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Quantity received'),validator:(v)=>_num(v)>=0&&_num(v)<=remaining[i]?null:'Enter 0 to '+remaining[i].toString()),
+      ])),
+    ])))),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),FilledButton(onPressed:()=>form.currentState!.validate()?Navigator.pop(c,controllers.map((x)=>x.text).toList()):null,child:const Text('Create receipt'))]));
+    for(final controller in controllers){controller.dispose();}
+    if(quantities==null||quantities.every((v)=>_num(v)<=0))return;
     await _run(() async {
-      final lines=await _db.from('purchase_order_items').select('id,product_id,quantity_ordered,unit_cost,description').eq('organization_id',widget.organisationId).eq('purchase_order_id',chosen[0]);
-      if((lines as List).isEmpty)throw Exception('Purchase order has no lines.');
       final id=_uuid.v4();
-      await _db.from('goods_receipts').insert({'id':id,'organization_id':widget.organisationId,'purchase_order_id':chosen[0],'warehouse_id':chosen[1],'receipt_number':'GR-${DateTime.now().millisecondsSinceEpoch}','status':'draft','idempotency_key':_uuid.v4(),'received_by':_db.auth.currentUser?.id});
-      for(final line in lines){
-        final prior=await _db.from('goods_receipt_items').select('quantity_received,goods_receipt_id,goods_receipts!inner(status)').eq('organization_id',widget.organisationId).eq('purchase_order_item_id',line['id']).eq('goods_receipts.status','posted');
-        final received=prior.fold<double>(0,(sum,e)=>sum+_num(e['quantity_received']));
-        final remaining=_num(line['quantity_ordered'])-received;
-        if(remaining>0) await _db.from('goods_receipt_items').insert({'organization_id':widget.organisationId,'goods_receipt_id':id,'purchase_order_item_id':line['id'],'product_id':line['product_id'],'quantity_received':remaining,'unit_cost':line['unit_cost']});
+      await _db.from('goods_receipts').insert({'id':id,'organization_id':widget.organisationId,'purchase_order_id':chosen[0],'warehouse_id':chosen[1],'receipt_number':'GR-'+DateTime.now().millisecondsSinceEpoch.toString(),'status':'draft','idempotency_key':_uuid.v4(),'received_by':_db.auth.currentUser?.id});
+      for(var i=0;i<lines.length;i++){
+        final q=_num(quantities[i]);
+        if(q>0)await _db.from('goods_receipt_items').insert({'organization_id':widget.organisationId,'goods_receipt_id':id,'purchase_order_item_id':lines[i]['id'],'product_id':lines[i]['product_id'],'quantity_received':q,'unit_cost':lines[i]['unit_cost']});
       }
-    },'Goods receipt created. Open it to post the stock.');
+    },'Goods receipt created. Review and post it to update stock.');
   }
   Future<void> _postReceipt(Map<String,dynamic> receipt) async {
     if(!_canProcure||!_canStock)return;
