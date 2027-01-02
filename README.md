@@ -63,6 +63,12 @@ The Flutter workspace now includes an automotive dashboard, customer vehicle reg
 
 The migration at `supabase/migrations/20270102090000_automotive_phase1_vehicles_and_fitments.sql` adds tenant-scoped customer vehicle and product vehicle-fitment tables, indexes and RLS policies. It is committed for owner review and must be approved and applied manually before vehicle registration and compatibility search can be used against Supabase. No production schema change has been applied by this commit.
 
+## Automotive Phase 2: Workshop
+
+The Workshop workspace provides job-card and technician management. Job cards are linked to an existing customer and registered vehicle, capture the reported fault, odometer and arrival fuel level, support technician assignment and promised completion dates, and follow controlled repair statuses. Each job card can have a multi-area inspection checklist with recorded results.
+
+The migration at `supabase/migrations/20270102120000_automotive_phase2_workshop.sql` adds technician, job-card and inspection tables, organisation-scoped foreign keys, row-level security, workflow transition validation and the `workshop.write` permission. It depends on the Phase 1 automotive vehicle migration. Both migrations are committed for owner review and must be approved and applied in order before these workflows can connect to the live database. No production schema changes have been applied by these commits.
+
 ## Current limitations
 
 Automatic offline synchronisation is not available yet. The app stores queued changes locally but does not upload or apply them. The `syncPendingItems` entry point explicitly reports that sync is unavailable, so no pending item is silently marked as applied.
