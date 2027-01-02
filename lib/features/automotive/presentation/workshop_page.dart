@@ -162,6 +162,8 @@ class _WorkshopPageState extends State<WorkshopPage> with SingleTickerProviderSt
       return;
     }
     final concern = TextEditingController(text: job?['customer_concern'] as String? ?? '');
+    final diagnosis = TextEditingController(text: job?['diagnosis'] as String? ?? '');
+    final workPerformed = TextEditingController(text: job?['work_performed'] as String? ?? '');
     final odometer = TextEditingController(text: job?['odometer_km']?.toString() ?? '');
     final form = GlobalKey<FormState>();
     String customerId = job?['customer_id'] as String? ?? activeCustomers.first['id'] as String;
@@ -216,6 +218,10 @@ class _WorkshopPageState extends State<WorkshopPage> with SingleTickerProviderSt
               const SizedBox(height: 10),
               TextFormField(controller: concern, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'Customer concern / reported fault *'), validator: (v) => (v ?? '').trim().length < 3 ? 'Describe the reported fault' : null),
               const SizedBox(height: 10),
+              TextFormField(controller: diagnosis, minLines: 2, maxLines: 3, decoration: const InputDecoration(labelText: 'Technician diagnosis')),
+              const SizedBox(height: 10),
+              TextFormField(controller: workPerformed, minLines: 2, maxLines: 3, decoration: const InputDecoration(labelText: 'Work performed')),
+              const SizedBox(height: 10),
               TextFormField(controller: odometer, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Odometer (km)'), validator: (v) {
                 if ((v ?? '').trim().isEmpty) return null;
                 final n = int.tryParse(v!.trim());
@@ -256,6 +262,8 @@ class _WorkshopPageState extends State<WorkshopPage> with SingleTickerProviderSt
                   'vehicle_id': vehicleId,
                   'assigned_technician_id': technicianId,
                   'customer_concern': concern.text.trim(),
+                  'diagnosis': _clean(diagnosis.text),
+                  'work_performed': _clean(workPerformed.text),
                   'odometer_km': odometer.text.trim().isEmpty ? null : int.parse(odometer.text.trim()),
                   'fuel_level': fuel,
                   'promised_at': promised?.toUtc().toIso8601String(),
@@ -267,6 +275,8 @@ class _WorkshopPageState extends State<WorkshopPage> with SingleTickerProviderSt
       }),
     );
     concern.dispose();
+    diagnosis.dispose();
+    workPerformed.dispose();
     odometer.dispose();
     if (values == null || !mounted) return;
     setState(() => _busy = true);
