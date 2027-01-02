@@ -29,24 +29,28 @@ class _AutomotiveDashboardPageState extends State<AutomotiveDashboardPage> {
   }
 
   Future<_AutomotiveSummary> _load() async {
-    final db = Supabase.instance.client;
-    Future<int> count(String table) async {
-      final rows = await db.from(table).select('id').eq('organization_id', widget.organisationId);
-      return rows.length;
-    }
+    try {
+      final db = Supabase.instance.client;
+      Future<int> count(String table) async {
+        final rows = await db.from(table).select('id').eq('organization_id', widget.organisationId);
+        return rows.length;
+      }
 
-    final results = await Future.wait<Object>([
-      count('customers').catchError((_) => -1),
-      count('products').catchError((_) => -1),
-      count('customer_vehicles').catchError((_) => -1),
-      count('stock_balances').catchError((_) => -1),
-    ]);
-    return _AutomotiveSummary(
-      customers: results[0] as int,
-      parts: results[1] as int,
-      vehicles: results[2] as int,
-      stockBalances: results[3] as int,
-    );
+      final results = await Future.wait<int>([
+        count('customers').catchError((_) => -1),
+        count('products').catchError((_) => -1),
+        count('customer_vehicles').catchError((_) => -1),
+        count('stock_balances').catchError((_) => -1),
+      ]);
+      return _AutomotiveSummary(
+        customers: results[0],
+        parts: results[1],
+        vehicles: results[2],
+        stockBalances: results[3],
+      );
+    } catch (_) {
+      return const _AutomotiveSummary(customers: -1, parts: -1, vehicles: -1, stockBalances: -1);
+    }
   }
 
   void _refresh() => setState(() => _summary = _load());
@@ -180,7 +184,6 @@ class _AutomotiveVehiclesPageState extends State<AutomotiveVehiclesPage> {
       db.from('customers')
           .select('id,name,customer_code,is_active')
           .eq('organization_id', widget.organisationId)
-          .eq('is_active', true)
           .order('name'),
     ]);
     return _VehicleData(
@@ -208,7 +211,10 @@ class _AutomotiveVehiclesPageState extends State<AutomotiveVehiclesPage> {
     final engine = TextEditingController(text: vehicle?['engine_number'] as String? ?? '');
     final notes = TextEditingController(text: vehicle?['notes'] as String? ?? '');
     final form = GlobalKey<FormState>();
-    String customerId = vehicle?['customer_id'] as String? ?? data.customers.first['id'] as String;
+    String customerId = vehicle?['customer_id'] as String? ??
+        data.customers.firstWhere((c) => c['is_active'] == true, orElse: () => data.customers.first)['id'] as String;
+    final availableCustomers = data.customers.where((c) =>
+        c['is_active'] == true || c['id'] == customerId).toList();
     final values = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -220,7 +226,7 @@ class _AutomotiveVehiclesPageState extends State<AutomotiveVehiclesPage> {
               value: customerId,
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'Customer'),
-              items: data.customers.map((c) => DropdownMenuItem<String>(
+              items: availableCustomers.map((c) => DropdownMenuItem<String>(
                 value: c['id'] as String,
                 child: Text(c['name'] as String? ?? 'Customer', overflow: TextOverflow.ellipsis),
               )).toList(),
