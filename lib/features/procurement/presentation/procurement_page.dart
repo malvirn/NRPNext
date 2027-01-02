@@ -168,6 +168,93 @@ class _ProcurementPageState extends State<ProcurementPage> {
     await _run(() async { await _db.rpc('post_stock_adjustment',params:{'p_organization_id':widget.organisationId,'p_adjustment_id':a['id']}); },'Stock adjustment posted.');
   }
 
+  Future<void> _newCustomerReturn(_ProcurementData d) async {
+    if (!_canSales || !_canStock) return;
+    if (d.invoices.isEmpty || d.warehouses.isEmpty) { _message('A posted invoice and active warehouse are required.'); return; }
+    String invoiceId=d.invoices.first['id'] as String;
+    String warehouseId=d.warehouses.first['id'] as String;
+    final reason=TextEditingController();
+    final chosen=await showDialog<List<String>>(context:context,builder:(c)=>AlertDialog(
+      title:const Text('New customer return'),
+      content:Column(mainAxisSize:MainAxisSize.min,children:[
+        DropdownButtonFormField<String>(initialValue:invoiceId,isExpanded:true,decoration:const InputDecoration(labelText:'Original invoice'),items:d.invoices.map((i)=>DropdownMenuItem(value:i['id'] as String,child:Text(i['invoice_number'] as String))).toList(),onChanged:(v)=>invoiceId=v??invoiceId),
+        const SizedBox(height:10),
+        DropdownButtonFormField<String>(initialValue:warehouseId,isExpanded:true,decoration:const InputDecoration(labelText:'Restock warehouse'),items:d.warehouses.map((w)=>DropdownMenuItem(value:w['id'] as String,child:Text(w['name'] as String))).toList(),onChanged:(v)=>warehouseId=v??warehouseId),
+        const SizedBox(height:10),TextField(controller:reason,decoration:const InputDecoration(labelText:'Reason for return')),
+      ]),
+      actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,[invoiceId,warehouseId,reason.text]),child:const Text('Continue'))]));
+    reason.dispose();
+    if(chosen==null)return;
+    if(chosen[2].trim().length<3){_message('Enter a reason of at least 3 characters.');return;}
+    await _run(() async {
+      final lines=await _db.from('sales_invoice_items').select('id,product_id,quantity,unit_price,description').eq('organization_id',widget.organisationId).eq('invoice_id',chosen[0]);
+      if((lines as List).isEmpty)throw Exception('The invoice has no returnable lines.');
+      final line=lines.first;
+      final qty=TextEditingController(text:'1');final form=GlobalKey<FormState>();
+      final quantity=await showDialog<String>(context:context,builder:(c)=>AlertDialog(title:const Text('Return quantity'),content:Form(key:form,child:Column(mainAxisSize:MainAxisSize.min,children:[
+        Text(line['description']?.toString()??'Invoice item'),
+        TextFormField(controller:qty,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Quantity'),validator:(v)=>_num(v)>0&&_num(v)<=_num(line['quantity'])?null:'Quantity must be within the sold amount'),
+      ])),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),FilledButton(onPressed:()=>form.currentState!.validate()?Navigator.pop(c,qty.text):null,child:const Text('Add item'))]));
+      qty.dispose();if(quantity==null)return;
+      final id=_uuid.v4(),q=_num(quantity),unit=_num(line['unit_price']);
+      await _db.from('sales_returns').insert({'id':id,'organization_id':widget.organisationId,'invoice_id':chosen[0],'warehouse_id':chosen[1],'return_number':'CR-'+DateTime.now().millisecondsSinceEpoch.toString(),'status':'draft','reason':chosen[2].trim(),'requested_by':_db.auth.currentUser?.id,'idempotency_key':_uuid.v4()});
+      await _db.from('sales_return_items').insert({'organization_id':widget.organisationId,'return_id':id,'invoice_item_id':line['id'],'product_id':line['product_id'],'quantity':q,'unit_refund':unit,'line_total':q*unit});
+      await _db.from('sales_returns').update({'status':'pending_approval'}).eq('id',id).eq('organization_id',widget.organisationId);
+    },'Customer return submitted for approval.');
+  }
+
+  Future<void> _decideCustomerReturn(Map<String,dynamic> r,bool approve) async {
+    if(!_canSales)return;
+    await _run(() async {await _db.rpc('decide_sales_return',params:{'p_organization_id':widget.organisationId,'p_return_id':r['id'],'p_approve':approve,'p_reason':approve?'Approved':'Rejected'});},approve?'Customer return approved.':'Customer return rejected.');
+  }
+  Future<void> _postCustomerReturn(Map<String,dynamic> r) async {
+    if(!_canSales||!_canStock)return;
+    await _run(() async {await _db.rpc('post_sales_return',params:{'p_organization_id':widget.organisationId,'p_return_id':r['id']});},'Customer return posted. Credit journal created for accounting approval.');
+  }
+
+  Future<void> _newSupplierReturn(_ProcurementData d) async {
+    if(!_canProcure||!_canStock)return;
+    if(d.supplierBills.isEmpty||d.warehouses.isEmpty){_message('A posted supplier bill and active warehouse are required.');return;}
+    String billId=d.supplierBills.first['id'] as String;
+    String warehouseId=d.warehouses.first['id'] as String;
+    final reason=TextEditingController();
+    final chosen=await showDialog<List<String>>(context:context,builder:(c)=>AlertDialog(
+      title:const Text('New supplier return'),
+      content:Column(mainAxisSize:MainAxisSize.min,children:[
+        DropdownButtonFormField<String>(initialValue:billId,isExpanded:true,decoration:const InputDecoration(labelText:'Original supplier bill'),items:d.supplierBills.map((b)=>DropdownMenuItem(value:b['id'] as String,child:Text(b['bill_number'] as String))).toList(),onChanged:(v)=>billId=v??billId),
+        const SizedBox(height:10),
+        DropdownButtonFormField<String>(initialValue:warehouseId,isExpanded:true,decoration:const InputDecoration(labelText:'Warehouse'),items:d.warehouses.map((w)=>DropdownMenuItem(value:w['id'] as String,child:Text(w['name'] as String))).toList(),onChanged:(v)=>warehouseId=v??warehouseId),
+        const SizedBox(height:10),TextField(controller:reason,decoration:const InputDecoration(labelText:'Reason for return')),
+      ]),
+      actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,[billId,warehouseId,reason.text]),child:const Text('Continue'))]));
+    reason.dispose();
+    if(chosen==null)return;
+    if(chosen[2].trim().length<3){_message('Enter a reason of at least 3 characters.');return;}
+    await _run(() async {
+      final lines=await _db.from('supplier_bill_items').select('id,product_id,quantity,unit_cost,description').eq('organization_id',widget.organisationId).eq('bill_id',chosen[0]).not('product_id','is',null);
+      if((lines as List).isEmpty)throw Exception('The supplier bill has no stock product lines.');
+      final line=lines.first;
+      final qty=TextEditingController(text:'1');final form=GlobalKey<FormState>();
+      final quantity=await showDialog<String>(context:context,builder:(c)=>AlertDialog(title:const Text('Return quantity'),content:Form(key:form,child:Column(mainAxisSize:MainAxisSize.min,children:[
+        Text(line['description']?.toString()??'Supplier bill item'),
+        TextFormField(controller:qty,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Quantity'),validator:(v)=>_num(v)>0&&_num(v)<=_num(line['quantity'])?null:'Quantity must be within the billed amount'),
+      ])),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),FilledButton(onPressed:()=>form.currentState!.validate()?Navigator.pop(c,qty.text):null,child:const Text('Add item'))]));
+      qty.dispose();if(quantity==null)return;
+      final id=_uuid.v4(),q=_num(quantity),unit=_num(line['unit_cost']);
+      await _db.from('supplier_returns').insert({'id':id,'organization_id':widget.organisationId,'supplier_bill_id':chosen[0],'warehouse_id':chosen[1],'return_number':'SR-'+DateTime.now().millisecondsSinceEpoch.toString(),'status':'draft','reason':chosen[2].trim(),'requested_by':_db.auth.currentUser?.id,'idempotency_key':_uuid.v4()});
+      await _db.from('supplier_return_items').insert({'organization_id':widget.organisationId,'return_id':id,'supplier_bill_item_id':line['id'],'product_id':line['product_id'],'quantity':q,'unit_cost':unit,'line_total':q*unit});
+      await _db.from('supplier_returns').update({'status':'pending_approval'}).eq('id',id).eq('organization_id',widget.organisationId);
+    },'Supplier return submitted for approval.');
+  }
+  Future<void> _decideSupplierReturn(Map<String,dynamic> r,bool approve) async {
+    if(!_canProcure)return;
+    await _run(() async {await _db.rpc('decide_supplier_return',params:{'p_organization_id':widget.organisationId,'p_return_id':r['id'],'p_approve':approve});},approve?'Supplier return approved.':'Supplier return rejected.');
+  }
+  Future<void> _postSupplierReturn(Map<String,dynamic> r) async {
+    if(!_canProcure||!_canStock)return;
+    await _run(() async {await _db.rpc('post_supplier_return',params:{'p_organization_id':widget.organisationId,'p_return_id':r['id']});},'Supplier return posted. Debit journal created for accounting approval.');
+  }
+
   @override Widget build(BuildContext context)=>FutureBuilder<_ProcurementData>(future:_data,builder:(context,s)=>Stack(children:[
     Column(children:[
       Padding(padding:const EdgeInsets.fromLTRB(20,24,20,10),child:Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(_section,style:Theme.of(context).textTheme.headlineMedium),const SizedBox(height:4),const Text('Purchasing, receiving and controlled stock adjustments.') ])),if(s.hasData&&_section=='Purchase Orders'&&_canProcure)FilledButton.icon(onPressed:_busy?null:()=>_newOrder(s.data!),icon:const Icon(Icons.add),label:const Text('New order')),if(s.hasData&&_section=='Goods Receipts'&&_canProcure&&_canStock)FilledButton.icon(onPressed:_busy?null:()=>_newReceipt(s.data!),icon:const Icon(Icons.add),label:const Text('Receive order')),if(s.hasData&&_section=='Stock Adjustments'&&_canStock)FilledButton.icon(onPressed:_busy?null:()=>_newAdjustment(s.data!),icon:const Icon(Icons.add),label:const Text('New count')),if(s.hasData&&_section=='Customer Returns'&&_canSales&&_canStock)FilledButton.icon(onPressed:_busy?null:()=>_newCustomerReturn(s.data!),icon:const Icon(Icons.add),label:const Text('New return')),if(s.hasData&&_section=='Supplier Returns'&&_canProcure&&_canStock)FilledButton.icon(onPressed:_busy?null:()=>_newSupplierReturn(s.data!),icon:const Icon(Icons.add),label:const Text('New return'))])),
