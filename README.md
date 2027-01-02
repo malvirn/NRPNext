@@ -82,3 +82,24 @@ The Receipts tab lists customer payments and provides copyable receipt details. 
 Automatic offline synchronisation is not available yet. The app stores queued changes locally but does not upload or apply them. The `syncPendingItems` entry point explicitly reports that sync is unavailable, so no pending item is silently marked as applied.
 
 The first milestone also needs a real test account and at least one organisation before the sign-in and organisation flow can be exercised end-to-end.
+
+
+## Phase 4: Procurement, stock control and returns
+
+The Purchases workspace includes purchase orders with approval, goods receipts that support partial deliveries, supplier returns and customer returns. Stock adjustments use a count, a required reason, an approval decision and an atomic stock posting function. Customer and supplier returns are checked against their original invoice or supplier bill and create linked draft accounting journals for the finance team to review and post through the existing journal workflow.
+
+The Phase 4 migrations correct tenant-scoped RLS checks on purchasing, receiving, stock-adjustment and customer-return child rows. Supplier-return tables have their own organisation-scoped RLS policies. Stock movements remain restricted to the database stock movement RPC.
+
+## Banking, Taxes and HR
+
+Bank Accounts provides a bank-account register linked to the chart of accounts, opening balances, recent recorded transactions and draft statement-to-ledger balance comparisons. A draft comparison is not a completed reconciliation: transaction matching and final reconciliation approval remain separate controls.
+
+Tax Codes maintains organisation-specific sales, purchase, withholding and other tax codes, including rate and inclusive/exclusive configuration. Rates are entered by the organisation and are not pre-filled with assumed Zimbabwe tax rules.
+
+Employees provides an organisation-scoped employee register and employment status management. Leave provides leave request creation and approval/rejection. Sensitive national ID, bank and salary details are not exposed in the employee register.
+
+Payroll calculations and posting are intentionally not enabled until the product owner confirms the applicable Zimbabwe statutory rules, effective dates, currencies, pay frequencies, overtime, allowances and deductions. The application must not guess these values.
+
+## Database deployment status
+
+The connected BizFlo Supabase project has the reconciled automotive Phase 1, Phase 2 and Phase 3 migrations and Phase 4 procurement/return migrations applied. The latest migration history should be checked before applying any additional schema changes. Existing business data is preserved.
