@@ -441,19 +441,17 @@ begin
 end;
 $$;
 
--- Preserve the existing stock movement contract, while allowing a POS-authorised sale
--- to deduct stock without granting the cashier inventory-management permissions.
-create or replace function public.apply_stock_movement(
+-- POS stock deduction is available only inside the atomic checkout RPC.
+-- The existing inventory.write stock movement RPC remains unchanged.
+create or replace function public.apply_pos_stock_sale(
   p_organization_id uuid,
   p_warehouse_id uuid,
   p_product_id uuid,
-  p_movement_type text,
   p_quantity numeric,
+  p_unit_cost numeric,
   p_idempotency_key uuid,
-  p_unit_cost numeric default 0,
-  p_reference_type text default null,
-  p_reference_id uuid default null,
-  p_notes text default null
+  p_reference_id uuid,
+  p_notes text
 ) returns jsonb
 language plpgsql
 security definer
@@ -461,71 +459,56 @@ set search_path=''
 as $$
 declare
   v_user_id uuid:=auth.uid();
-  v_delta numeric(20,4);
   v_existing public.stock_movements%rowtype;
   v_balance public.stock_balances%rowtype;
   v_new_qty numeric(20,4);
 begin
   if v_user_id is null then raise exception 'Authentication required' using errcode='28000'; end if;
-  if not private.has_org_permission(p_organization_id,'inventory.write')
-    and not (p_movement_type='sale' and private.has_org_permission(p_organization_id,'sales.pos')) then
-    raise exception 'Insufficient inventory or POS permission' using errcode='42501';
+  if not private.has_org_permission(p_organization_id,'sales.pos') then
+    raise exception 'Point of Sale permission required' using errcode='42501';
   end if;
-  if p_idempotency_key is null then raise exception 'Idempotency key is required'; end if;
-  if p_quantity is null or p_quantity<=0 then raise exception 'Quantity must be greater than zero'; end if;
-  if p_unit_cost is null or p_unit_cost<0 then raise exception 'Unit cost cannot be negative'; end if;
-  if p_movement_type not in ('opening','purchase_receipt','sale','sale_return','purchase_return',
-    'adjustment_in','adjustment_out','transfer_in','transfer_out','write_off') then
-    raise exception 'Unsupported stock movement type';
+  if p_idempotency_key is null or p_quantity is null or p_quantity<=0 or p_unit_cost is null or p_unit_cost<0 then
+    raise exception 'Invalid POS stock movement values';
   end if;
-  v_delta:=case when p_movement_type in ('opening','purchase_receipt','sale_return','adjustment_in','transfer_in')
-    then p_quantity else -p_quantity end;
   select * into v_existing from public.stock_movements
   where organization_id=p_organization_id and idempotency_key=p_idempotency_key;
   if found then
     if v_existing.warehouse_id<>p_warehouse_id or v_existing.product_id<>p_product_id
-      or v_existing.movement_type<>p_movement_type or v_existing.quantity_delta<>v_delta then
-      raise exception 'Idempotency key was already used for a different stock movement';
+      or v_existing.movement_type<>'sale' or v_existing.quantity_delta<>-p_quantity then
+      raise exception 'POS stock idempotency key was reused for a different movement';
     end if;
     select * into v_balance from public.stock_balances
     where organization_id=p_organization_id and warehouse_id=p_warehouse_id and product_id=p_product_id;
-    return jsonb_build_object('movement_id',v_existing.id,
-      'quantity_on_hand',coalesce(v_balance.quantity_on_hand,0),'already_applied',true);
+    return jsonb_build_object('movement_id',v_existing.id,'quantity_on_hand',coalesce(v_balance.quantity_on_hand,0),'already_applied',true);
   end if;
-  if not exists (select 1 from public.products p where p.id=p_product_id
+  if not exists(select 1 from public.products p where p.id=p_product_id
     and p.organization_id=p_organization_id and p.is_active and p.track_stock) then
-    raise exception 'Product not found, inactive, or stock tracking is disabled';
+    raise exception 'Product is unavailable for stock deduction';
   end if;
-  if not exists (select 1 from public.warehouses w where w.id=p_warehouse_id
+  if not exists(select 1 from public.warehouses w where w.id=p_warehouse_id
     and w.organization_id=p_organization_id and w.is_active) then
-    raise exception 'Warehouse not found or inactive';
+    raise exception 'Warehouse is unavailable for stock deduction';
   end if;
-  insert into public.stock_balances (
-    organization_id,warehouse_id,product_id,quantity_on_hand,quantity_reserved,average_cost
-  ) values (p_organization_id,p_warehouse_id,p_product_id,0,0,0)
-  on conflict (organization_id,warehouse_id,product_id) do nothing;
+  insert into public.stock_balances(organization_id,warehouse_id,product_id,quantity_on_hand,quantity_reserved,average_cost)
+  values(p_organization_id,p_warehouse_id,p_product_id,0,0,0)
+  on conflict(organization_id,warehouse_id,product_id) do nothing;
   select * into v_balance from public.stock_balances
   where organization_id=p_organization_id and warehouse_id=p_warehouse_id and product_id=p_product_id
   for update;
-  v_new_qty:=v_balance.quantity_on_hand+v_delta;
+  v_new_qty:=v_balance.quantity_on_hand-p_quantity;
   if v_new_qty<v_balance.quantity_reserved then
     raise exception 'Insufficient available stock. On hand %, reserved %, requested %',
       v_balance.quantity_on_hand,v_balance.quantity_reserved,p_quantity;
   end if;
-  insert into public.stock_movements (
+  insert into public.stock_movements(
     organization_id,warehouse_id,product_id,movement_type,quantity_delta,unit_cost,
     reference_type,reference_id,idempotency_key,notes,created_by
-  ) values (
-    p_organization_id,p_warehouse_id,p_product_id,p_movement_type,v_delta,p_unit_cost,
-    p_reference_type,p_reference_id,p_idempotency_key,p_notes,v_user_id
+  ) values(
+    p_organization_id,p_warehouse_id,p_product_id,'sale',-p_quantity,p_unit_cost,
+    'pos_sale',p_reference_id,p_idempotency_key,p_notes,v_user_id
   ) returning * into v_existing;
-  update public.stock_balances set quantity_on_hand=v_new_qty,
-    average_cost=case when v_delta>0 and (v_balance.quantity_on_hand+v_delta)>0
-      then ((v_balance.quantity_on_hand*v_balance.average_cost)+(v_delta*p_unit_cost))/(v_balance.quantity_on_hand+v_delta)
-      else v_balance.average_cost end,
-    updated_at=now()
-  where id=v_balance.id;
-  return jsonb_build_object('movement_id',v_existing.id,'quantity_delta',v_delta,
+  update public.stock_balances set quantity_on_hand=v_new_qty,updated_at=now() where id=v_balance.id;
+  return jsonb_build_object('movement_id',v_existing.id,'quantity_delta',-p_quantity,
     'quantity_on_hand',v_new_qty,'already_applied',false);
 end;
 $$;
@@ -718,10 +701,10 @@ begin
       left join public.stock_balances sb on sb.organization_id=p.organization_id
         and sb.product_id=p.id and sb.warehouse_id=p_warehouse_id
       where p.id=v_product_id and p.organization_id=p_organization_id;
-      perform public.apply_stock_movement(
-        p_organization_id,p_warehouse_id,v_product_id,'sale',v_qty,
-        md5(p_idempotency_key::text||':stock:'||v_line_no::text)::uuid,
-        coalesce(v_unit_cost,0),'pos_sale',v_invoice_id,'POS sale '||v_invoice_number
+      perform public.apply_pos_stock_sale(
+        p_organization_id,p_warehouse_id,v_product_id,v_qty,
+        coalesce(v_unit_cost,0),md5(p_idempotency_key::text||':stock:'||v_line_no::text)::uuid,
+        v_invoice_id,'POS sale '||v_invoice_number
       );
     end if;
   end loop;
@@ -809,6 +792,7 @@ revoke all on function public.save_quotation_draft(uuid,uuid,uuid,uuid,date,date
 revoke all on function public.set_quotation_status(uuid,uuid,text) from public,anon;
 revoke all on function public.convert_quotation_to_invoice(uuid,uuid,uuid,date,date) from public,anon;
 revoke all on function public.post_pos_journal(uuid,uuid) from public,anon,authenticated;
+revoke all on function public.apply_pos_stock_sale(uuid,uuid,uuid,numeric,numeric,uuid,uuid,text) from public,anon,authenticated;
 revoke all on function public.process_pos_sale(uuid,uuid,uuid,uuid,uuid,uuid,jsonb,uuid,numeric,text,uuid,text,text) from public,anon;
 grant execute on function public.save_quotation_draft(uuid,uuid,uuid,uuid,date,date,text,text,uuid,uuid,jsonb,uuid) to authenticated;
 grant execute on function public.set_quotation_status(uuid,uuid,text) to authenticated;
