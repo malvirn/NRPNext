@@ -156,7 +156,8 @@ class _WorkshopPageState extends State<WorkshopPage> with SingleTickerProviderSt
   Future<void> _saveJob(_WorkshopData data, {Map<String, dynamic>? job}) async {
     if (!_canWrite || _busy) return;
     final activeCustomers = data.customers.where((c) => c['is_active'] == true).toList();
-    final activeVehicles = data.vehicles.where((v) => v['is_active'] == true).toList();
+    final activeVehicles = data.vehicles.where((v) =>
+        v['is_active'] == true || v['id'] == job?['vehicle_id']).toList();
     if (activeCustomers.isEmpty || activeVehicles.isEmpty) {
       _message('Add an active customer and register their vehicle before opening a job card.');
       return;
