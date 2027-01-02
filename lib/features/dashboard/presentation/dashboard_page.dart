@@ -78,7 +78,7 @@ const _categories = <String, List<_NavItem>>{
   ],
   'HR & People': [
     _NavItem('Employees', CupertinoIcons.person_3),
-    _NavItem('Leave', CupertinoIcons.calendar_badge_clock),
+    _NavItem('Leave', CupertinoIcons.calendar),
   ],
   'Budgeting': [
     _NavItem('Budget', CupertinoIcons.chart_pie),
