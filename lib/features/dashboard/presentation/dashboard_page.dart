@@ -18,6 +18,7 @@ import '../../accounting/presentation/financial_report_page.dart';
 import '../../organisation/presentation/user_management_page.dart';
 import '../../budgeting/presentation/budget_page.dart';
 import '../../stock/presentation/stock_page.dart';
+import '../../automotive/presentation/automotive_pages.dart';
 
 class _NavItem {
   const _NavItem(this.label, this.icon);
@@ -31,6 +32,7 @@ const _categories = <String, List<_NavItem>>{
   ],
   'Sales': [
     _NavItem('Customers', CupertinoIcons.person_2),
+    _NavItem('Vehicles', CupertinoIcons.car),
     _NavItem('Sales Invoice', CupertinoIcons.doc_text),
   ],
   'Purchases': [
@@ -38,6 +40,7 @@ const _categories = <String, List<_NavItem>>{
     _NavItem('Purchase Invoice', CupertinoIcons.cart),
   ],
   'Stock': [
+    _NavItem('Parts Catalogue', CupertinoIcons.wrench),
     _NavItem('Products', CupertinoIcons.tag),
     _NavItem('Warehouses', CupertinoIcons.building_2_fill),
     _NavItem('Stock On Hand', CupertinoIcons.square_stack_3d_up),
@@ -155,6 +158,15 @@ class _DashboardPageState extends State<DashboardPage> {
                 key: ValueKey(_page),
                 child: _page == 'Customers'
                 ? CustomerSupplierPage(organisationId: widget.organisation['id'] as String, purchase: false, permissions: widget.permissions)
+                : _page == 'Vehicles'
+                    ? AutomotiveVehiclesPage(organisationId: widget.organisation['id'] as String, permissions: widget.permissions)
+                : _page == 'Parts Catalogue'
+                    ? AutomotivePartsCataloguePage(
+                        organisationId: widget.organisation['id'] as String,
+                        currencyCode: widget.organisation['base_currency'] as String? ?? 'USD',
+                        permissions: widget.permissions,
+                        onManageProducts: () => _selectPage('Products'),
+                      )
                 : _page == 'Suppliers'
                     ? CustomerSupplierPage(organisationId: widget.organisation['id'] as String, purchase: true, permissions: widget.permissions)
                 : _page == 'Sales Invoice'
@@ -229,10 +241,9 @@ class _DashboardPageState extends State<DashboardPage> {
                     initialTab: _page,
                   )
                 : _page == 'Accounting' || _page == 'Home'
-                    ? _AccountingHome(
+                    ? AutomotiveDashboardPage(
+                        organisationId: widget.organisation['id'] as String,
                         organisationName: organisationName,
-                        dismissed: _dismissed,
-                        onDismiss: (key) => setState(() => _dismissed.add(key)),
                         onOpen: _selectPage,
                       )
                     : const SizedBox.shrink(),
@@ -292,6 +303,8 @@ class _DashboardPageState extends State<DashboardPage> {
       'Accounting': 'Start with Chart of Accounts. Record sales and purchases through their invoice pages. Use Journal Entry for approved adjustments, then review the General Ledger, Trial Balance, Profit and Loss and Balance Sheet.',
       'Home': 'Use the shortcuts to open the accounting workflows available to your organisation. The setup checklist links to the key first steps.',
       'Customers': 'Search by customer name or code. Add a customer before creating a sales invoice, edit their contact details, and deactivate records you no longer use.',
+      'Vehicles': 'Register each customer vehicle using its registration, make, model, year, VIN and engine number. Vehicles stay linked to their customer for future workshop history.',
+      'Parts Catalogue': 'Search active parts by name, SKU, barcode or vehicle compatibility. Add make, model, year range and engine fitments to each product. Use Manage parts to maintain product prices and stock details.',
       'Suppliers': 'Search by supplier name or code. Add a supplier before creating a purchase invoice, maintain their contact details, and deactivate records you no longer use.',
       'Sales Invoice': 'Create a sales invoice, select the customer, add invoice lines and review totals before saving. Check the invoice status after saving.',
       'Purchase Invoice': 'Create a purchase invoice, select the supplier, add the bill lines and review totals before saving.',
@@ -353,7 +366,7 @@ class _DashboardPageState extends State<DashboardPage> {
     );
     controller.dispose();
     if (result == null || result.trim().isEmpty || !mounted) return;
-    final all = ['Home', 'Customers', 'Suppliers', 'Sales Invoice', 'Purchase Invoice', 'Products', 'Warehouses', 'Stock On Hand', 'Stock Movements', 'Budgeting', 'Budget', 'Setup', 'Users & Access', 'Fiscal Year', 'Accounting Period', ..._categories['Accounting']!.map((e) => e.label)];
+    final all = ['Home', 'Customers', 'Vehicles', 'Suppliers', 'Sales Invoice', 'Purchase Invoice', 'Parts Catalogue', 'Products', 'Warehouses', 'Stock On Hand', 'Stock Movements', 'Budgeting', 'Budget', 'Setup', 'Users & Access', 'Fiscal Year', 'Accounting Period', ..._categories['Accounting']!.map((e) => e.label)];
     final match = all.where((e) => e.toLowerCase().contains(result.toLowerCase())).firstOrNull;
     if (match == 'Budgeting') {
       _selectPage('Budget');
