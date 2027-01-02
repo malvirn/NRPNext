@@ -361,7 +361,7 @@ class _WorkshopPageState extends State<WorkshopPage> with SingleTickerProviderSt
               Row(children: [
                 Expanded(child: Text('Vehicle inspection', style: Theme.of(ctx).textTheme.titleMedium)),
                 if (_canWrite && inspections.isEmpty && job['status'] != 'completed' && job['status'] != 'collected' && job['status'] != 'cancelled')
-                  TextButton.icon(onPressed: () => _addInspectionChecklist(job), icon: const Icon(Icons.playlist_add), label: const Text('Add checklist')),
+                  TextButton.icon(onPressed: () { Navigator.pop(ctx); _addInspectionChecklist(job); }, icon: const Icon(Icons.playlist_add), label: const Text('Add checklist')),
               ]),
               if (inspections.isEmpty) const Text('No inspection items recorded yet. Add the standard checklist to start the vehicle inspection.'),
               ...inspections.map((item) => ListTile(
@@ -429,7 +429,6 @@ class _WorkshopPageState extends State<WorkshopPage> with SingleTickerProviderSt
         }
       }
       await Supabase.instance.client.from('workshop_job_card_inspections').insert(rows);
-      if (mounted) Navigator.of(context, rootNavigator: true).pop();
       await _refresh();
       _message('Vehicle inspection checklist added.');
     } catch (error) {
