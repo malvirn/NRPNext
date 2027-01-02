@@ -260,7 +260,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists workshop_technicians_tenant_immutable on public.workshop_technicians;
 create trigger workshop_technicians_tenant_immutable
