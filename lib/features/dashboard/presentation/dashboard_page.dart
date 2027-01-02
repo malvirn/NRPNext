@@ -51,6 +51,7 @@ const _categories = <String, List<_NavItem>>{
     _NavItem('Goods Receipts', CupertinoIcons.archivebox),
     _NavItem('Stock Adjustments', CupertinoIcons.slider_horizontal_3),
     _NavItem('Customer Returns', CupertinoIcons.arrow_left),
+    _NavItem('Supplier Returns', CupertinoIcons.arrow_uturn_left),
     _NavItem('Purchase Invoice', CupertinoIcons.cart),
   ],
   'Stock': [
@@ -199,7 +200,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     permissions: widget.permissions,
                     purchase: false,
                   )
-                : ['Purchase Orders', 'Goods Receipts', 'Stock Adjustments', 'Customer Returns'].contains(_page)
+                : ['Purchase Orders', 'Goods Receipts', 'Stock Adjustments', 'Customer Returns', 'Supplier Returns'].contains(_page)
                     ? ProcurementPage(
                         organisationId: widget.organisation['id'] as String,
                         currencyCode: widget.organisation['base_currency'] as String? ?? 'USD',
@@ -340,7 +341,8 @@ class _DashboardPageState extends State<DashboardPage> {
       'Purchase Orders': 'Create draft purchase orders, submit them for approval, and track approval and receipt status.',
       'Goods Receipts': 'Receive approved purchase orders into an active warehouse. Posting a receipt updates stock through an atomic database workflow.',
       'Stock Adjustments': 'Record a physical count with a reason, obtain approval, then post the adjustment to the stock ledger.',
-      'Customer Returns': 'Review customer return records and their approval status.',
+      'Customer Returns': 'Create returns against posted invoices, obtain approval, restore returned stock and create a credit journal for accounting approval.',
+      'Supplier Returns': 'Create returns against posted supplier bills, obtain approval, remove returned stock and create a supplier debit journal for accounting approval.',
       'Suppliers': 'Search by supplier name or code. Add a supplier before creating a purchase invoice, maintain their contact details, and deactivate records you no longer use.',
       'Sales Invoice': 'Create a sales invoice, select the customer, add invoice lines and review totals before saving. Check the invoice status after saving.',
       'Purchase Invoice': 'Create a purchase invoice, select the supplier, add the bill lines and review totals before saving.',
