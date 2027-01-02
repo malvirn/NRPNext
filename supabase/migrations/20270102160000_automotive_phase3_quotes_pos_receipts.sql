@@ -649,7 +649,7 @@ begin
     raise exception 'Select a customer for an unpaid or partially paid sale';
   end if;
   if coalesce(p_payment_amount,0)>0 then
-    if p_payment_method not in ('cash','card','bank_transfer','mobile_money','wallet','other') then
+    if p_payment_method is null or p_payment_method not in ('cash','card','bank_transfer','mobile_money','wallet','other') then
       raise exception 'Select a valid payment method';
     end if;
     if not exists (select 1 from public.accounts a where a.id=p_payment_account_id
