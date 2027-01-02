@@ -199,7 +199,8 @@ class _AutomotiveVehiclesPageState extends State<AutomotiveVehiclesPage> {
 
   Future<void> _edit(_VehicleData data, {Map<String, dynamic>? vehicle}) async {
     if (!_canWrite || _busy) return;
-    if (data.customers.isEmpty) {
+    final activeCustomers = data.customers.where((c) => c['is_active'] == true).toList();
+    if (vehicle == null && activeCustomers.isEmpty) {
       _message('Add an active customer before registering a vehicle.');
       return;
     }
@@ -211,8 +212,7 @@ class _AutomotiveVehiclesPageState extends State<AutomotiveVehiclesPage> {
     final engine = TextEditingController(text: vehicle?['engine_number'] as String? ?? '');
     final notes = TextEditingController(text: vehicle?['notes'] as String? ?? '');
     final form = GlobalKey<FormState>();
-    String customerId = vehicle?['customer_id'] as String? ??
-        data.customers.firstWhere((c) => c['is_active'] == true, orElse: () => data.customers.first)['id'] as String;
+    String customerId = vehicle?['customer_id'] as String? ?? activeCustomers.first['id'] as String;
     final availableCustomers = data.customers.where((c) =>
         c['is_active'] == true || c['id'] == customerId).toList();
     final values = await showDialog<Map<String, dynamic>>(
