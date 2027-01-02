@@ -20,6 +20,7 @@ import '../../budgeting/presentation/budget_page.dart';
 import '../../stock/presentation/stock_page.dart';
 import '../../automotive/presentation/automotive_pages.dart';
 import '../../automotive/presentation/workshop_page.dart';
+import '../../automotive/presentation/sales_operations_page.dart';
 
 class _NavItem {
   const _NavItem(this.label, this.icon);
@@ -38,7 +39,10 @@ const _categories = <String, List<_NavItem>>{
   'Sales': [
     _NavItem('Customers', CupertinoIcons.person_2),
     _NavItem('Vehicles', CupertinoIcons.car),
+    _NavItem('Quotations', CupertinoIcons.doc_text_search),
+    _NavItem('Point of Sale', CupertinoIcons.cart),
     _NavItem('Sales Invoice', CupertinoIcons.doc_text),
+    _NavItem('Receipts', CupertinoIcons.receipt),
   ],
   'Purchases': [
     _NavItem('Suppliers', CupertinoIcons.cube_box),
@@ -175,6 +179,14 @@ class _DashboardPageState extends State<DashboardPage> {
                       )
                 : _page == 'Suppliers'
                     ? CustomerSupplierPage(organisationId: widget.organisation['id'] as String, purchase: true, permissions: widget.permissions)
+                : ['Quotations', 'Point of Sale', 'Receipts'].contains(_page)
+                    ? SalesOperationsPage(
+                        organisationId: widget.organisation['id'] as String,
+                        currencyCode: widget.organisation['base_currency'] as String? ?? 'USD',
+                        permissions: widget.permissions,
+                        initialTab: _page == 'Point of Sale' ? 1 : (_page == 'Receipts' ? 2 : 0),
+                        onOpenInvoices: () => _selectPage('Sales Invoice'),
+                      )
                 : _page == 'Sales Invoice'
                 ? InvoicePage(
                     organisationId: widget.organisation['id'] as String,
