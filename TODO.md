@@ -47,20 +47,20 @@ Last updated: 2027-01-02
    - Inspect adjustment status constraints, triggers and posting rules before proposing the migration.
    - Do not directly insert into `stock_movements` or update `stock_balances`.
 
-5. Banking and Taxes
+4. Banking and Taxes
    - Inspect existing bank, journal, tax, account and RLS models.
    - Implement real bank accounts, transactions, reconciliation and tax workflows only where supported by existing schema and verified rules.
    - Do not create fake transactions, rates or balances.
 
-6. HR
+5. HR
    - Inspect employee, contract, department, leave and permission models.
    - Implement employee workflows with restricted handling of personal information.
 
-7. Payroll
+6. Payroll
    - Do not calculate or post payroll until the product owner confirms Zimbabwe statutory rules and effective dates, pay frequencies, overtime, allowances, deductions and currencies.
    - Never invent statutory rates or deductions.
 
-8. Remaining Setup
+7. Remaining Setup
    - Add organisation profile, branches, currencies, tax configuration and other setup screens only after confirming the live schema, permissions and RLS.
 
 ## Schema change approval
