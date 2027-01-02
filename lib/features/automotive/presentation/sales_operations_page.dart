@@ -487,7 +487,7 @@ class _SalesData{
 class _SetupNotice extends StatelessWidget{
   const _SetupNotice();
   @override Widget build(BuildContext context)=>Center(child:Padding(padding:const EdgeInsets.all(28),child:Column(mainAxisSize:MainAxisSize.min,children:[
-    const Icon(Icons.database_outlined,size:42),const SizedBox(height:12),
+    const Icon(Icons.storage_outlined,size:42),const SizedBox(height:12),
     Text('Automotive database setup required',style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:8),
     const Text('Review and apply Phase 1 Vehicles, Phase 2 Workshop and Phase 3 Quotations / POS migrations in order. Database changes are never applied automatically.',textAlign:TextAlign.center),
   ])));
