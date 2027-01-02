@@ -39,10 +39,10 @@ const _categories = <String, List<_NavItem>>{
   'Sales': [
     _NavItem('Customers', CupertinoIcons.person_2),
     _NavItem('Vehicles', CupertinoIcons.car),
-    _NavItem('Quotations', CupertinoIcons.doc_text_search),
+    _NavItem('Quotations', CupertinoIcons.doc_text),
     _NavItem('Point of Sale', CupertinoIcons.cart),
     _NavItem('Sales Invoice', CupertinoIcons.doc_text),
-    _NavItem('Receipts', CupertinoIcons.receipt),
+    _NavItem('Receipts', CupertinoIcons.doc_text),
   ],
   'Purchases': [
     _NavItem('Suppliers', CupertinoIcons.cube_box),
