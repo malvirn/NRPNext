@@ -13,6 +13,8 @@ Last updated: 2027-01-02
 - Sales exposes Customers and Vehicles. Vehicles supports customer-linked registration, make, model, year, VIN, engine number, search, edit and deactivate/reactivate.
 - Stock exposes Parts Catalogue alongside Products, Warehouses, Stock On Hand and Stock Movements. Parts Catalogue searches SKU, barcode, name, description and recorded vehicle compatibility; inventory-authorised users can add/remove make, model, year-range and engine fitments.
 - Phase 1 schema migration `20270102090000_automotive_phase1_vehicles_and_fitments.sql` creates tenant-scoped customer vehicles and product fitments with RLS and permission checks. It is committed for review only and has not been applied to production. Vehicles and fitment search require that migration to be approved and applied.
+- Automotive Phase 2 is implemented on main: Workshop exposes Job Cards and Technicians. Job cards link customers and vehicles, capture reported faults, odometer and arrival fuel level, support technician assignment and promised dates, and track controlled workflow states from received through diagnosis, authorisation, repair, completion and collection. Each job card supports a standard multi-area vehicle inspection checklist with good, attention, failed and not-checked results.
+- Phase 2 migration `20270102120000_automotive_phase2_workshop.sql` adds the workshop technician, job card and inspection tables, tenant-scoped foreign keys, status-transition validation, RLS and the `workshop.write` permission. It depends on the Phase 1 vehicle migration and is committed for review only. Neither migration has been applied to production. Existing organisation administrators receive the new permission when the migration is applied; other staff can be granted it through Users & Access.
 - Currently exposed workspace groups: Overview, Sales, Purchases, Stock, Accounting, Budgeting and Setup. Banking, Taxes and HR & Payroll remain hidden until their workflows are complete.
 - Customers and Suppliers remain available with list, debounced search, add, edit, deactivate/reactivate and invoice selection.
 - Budgeting uses the existing `budgets` and `budget_lines` tables. It supports draft creation, account/period lines, line edits, approval and closing. Writes require `accounting.manage`. No database schema change was needed.
@@ -28,9 +30,9 @@ Last updated: 2027-01-02
 
 ## Remaining implementation order
 
-1. Approve and apply the Phase 1 automotive migration
-   - Review `supabase/migrations/20270102090000_automotive_phase1_vehicles_and_fitments.sql` against the target Supabase schema.
-   - Apply only after owner approval, then test vehicle and fitment CRUD with real organisation-scoped accounts.
+1. Approve and apply the automotive Phase 1 and Phase 2 migrations in order
+   - Review `supabase/migrations/20270102090000_automotive_phase1_vehicles_and_fitments.sql` and `supabase/migrations/20270102120000_automotive_phase2_workshop.sql` against the target Supabase schema.
+   - Apply Phase 1 first, then Phase 2, only after owner approval. Test vehicle, fitment, technician, job-card and inspection CRUD with real organisation-scoped accounts.
 
 2. Finish and verify the shell
    - Confirm all Flutter tests, Dart analysis, Linux/Windows CI and Android APK build pass on the latest `main` commit.
@@ -66,7 +68,7 @@ Last updated: 2027-01-02
 
 ## Schema change approval
 
-- The automotive Phase 1 migration is proposed in the repository for owner review only. It has not been applied.
+- The automotive Phase 1 and Phase 2 migrations are proposed in the repository for owner review only. Neither has been applied.
 - No migration is proposed for the current shell, Budgeting, Products, Warehouses or Stock On Hand screens.
 - Before any future schema change, show the exact SQL migration, constraints, indexes, triggers and RLS policy changes for approval. Do not apply it until approved.
 - The stock adjustment RLS defect and POS stock-posting requirements are recorded for review only. Neither has been changed.
