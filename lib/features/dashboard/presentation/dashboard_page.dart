@@ -136,7 +136,7 @@ class _DashboardPageState extends State<DashboardPage> {
       key: _scaffoldKey,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: null,
-      extendBody: false,
+      extendBody: true,
       drawer: compact
           ? Drawer(
               width: 272,
@@ -153,10 +153,14 @@ class _DashboardPageState extends State<DashboardPage> {
           : null,
       bottomNavigationBar: _FloatingActions(
         atHome: _page == 'Home',
+        showMenu: compact || _sidebarCollapsed,
         onHome: () => _selectPage('Home'),
         onSearch: () => _showSearch(context),
         onNotifications: () => _showNotifications(context),
         onTheme: _toggleTheme,
+        onMenu: () => compact
+            ? _scaffoldKey.currentState?.openDrawer()
+            : setState(() => _sidebarCollapsed = false),
       ),
       body: Stack(
         children: [
@@ -296,22 +300,6 @@ class _DashboardPageState extends State<DashboardPage> {
           ),
         ],
       ))),
-          if (compact || _sidebarCollapsed)
-            Positioned(
-              top: 8,
-              left: 8,
-              child: SafeArea(
-                child: Material(
-                  color: Theme.of(context).colorScheme.surface.withValues(alpha: .88),
-                  shape: const CircleBorder(),
-                  child: IconButton(
-                    tooltip: 'Open navigation',
-                    onPressed: () => compact ? _scaffoldKey.currentState?.openDrawer() : setState(() => _sidebarCollapsed = false),
-                    icon: const Icon(CupertinoIcons.line_horizontal_3),
-                  ),
-                ),
-              ),
-            ),
           Positioned(
             top: 8,
             right: 8,
@@ -465,93 +453,107 @@ class _Backdrop extends StatelessWidget {
   const _Backdrop();
 
   @override
-  Widget build(BuildContext context) {
-    final ink = Theme.of(context).colorScheme.onSurface;
-    Widget blob(Alignment at, double size) => Align(
-          alignment: at,
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: ink.withValues(alpha: .12)),
-          ),
-        );
-    return IgnorePointer(
-      child: Stack(children: [blob(Alignment.topLeft, 260), blob(Alignment.bottomLeft, 200), blob(Alignment.bottomRight, 240)]),
-    );
-  }
+  Widget build(BuildContext context) => const SizedBox.expand();
 }
 
 class _FloatingActions extends StatelessWidget {
   const _FloatingActions({
     required this.atHome,
+    required this.showMenu,
     required this.onHome,
     required this.onSearch,
     required this.onNotifications,
     required this.onTheme,
+    required this.onMenu,
   });
 
   final bool atHome;
+  final bool showMenu;
   final VoidCallback onHome;
   final VoidCallback onSearch;
   final VoidCallback onNotifications;
   final VoidCallback onTheme;
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-        top: false,
-        minimum: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-        child: SizedBox(
-          height: 60,
-          child: Material(
-            type: MaterialType.transparency,
-            child: Row(children: [
-              _FooterAction(icon: atHome ? CupertinoIcons.house_fill : CupertinoIcons.house, label: 'Home', onTap: onHome),
-              _FooterAction(icon: CupertinoIcons.search, label: 'Search', onTap: onSearch),
-              _FooterAction(icon: CupertinoIcons.bell, label: 'Notifications', onTap: onNotifications),
-              ValueListenableBuilder<ThemeMode>(
-                valueListenable: BizFloTheme.mode,
-                builder: (context, mode, _) => _FooterAction(
-                  icon: mode == ThemeMode.dark
-                      ? CupertinoIcons.moon
-                      : mode == ThemeMode.light
-                          ? CupertinoIcons.sun_max
-                          : CupertinoIcons.circle_lefthalf_fill,
-                  label: 'Theme',
-                  onTap: onTheme,
-                ),
-              ),
-            ]),
-          ),
-        ),
-      );
-}
-
-class _FooterAction extends StatelessWidget {
-  const _FooterAction({required this.icon, required this.label, required this.onTap});
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
+  final VoidCallback onMenu;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Expanded(
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(12, 0, 12, 10),
       child: Center(
-        child: Semantics(
-          button: true,
-          label: label,
-          child: Tooltip(
-            message: label,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(40),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
             child: Material(
-              color: scheme.surface,
-              shape: const CircleBorder(),
-              elevation: 6,
-              shadowColor: Colors.black45,
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: onTap,
-                child: SizedBox.square(dimension: 52, child: Icon(icon, size: 26, color: scheme.onSurface)),
+              color: scheme.surface.withValues(alpha: .92),
+              elevation: 12,
+              shadowColor: Colors.black26,
+              shape: const StadiumBorder(),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _FooterAction(icon: CupertinoIcons.house, label: 'Home', selected: atHome, onTap: onHome),
+                    _FooterAction(icon: CupertinoIcons.search, label: 'Search', onTap: onSearch),
+                    _FooterAction(icon: CupertinoIcons.bell, label: 'Notifications', onTap: onNotifications),
+                    ValueListenableBuilder<ThemeMode>(
+                      valueListenable: BizFloTheme.mode,
+                      builder: (context, mode, _) => _FooterAction(
+                        icon: mode == ThemeMode.dark
+                            ? CupertinoIcons.moon
+                            : mode == ThemeMode.light
+                                ? CupertinoIcons.sun_max
+                                : CupertinoIcons.circle_lefthalf_fill,
+                        label: 'Theme',
+                        onTap: onTheme,
+                      ),
+                    ),
+                    if (showMenu)
+                      _FooterAction(icon: CupertinoIcons.line_horizontal_3, label: 'Menu', onTap: onMenu),
+                  ],
+                ),
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FooterAction extends StatelessWidget {
+  const _FooterAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.selected = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: label,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: Material(
+          color: selected ? scheme.onSurface.withValues(alpha: .09) : Colors.transparent,
+          shape: const StadiumBorder(),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: onTap,
+            child: SizedBox(
+              width: 52,
+              height: 46,
+              child: Icon(icon, size: 23, color: selected ? scheme.primary : scheme.onSurfaceVariant),
             ),
           ),
         ),

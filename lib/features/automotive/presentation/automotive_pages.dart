@@ -28,120 +28,224 @@ class _AutomotiveDashboardPageState extends State<AutomotiveDashboardPage> {
     _summary = _load();
   }
 
-  Future<_AutomotiveSummary> _load() async {
-    try {
-      final db = Supabase.instance.client;
-      Future<int> count(String table) async {
-        final rows = await db.from(table).select('id').eq('organization_id', widget.organisationId);
-        return rows.length;
-      }
+  String _day(DateTime value) => '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
 
-      final results = await Future.wait<int>([
-        count('customers').catchError((_) => -1),
-        count('products').catchError((_) => -1),
-        count('customer_vehicles').catchError((_) => -1),
-        count('stock_balances').catchError((_) => -1),
-        count('workshop_job_cards').catchError((_) => -1),
-      ]);
-      return _AutomotiveSummary(
-        customers: results[0],
-        parts: results[1],
-        vehicles: results[2],
-        stockBalances: results[3],
-        jobCards: results[4],
-      );
-    } catch (_) {
-      return const _AutomotiveSummary(customers: -1, parts: -1, vehicles: -1, stockBalances: -1, jobCards: -1);
+  Future<_AutomotiveSummary> _load() async {
+    final db = Supabase.instance.client;
+    final since = DateTime.now().subtract(const Duration(days: 6));
+    final from = _day(since);
+    final results = await Future.wait<dynamic>([
+      db.from('customers').select('id').eq('organization_id', widget.organisationId),
+      db.from('products').select('id').eq('organization_id', widget.organisationId),
+      db.from('customer_vehicles').select('id').eq('organization_id', widget.organisationId),
+      db.from('stock_balances').select('id').eq('organization_id', widget.organisationId),
+      db.from('workshop_job_cards').select('id,status').eq('organization_id', widget.organisationId),
+      db.from('sales_invoices').select('issue_date,grand_total').eq('organization_id', widget.organisationId).eq('status', 'posted').gte('issue_date', from),
+      db.from('customer_payments').select('paid_at,amount').eq('organization_id', widget.organisationId).eq('status', 'posted').gte('paid_at', since.toUtc().toIso8601String()),
+      db.from('expenses').select('expense_date,amount').eq('organization_id', widget.organisationId).eq('status', 'paid').gte('expense_date', from),
+    ]);
+    final sales = List<double>.filled(7, 0);
+    final cashIn = List<double>.filled(7, 0);
+    final cashOut = List<double>.filled(7, 0);
+    for (final row in results[5] as List) {
+      final date = DateTime.tryParse(row['issue_date']?.toString() ?? '');
+      if (date != null) {
+        final index = DateTime(date.year, date.month, date.day).difference(DateTime(since.year, since.month, since.day)).inDays;
+        if (index >= 0 && index < 7) sales[index] += _number(row['grand_total']);
+      }
     }
+    for (final row in results[6] as List) {
+      final date = DateTime.tryParse(row['paid_at']?.toString() ?? '');
+      if (date != null) {
+        final index = DateTime(date.year, date.month, date.day).difference(DateTime(since.year, since.month, since.day)).inDays;
+        if (index >= 0 && index < 7) cashIn[index] += _number(row['amount']);
+      }
+    }
+    for (final row in results[7] as List) {
+      final date = DateTime.tryParse(row['expense_date']?.toString() ?? '');
+      if (date != null) {
+        final index = DateTime(date.year, date.month, date.day).difference(DateTime(since.year, since.month, since.day)).inDays;
+        if (index >= 0 && index < 7) cashOut[index] += _number(row['amount']);
+      }
+    }
+    final jobs = List<Map<String, dynamic>>.from(results[4]);
+    final statuses = <String, int>{};
+    for (final job in jobs) {
+      final status = job['status']?.toString() ?? 'unknown';
+      statuses[status] = (statuses[status] ?? 0) + 1;
+    }
+    return _AutomotiveSummary(
+      customers: (results[0] as List).length,
+      parts: (results[1] as List).length,
+      vehicles: (results[2] as List).length,
+      stockBalances: (results[3] as List).length,
+      jobCards: jobs.length,
+      sales: sales,
+      cashIn: cashIn,
+      cashOut: cashOut,
+      jobStatuses: statuses,
+    );
   }
 
+  double _number(dynamic value) => value is num ? value.toDouble() : double.tryParse('$value') ?? 0;
   void _refresh() => setState(() => _summary = _load());
 
   @override
   Widget build(BuildContext context) => RefreshIndicator(
-        onRefresh: () async => _refresh(),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(22, 26, 22, 36),
-          children: [
-            Text('Automotive workspace', style: Theme.of(context).textTheme.headlineMedium),
-            const SizedBox(height: 5),
-            Text(widget.organisationName, style: Theme.of(context).textTheme.bodyMedium),
-            const SizedBox(height: 20),
-            FutureBuilder<_AutomotiveSummary>(
-              future: _summary,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
-                  return const LinearProgressIndicator();
-                }
-                if (snapshot.hasError) {
-                  return Card(child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('Workspace summary is unavailable'),
-                      Text(friendlyErrorMessage(snapshot.error!)),
-                      TextButton(onPressed: _refresh, child: const Text('Retry')),
-                    ]),
-                  ));
-                }
-                final data = snapshot.data!;
-                final stats = [
-                  _SummaryTile('Customers', data.customers, Icons.people_outline, 'Customers'),
-                  _SummaryTile('Vehicles', data.vehicles, Icons.directions_car_outlined, 'Vehicles'),
-                  _SummaryTile('Parts', data.parts, Icons.build_outlined, 'Parts Catalogue'),
-                  _SummaryTile('Stock records', data.stockBalances, Icons.inventory_2_outlined, 'Stock On Hand'),
-                  _SummaryTile('Workshop jobs', data.jobCards, Icons.car_repair_outlined, 'Job Cards'),
-                ];
-                return LayoutBuilder(builder: (context, constraints) {
-                  final columns = constraints.maxWidth > 900 ? 4 : constraints.maxWidth > 560 ? 2 : 1;
-                  return GridView.count(
-                    crossAxisCount: columns,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                    childAspectRatio: columns == 1 ? 1.8 : 1.65,
-                    children: stats.map((item) => Card(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () => widget.onOpen(item.destination),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                            Icon(item.icon, size: 25, color: Theme.of(context).colorScheme.primary),
-                            Text(item.value < 0 ? '—' : item.value.toString(), style: Theme.of(context).textTheme.headlineMedium),
-                            Text(item.label, style: Theme.of(context).textTheme.bodyMedium),
-                          ]),
-                        ),
-                      ),
-                    )).toList(),
-                  );
-                });
-              },
-            ),
-            const SizedBox(height: 22),
-            Text('Quick actions', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 12),
-            Wrap(spacing: 10, runSpacing: 10, children: [
-              _Action('Register a vehicle', Icons.add_road, () => widget.onOpen('Vehicles')),
-              _Action('Open job card', Icons.car_repair_outlined, () => widget.onOpen('Job Cards')),
-              _Action('Find a spare part', Icons.search, () => widget.onOpen('Parts Catalogue')),
-              _Action('Manage customers', Icons.people_outline, () => widget.onOpen('Customers')),
-              _Action('Manage stock', Icons.inventory_2_outlined, () => widget.onOpen('Products')),
+    onRefresh: () async => _refresh(),
+    child: FutureBuilder<_AutomotiveSummary>(
+      future: _summary,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return Center(child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Text('Workspace summary is unavailable'),
+              Text(friendlyErrorMessage(snapshot.error!)),
+              TextButton(onPressed: _refresh, child: const Text('Retry')),
             ]),
-            const SizedBox(height: 22),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(Icons.info_outline, color: Theme.of(context).colorScheme.primary),
-                  const SizedBox(width: 12),
-                  const Expanded(child: Text('Customer vehicles and parts compatibility are connected to the workshop. Phase 2 adds technician assignments, repair job cards and vehicle inspections.')),
-                ]),
+          ));
+        }
+        final data = snapshot.data!;
+        final stats = [
+          _SummaryTile('Customers', data.customers, Icons.people_outline, 'Customers'),
+          _SummaryTile('Vehicles', data.vehicles, Icons.directions_car_outlined, 'Vehicles'),
+          _SummaryTile('Parts', data.parts, Icons.build_outlined, 'Parts Catalogue'),
+          _SummaryTile('Workshop jobs', data.jobCards, Icons.car_repair_outlined, 'Job Cards'),
+        ];
+        return LayoutBuilder(builder: (context, constraints) {
+          final compact = constraints.maxWidth < 620;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 100),
+            children: [
+              Row(children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Overview', style: Theme.of(context).textTheme.headlineMedium),
+                  Text(widget.organisationName, style: Theme.of(context).textTheme.bodySmall),
+                ])),
+                IconButton(tooltip: 'Refresh overview', onPressed: _refresh, icon: const Icon(Icons.refresh)),
+              ]),
+              const SizedBox(height: 10),
+              GridView.count(
+                crossAxisCount: compact ? 2 : 4,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+                childAspectRatio: compact ? 1.9 : 2.15,
+                children: stats.map((item) => Card(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => widget.onOpen(item.destination),
+                    child: Padding(
+                      padding: const EdgeInsets.all(11),
+                      child: Row(children: [
+                        Icon(item.icon, size: 22, color: Theme.of(context).colorScheme.primary),
+                        const SizedBox(width: 8),
+                        Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(item.value.toString(), style: Theme.of(context).textTheme.titleLarge),
+                          Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+                        ])),
+                      ]),
+                    ),
+                  ),
+                )).toList(),
               ),
-            ),
-          ],
-        ),
-      );
+              const SizedBox(height: 10),
+              _DashboardChart(title: 'Sales · last 7 days', values: data.sales, labels: _weekLabels(), suffix: ''),
+              const SizedBox(height: 8),
+              _DashboardChart(title: 'Cash flow · received vs paid', values: List.generate(7, (i) => data.cashIn[i] - data.cashOut[i]), labels: _weekLabels(), suffix: ''),
+              const SizedBox(height: 8),
+              _JobStatusCard(statuses: data.jobStatuses),
+              const SizedBox(height: 12),
+              Text('Quick actions', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                _Action('New quotation', Icons.request_quote_outlined, () => widget.onOpen('Quotations')),
+                _Action('Open job card', Icons.car_repair_outlined, () => widget.onOpen('Job Cards')),
+                _Action('Find a spare part', Icons.search, () => widget.onOpen('Parts Catalogue')),
+                _Action('Register vehicle', Icons.add_road, () => widget.onOpen('Vehicles')),
+              ]),
+            ],
+          );
+        });
+      },
+    ),
+  );
+
+  List<String> _weekLabels() {
+    final today = DateTime.now();
+    return List.generate(7, (i) {
+      final d = today.subtract(Duration(days: 6 - i));
+      return const ['M', 'T', 'W', 'T', 'F', 'S', 'S'][d.weekday - 1];
+    });
+  }
+}
+
+class _DashboardChart extends StatelessWidget {
+  const _DashboardChart({required this.title, required this.values, required this.labels, this.suffix = ''});
+  final String title;
+  final List<double> values;
+  final List<String> labels;
+  final String suffix;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxValue = values.fold<double>(0, (m, v) => v.abs() > m ? v.abs() : m);
+    final color = Theme.of(context).colorScheme.primary;
+    return Card(child: Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        SizedBox(height: 48, child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: List.generate(values.length, (i) {
+            final height = maxValue == 0 ? 3.0 : (values[i].abs() / maxValue * 36).clamp(3.0, 36.0);
+            return Expanded(child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                Container(height: height, decoration: BoxDecoration(color: color.withValues(alpha: values[i] < 0 ? .42 : .85), borderRadius: BorderRadius.circular(4))),
+                const SizedBox(height: 3),
+                Text(labels[i], style: Theme.of(context).textTheme.labelSmall),
+              ]),
+            ));
+          }),
+        )),
+      ]),
+    ));
+  }
+}
+
+class _JobStatusCard extends StatelessWidget {
+  const _JobStatusCard({required this.statuses});
+  final Map<String, int> statuses;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = statuses.values.fold<int>(0, (sum, value) => sum + value);
+    final entries = statuses.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    return Card(child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Job card status', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        if (total == 0) const Text('No job cards yet', style: TextStyle(fontSize: 12)),
+        ...entries.take(4).map((entry) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(children: [
+            Expanded(child: Text(entry.key.replaceAll('_', ' '), style: Theme.of(context).textTheme.bodySmall)),
+            Text('${entry.value}', style: Theme.of(context).textTheme.labelMedium),
+            const SizedBox(width: 8),
+            SizedBox(width: 70, child: LinearProgressIndicator(value: total == 0 ? 0 : entry.value / total, minHeight: 5)),
+          ]),
+        )),
+      ]),
+    ));
+  }
 }
 
 class AutomotiveVehiclesPage extends StatefulWidget {
@@ -684,12 +788,16 @@ class _AutomotivePartsCataloguePageState extends State<AutomotivePartsCatalogueP
 }
 
 class _AutomotiveSummary {
-  const _AutomotiveSummary({required this.customers, required this.parts, required this.vehicles, required this.stockBalances, required this.jobCards});
+  const _AutomotiveSummary({required this.customers, required this.parts, required this.vehicles, required this.stockBalances, required this.jobCards, required this.sales, required this.cashIn, required this.cashOut, required this.jobStatuses});
   final int customers;
   final int parts;
   final int vehicles;
   final int stockBalances;
   final int jobCards;
+  final List<double> sales;
+  final List<double> cashIn;
+  final List<double> cashOut;
+  final Map<String, int> jobStatuses;
 }
 
 class _SummaryTile {
