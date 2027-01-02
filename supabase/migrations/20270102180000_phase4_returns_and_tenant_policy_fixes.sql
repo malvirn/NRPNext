@@ -105,6 +105,8 @@ begin
  end if;
 end $$;
 
+create unique index if not exists supplier_bill_items_id_org_uq on public.supplier_bill_items(id,organization_id);
+
 create table if not exists public.supplier_returns (
  id uuid primary key default gen_random_uuid(),
  organization_id uuid not null references public.organizations(id) on delete cascade,
