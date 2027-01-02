@@ -331,6 +331,7 @@ begin
     return jsonb_build_object('invoice_id',v_invoice_id,'already_converted',true);
   end if;
   if v_quote.status<>'accepted' then raise exception 'Only accepted quotations can be converted'; end if;
+  if v_quote.grand_total<=0 then raise exception 'Quotation total must be greater than zero before conversion'; end if;
   if v_quote.valid_until is not null and v_quote.valid_until<current_date then
     raise exception 'Expired quotations cannot be converted';
   end if;
@@ -449,7 +450,6 @@ create or replace function public.apply_pos_stock_sale(
   p_warehouse_id uuid,
   p_product_id uuid,
   p_quantity numeric,
-  p_unit_cost numeric,
   p_idempotency_key uuid,
   p_reference_id uuid,
   p_notes text
@@ -463,12 +463,13 @@ declare
   v_existing public.stock_movements%rowtype;
   v_balance public.stock_balances%rowtype;
   v_new_qty numeric(20,4);
+  v_unit_cost numeric(20,4);
 begin
   if v_user_id is null then raise exception 'Authentication required' using errcode='28000'; end if;
   if not private.has_org_permission(p_organization_id,'sales.pos') then
     raise exception 'Point of Sale permission required' using errcode='42501';
   end if;
-  if p_idempotency_key is null or p_quantity is null or p_quantity<=0 or p_unit_cost is null or p_unit_cost<0 then
+  if p_idempotency_key is null or p_quantity is null or p_quantity<=0 then
     raise exception 'Invalid POS stock movement values';
   end if;
   select * into v_existing from public.stock_movements
@@ -496,6 +497,7 @@ begin
   select * into v_balance from public.stock_balances
   where organization_id=p_organization_id and warehouse_id=p_warehouse_id and product_id=p_product_id
   for update;
+  v_unit_cost:=v_balance.average_cost;
   v_new_qty:=v_balance.quantity_on_hand-p_quantity;
   if v_new_qty<v_balance.quantity_reserved then
     raise exception 'Insufficient available stock. On hand %, reserved %, requested %',
@@ -505,7 +507,7 @@ begin
     organization_id,warehouse_id,product_id,movement_type,quantity_delta,unit_cost,
     reference_type,reference_id,idempotency_key,notes,created_by
   ) values(
-    p_organization_id,p_warehouse_id,p_product_id,'sale',-p_quantity,p_unit_cost,
+    p_organization_id,p_warehouse_id,p_product_id,'sale',-p_quantity,v_unit_cost,
     'pos_sale',p_reference_id,p_idempotency_key,p_notes,v_user_id
   ) returning * into v_existing;
   update public.stock_balances set quantity_on_hand=v_new_qty,updated_at=now() where id=v_balance.id;
@@ -699,19 +701,15 @@ begin
   -- Lock and deduct tracked products in a stable product order to avoid checkout deadlocks.
   for v_stock in
     select p.id as product_id,
-      sum((x.value->>'quantity')::numeric) as quantity,
-      max(coalesce(sb.average_cost,p.cost_price,0)) as unit_cost
+      sum((x.value->>'quantity')::numeric) as quantity
     from jsonb_array_elements(p_lines) as x(value)
     join public.products p on p.id=(x.value->>'product_id')::uuid
       and p.organization_id=p_organization_id and p.is_active and p.track_stock
-    left join public.stock_balances sb on sb.organization_id=p.organization_id
-      and sb.product_id=p.id and sb.warehouse_id=p_warehouse_id
     group by p.id
     order by p.id
   loop
     perform public.apply_pos_stock_sale(
       p_organization_id,p_warehouse_id,v_stock.product_id,v_stock.quantity,
-      coalesce(v_stock.unit_cost,0),
       md5(p_idempotency_key::text||':stock:'||v_stock.product_id::text)::uuid,
       v_invoice_id,'POS sale '||v_invoice_number
     );
@@ -800,7 +798,7 @@ revoke all on function public.save_quotation_draft(uuid,uuid,uuid,uuid,date,date
 revoke all on function public.set_quotation_status(uuid,uuid,text) from public,anon;
 revoke all on function public.convert_quotation_to_invoice(uuid,uuid,uuid,date,date) from public,anon;
 revoke all on function public.post_pos_journal(uuid,uuid) from public,anon,authenticated;
-revoke all on function public.apply_pos_stock_sale(uuid,uuid,uuid,numeric,numeric,uuid,uuid,text) from public,anon,authenticated;
+revoke all on function public.apply_pos_stock_sale(uuid,uuid,uuid,numeric,uuid,uuid,text) from public,anon,authenticated;
 revoke all on function public.process_pos_sale(uuid,uuid,uuid,uuid,uuid,uuid,jsonb,uuid,numeric,text,uuid,text,text) from public,anon;
 grant execute on function public.save_quotation_draft(uuid,uuid,uuid,uuid,date,date,text,text,uuid,uuid,jsonb,uuid) to authenticated;
 grant execute on function public.set_quotation_status(uuid,uuid,text) to authenticated;
