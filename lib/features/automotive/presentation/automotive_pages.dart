@@ -41,15 +41,17 @@ class _AutomotiveDashboardPageState extends State<AutomotiveDashboardPage> {
         count('products').catchError((_) => -1),
         count('customer_vehicles').catchError((_) => -1),
         count('stock_balances').catchError((_) => -1),
+        count('workshop_job_cards').catchError((_) => -1),
       ]);
       return _AutomotiveSummary(
         customers: results[0],
         parts: results[1],
         vehicles: results[2],
         stockBalances: results[3],
+        jobCards: results[4],
       );
     } catch (_) {
-      return const _AutomotiveSummary(customers: -1, parts: -1, vehicles: -1, stockBalances: -1);
+      return const _AutomotiveSummary(customers: -1, parts: -1, vehicles: -1, stockBalances: -1, jobCards: -1);
     }
   }
 
@@ -87,6 +89,7 @@ class _AutomotiveDashboardPageState extends State<AutomotiveDashboardPage> {
                   _SummaryTile('Vehicles', data.vehicles, Icons.directions_car_outlined, 'Vehicles'),
                   _SummaryTile('Parts', data.parts, Icons.build_outlined, 'Parts Catalogue'),
                   _SummaryTile('Stock records', data.stockBalances, Icons.inventory_2_outlined, 'Stock On Hand'),
+                  _SummaryTile('Workshop jobs', data.jobCards, Icons.car_repair_outlined, 'Job Cards'),
                 ];
                 return LayoutBuilder(builder: (context, constraints) {
                   final columns = constraints.maxWidth > 900 ? 4 : constraints.maxWidth > 560 ? 2 : 1;
@@ -120,6 +123,7 @@ class _AutomotiveDashboardPageState extends State<AutomotiveDashboardPage> {
             const SizedBox(height: 12),
             Wrap(spacing: 10, runSpacing: 10, children: [
               _Action('Register a vehicle', Icons.add_road, () => widget.onOpen('Vehicles')),
+              _Action('Open job card', Icons.car_repair_outlined, () => widget.onOpen('Job Cards')),
               _Action('Find a spare part', Icons.search, () => widget.onOpen('Parts Catalogue')),
               _Action('Manage customers', Icons.people_outline, () => widget.onOpen('Customers')),
               _Action('Manage stock', Icons.inventory_2_outlined, () => widget.onOpen('Products')),
@@ -131,7 +135,7 @@ class _AutomotiveDashboardPageState extends State<AutomotiveDashboardPage> {
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Icon(Icons.info_outline, color: Theme.of(context).colorScheme.primary),
                   const SizedBox(width: 12),
-                  const Expanded(child: Text('Phase 1 connects customer vehicles to the parts catalogue. Workshop job cards, quotations and counter sales will build on these records in the next phases.')),
+                  const Expanded(child: Text('Customer vehicles and parts compatibility are connected to the workshop. Phase 2 adds technician assignments, repair job cards and vehicle inspections.')),
                 ]),
               ),
             ),
@@ -680,11 +684,12 @@ class _AutomotivePartsCataloguePageState extends State<AutomotivePartsCatalogueP
 }
 
 class _AutomotiveSummary {
-  const _AutomotiveSummary({required this.customers, required this.parts, required this.vehicles, required this.stockBalances});
+  const _AutomotiveSummary({required this.customers, required this.parts, required this.vehicles, required this.stockBalances, required this.jobCards});
   final int customers;
   final int parts;
   final int vehicles;
   final int stockBalances;
+  final int jobCards;
 }
 
 class _SummaryTile {
