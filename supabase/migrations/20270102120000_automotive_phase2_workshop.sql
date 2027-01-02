@@ -206,6 +206,7 @@ create table if not exists public.workshop_job_card_inspections (
   updated_at timestamptz not null default now(),
   constraint workshop_inspection_area_nonempty check (length(trim(inspection_area)) > 0),
   constraint workshop_inspection_item_nonempty check (length(trim(inspection_item)) > 0),
+  constraint workshop_inspections_item_uq unique (organization_id, job_card_id, inspection_area, inspection_item),
   constraint workshop_inspection_job_fk foreign key (organization_id, job_card_id)
     references public.workshop_job_cards (organization_id, id) on delete cascade
 );
