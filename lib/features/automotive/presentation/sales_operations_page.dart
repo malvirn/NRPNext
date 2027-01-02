@@ -86,8 +86,9 @@ class _SalesOperationsPageState extends State<SalesOperationsPage> with SingleTi
         'p_sales_account_id':result.salesAccount,'p_tax_account_id':result.taxAccount,
         'p_lines':result.lines,'p_idempotency_key':quote==null?(_quoteDraftKey??=_uuid.v4()):null,
       });
+      await _refresh();
       _quoteDraftKey=null;
-      await _refresh();_message('Quotation draft saved.');
+      _message('Quotation draft saved.');
     }catch(e){_message('Could not save quotation: '+friendlyErrorMessage(e));}
     finally{if(mounted)setState(()=>_busy=false);}
   }
@@ -218,8 +219,9 @@ class _SalesOperationsPageState extends State<SalesOperationsPage> with SingleTi
       final r=Map<String,dynamic>.from(result as Map);
       final total=_n(r['grand_total']),amount=_n(r['amount_paid']);
       final invoice=r['invoice_number'].toString(),receipt=r['receipt_number']?.toString();
+      await _refresh();
       _posRequestKey=null;
-      _cart.clear();_payment.text='0';await _refresh();
+      _cart.clear();_payment.text='0';
       if(!mounted)return;
       await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
         title:const Text('Sale completed'),
