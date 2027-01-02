@@ -121,6 +121,7 @@ declare
   v_job_customer_id uuid;
   v_currency text;
   v_line jsonb;
+  v_stock record;
   v_line_no integer:=0;
   v_product_id uuid;
   v_qty numeric(20,4);
@@ -683,7 +684,7 @@ begin
     v_price:=(v_line->>'unit_price')::numeric;
     v_discount:=coalesce(nullif(v_line->>'discount_amount','')::numeric,0);
     v_rate:=coalesce(nullif(v_line->>'tax_rate','')::numeric,0);
-    select p.name,p.track_stock into v_product_name,v_track_stock
+    select p.name into v_product_name
     from public.products p where p.id=v_product_id and p.organization_id=p_organization_id and p.is_active;
     v_description:=coalesce(nullif(trim(v_line->>'description'),''),v_product_name);
     v_net:=round(v_qty*v_price-v_discount,4);
@@ -695,18 +696,27 @@ begin
       p_organization_id,v_invoice_id,v_line_no,v_product_id,p_sales_account_id,v_description,
       v_qty,v_price,v_discount,v_rate,v_net+v_tax
     );
-    if v_track_stock then
-      select coalesce(sb.average_cost,p.cost_price,0) into v_unit_cost
-      from public.products p
-      left join public.stock_balances sb on sb.organization_id=p.organization_id
-        and sb.product_id=p.id and sb.warehouse_id=p_warehouse_id
-      where p.id=v_product_id and p.organization_id=p_organization_id;
-      perform public.apply_pos_stock_sale(
-        p_organization_id,p_warehouse_id,v_product_id,v_qty,
-        coalesce(v_unit_cost,0),md5(p_idempotency_key::text||':stock:'||v_line_no::text)::uuid,
-        v_invoice_id,'POS sale '||v_invoice_number
-      );
-    end if;
+  end loop;
+
+  -- Lock and deduct tracked products in a stable product order to avoid checkout deadlocks.
+  for v_stock in
+    select p.id as product_id,
+      sum((x.value->>'quantity')::numeric) as quantity,
+      max(coalesce(sb.average_cost,p.cost_price,0)) as unit_cost
+    from jsonb_array_elements(p_lines) as x(value)
+    join public.products p on p.id=(x.value->>'product_id')::uuid
+      and p.organization_id=p_organization_id and p.is_active and p.track_stock
+    left join public.stock_balances sb on sb.organization_id=p.organization_id
+      and sb.product_id=p.id and sb.warehouse_id=p_warehouse_id
+    group by p.id
+    order by p.id
+  loop
+    perform public.apply_pos_stock_sale(
+      p_organization_id,p_warehouse_id,v_stock.product_id,v_stock.quantity,
+      coalesce(v_stock.unit_cost,0),
+      md5(p_idempotency_key::text||':stock:'||v_stock.product_id::text)::uuid,
+      v_invoice_id,'POS sale '||v_invoice_number
+    );
   end loop;
 
   insert into public.journals (
