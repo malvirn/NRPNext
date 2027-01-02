@@ -22,6 +22,7 @@ class _SalesOperationsPageState extends State<SalesOperationsPage> with SingleTi
   String _query='',_method='cash';
   String? _warehouseId,_customerId,_salesAccountId,_receivableAccountId,_paymentAccountId;
   bool _busy=false;
+  String? _quoteDraftKey,_posRequestKey;
   bool get _canQuote=>widget.permissions.contains('sales.write');
   bool get _canPos=>widget.permissions.contains('sales.pos');
 
@@ -83,8 +84,9 @@ class _SalesOperationsPageState extends State<SalesOperationsPage> with SingleTi
         'p_issue_date':_date(result.issue),'p_valid_until':result.valid==null?null:_date(result.valid!),
         'p_currency_code':widget.currencyCode,'p_notes':result.notes,
         'p_sales_account_id':result.salesAccount,'p_tax_account_id':result.taxAccount,
-        'p_lines':result.lines,'p_idempotency_key':quote==null?_uuid.v4():null,
+        'p_lines':result.lines,'p_idempotency_key':quote==null?(_quoteDraftKey??=_uuid.v4()):null,
       });
+      _quoteDraftKey=null;
       await _refresh();_message('Quotation draft saved.');
     }catch(e){_message('Could not save quotation: '+friendlyErrorMessage(e));}
     finally{if(mounted)setState(()=>_busy=false);}
@@ -208,13 +210,14 @@ class _SalesOperationsPageState extends State<SalesOperationsPage> with SingleTi
       final result=await Supabase.instance.client.rpc('process_pos_sale',params:{
         'p_organization_id':widget.organisationId,'p_warehouse_id':warehouse,'p_customer_id':_customerId,
         'p_sales_account_id':sales,'p_receivable_account_id':receivable,'p_tax_account_id':null,
-        'p_lines':lines,'p_idempotency_key':_uuid.v4(),'p_payment_amount':paid,
+        'p_lines':lines,'p_idempotency_key':(_posRequestKey??=_uuid.v4()),'p_payment_amount':paid,
         'p_payment_method':paid>0?_method:null,'p_payment_account_id':paid>0?paymentAccount:null,
         'p_reference_number':null,'p_notes':null,
       });
       final r=Map<String,dynamic>.from(result as Map);
       final total=_n(r['grand_total']),amount=_n(r['amount_paid']);
       final invoice=r['invoice_number'].toString(),receipt=r['receipt_number']?.toString();
+      _posRequestKey=null;
       _cart.clear();_payment.text='0';await _refresh();
       if(!mounted)return;
       await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
@@ -268,7 +271,7 @@ class _SalesOperationsPageState extends State<SalesOperationsPage> with SingleTi
           ...d.customers.map((c)=>DropdownMenuItem<String?>(value:c['id'] as String,child:Text(c['name'] as String)))],
         onChanged:_busy?null:(v)=>setState(()=>_customerId=v)),
       const SizedBox(height:10),
-      TextField(controller:_search,onChanged:(v)=>setState(()=>_query=v.trim().toLowerCase()),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Search or scan barcode / SKU')),
+      TextField(controller:_search,onChanged:(v)=>setState(()=>_query=v.trim().toLowerCase()),onSubmitted:(value){final code=value.trim().toLowerCase();final match=d.products.where((p)=>(p['barcode']?.toString().toLowerCase()==code)||(p['sku']?.toString().toLowerCase()==code)).firstOrNull;if(match!=null){_changeCart(d,match,1,warehouse);_search.clear();setState(()=>_query='');}},decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Search or scan barcode / SKU and press Enter')),
       const SizedBox(height:8),
       if(products.isEmpty)const _Empty(title:'No matching products',message:'Try a product name, SKU or barcode.')
       else ...products.map((p){
