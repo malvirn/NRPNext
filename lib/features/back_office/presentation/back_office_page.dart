@@ -4,8 +4,9 @@ import 'package:uuid/uuid.dart';
 import '../../../core/friendly_error.dart';
 
 class BackOfficePage extends StatefulWidget {
-  const BackOfficePage({super.key, required this.organisationId, required this.permissions, required this.initialSection});
+  const BackOfficePage({super.key, required this.organisationId, required this.currencyCode, required this.permissions, required this.initialSection});
   final String organisationId;
+  final String currencyCode;
   final Set<String> permissions;
   final String initialSection;
   @override State<BackOfficePage> createState() => _BackOfficePageState();
@@ -41,17 +42,21 @@ class _BackOfficePageState extends State<BackOfficePage> {
 
   Future<void> addBank() async {
     if (!canAccounting) return;
+    final accounts = maps(await db.from('accounts').select('id,code,name').eq('organization_id',widget.organisationId).eq('account_type','asset').eq('is_active',true).order('code'));
+    if (accounts.isEmpty) { message('Create an active bank or cash asset account in Chart of Accounts first.'); return; }
+    String accountId = accounts.first['id'] as String;
     final name = TextEditingController(), bank = TextEditingController(), masked = TextEditingController(), balance = TextEditingController(text:'0');
     final form = GlobalKey<FormState>();
     final values = await showDialog<List<String>>(context:context,builder:(c)=>AlertDialog(title:const Text('Add bank account'),content:Form(key:form,child:Column(mainAxisSize:MainAxisSize.min,children:[
       TextFormField(controller:name,decoration:const InputDecoration(labelText:'Account label'),validator:(v)=>(v??'').trim().isEmpty?'Required':null),
       TextFormField(controller:bank,decoration:const InputDecoration(labelText:'Bank name'),validator:(v)=>(v??'').trim().isEmpty?'Required':null),
       TextFormField(controller:masked,decoration:const InputDecoration(labelText:'Masked account number')),
+      DropdownButtonFormField<String>(initialValue:accountId,decoration:const InputDecoration(labelText:'Linked chart account'),items:accounts.map((a)=>DropdownMenuItem(value:a['id'] as String,child:Text(a['code'].toString()+' · '+a['name'].toString()))).toList(),onChanged:(v)=>accountId=v??accountId),
       TextFormField(controller:balance,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Opening balance'),validator:(v)=>number(v)>=0?null:'Invalid balance'),
-    ])),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),FilledButton(onPressed:()=>form.currentState!.validate()?Navigator.pop(c,[name.text,bank.text,masked.text,balance.text]):null,child:const Text('Save'))]));
+    ])),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),FilledButton(onPressed:()=>form.currentState!.validate()?Navigator.pop(c,[name.text,bank.text,masked.text,balance.text,accountId]):null,child:const Text('Save'))]));
     name.dispose(); bank.dispose(); masked.dispose(); balance.dispose();
     if(values==null)return;
-    await run(()async{await db.from('bank_accounts').insert({'organization_id':widget.organisationId,'name':values[0].trim(),'bank_name':values[1].trim(),'account_number_masked':values[2].trim().isEmpty?null:values[2].trim(),'currency_code':'USD','opening_balance':number(values[3]),'is_active':true});},'Bank account saved.');
+    await run(()async{await db.from('bank_accounts').insert({'organization_id':widget.organisationId,'name':values[0].trim(),'bank_name':values[1].trim(),'account_number_masked':values[2].trim().isEmpty?null:values[2].trim(),'currency_code':widget.currencyCode,'opening_balance':number(values[3]),'account_id':values[4],'is_active':true});},'Bank account saved.');
   }
 
   Future<void> addTax() async {
