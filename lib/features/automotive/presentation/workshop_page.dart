@@ -157,7 +157,8 @@ class _WorkshopPageState extends State<WorkshopPage> with SingleTickerProviderSt
     if (!_canWrite || _busy) return;
     final activeCustomers = data.customers.where((c) => c['is_active'] == true || c['id'] == job?['customer_id']).toList();
     final activeVehicles = data.vehicles.where((v) =>
-        v['is_active'] == true || v['id'] == job?['vehicle_id']).toList();
+        (v['is_active'] == true || v['id'] == job?['vehicle_id']) &&
+        activeCustomers.any((c) => c['id'] == v['customer_id'])).toList();
     if (activeCustomers.isEmpty || activeVehicles.isEmpty) {
       _message('Add an active customer and register their vehicle before opening a job card.');
       return;
@@ -167,7 +168,7 @@ class _WorkshopPageState extends State<WorkshopPage> with SingleTickerProviderSt
     final workPerformed = TextEditingController(text: job?['work_performed'] as String? ?? '');
     final odometer = TextEditingController(text: job?['odometer_km']?.toString() ?? '');
     final form = GlobalKey<FormState>();
-    String customerId = job?['customer_id'] as String? ?? activeCustomers.first['id'] as String;
+    String customerId = job?['customer_id'] as String? ?? activeVehicles.first['customer_id'] as String;
     String vehicleId = job?['vehicle_id'] as String? ??
         activeVehicles.firstWhere((v) => v['customer_id'] == customerId, orElse: () => activeVehicles.first)['id'] as String;
     String? technicianId = job?['assigned_technician_id'] as String?;
