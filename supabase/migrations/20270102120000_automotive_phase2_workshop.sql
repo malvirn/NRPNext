@@ -26,7 +26,7 @@ begin
 end;
 $;
 
--- Grant workshop management to existing organisation administrators.
+-- Grant workshop management to existing organisation owners so they can delegate it through Users & Access.
 insert into public.role_permissions (organization_id, role_id, permission_id)
 select r.organization_id, r.id, p.id
 from public.roles r
@@ -37,7 +37,7 @@ where exists (
   join public.permissions existing_permission on existing_permission.id = rp.permission_id
   where rp.organization_id = r.organization_id
     and rp.role_id = r.id
-    and existing_permission.code = 'members.manage'
+    and existing_permission.code = 'organization.delete'
 )
 on conflict do nothing;
 
