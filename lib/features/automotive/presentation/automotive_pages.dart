@@ -333,7 +333,14 @@ class _AutomotiveVehiclesPageState extends State<AutomotiveVehiclesPage> {
             const Text('Keep each vehicle connected to its customer and service history.'),
           ])),
           if (_canWrite) FilledButton.icon(
-            onPressed: _busy ? null : () => _data.then((data) => _edit(data)),
+            onPressed: _busy ? null : () async {
+              try {
+                final data = await _data;
+                await _edit(data);
+              } catch (error) {
+                _message('Vehicle registration is unavailable: ${friendlyErrorMessage(error)}');
+              }
+            },
             icon: const Icon(Icons.add),
             label: const Text('Register vehicle'),
           ),
