@@ -13,7 +13,7 @@ set name = excluded.name,
     description = excluded.description;
 
 -- Make tenant identity explicit for composite foreign keys used by workshop records.
-do $
+do $$
 begin
   if not exists (
     select 1 from pg_constraint
@@ -24,7 +24,7 @@ begin
       add constraint customer_vehicles_org_id_uq unique (organization_id, id);
   end if;
 end;
-$;
+$$;
 
 -- Grant workshop management to existing organisation owners so they can delegate it through Users & Access.
 insert into public.role_permissions (organization_id, role_id, permission_id)
@@ -253,7 +253,7 @@ create or replace function public.prevent_workshop_tenant_move()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   if new.organization_id is distinct from old.organization_id then
     raise exception 'Workshop records cannot be moved between organisations.';
