@@ -8,10 +8,12 @@ class WorkshopPage extends StatefulWidget {
     super.key,
     required this.organisationId,
     required this.permissions,
+    this.initialTab = 0,
   });
 
   final String organisationId;
   final Set<String> permissions;
+  final int initialTab;
 
   @override
   State<WorkshopPage> createState() => _WorkshopPageState();
@@ -28,7 +30,7 @@ class _WorkshopPageState extends State<WorkshopPage> with SingleTickerProviderSt
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 2, vsync: this);
+    _tabs = TabController(length: 2, vsync: this, initialIndex: widget.initialTab);
     _data = _load();
   }
 
