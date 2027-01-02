@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/friendly_error.dart';
+import 'quick_add.dart';
 
 class WorkshopPage extends StatefulWidget {
   const WorkshopPage({
@@ -161,18 +162,13 @@ class _WorkshopPageState extends State<WorkshopPage> with SingleTickerProviderSt
     final activeVehicles = data.vehicles.where((v) =>
         (v['is_active'] == true || v['id'] == job?['vehicle_id']) &&
         activeCustomers.any((c) => c['id'] == v['customer_id'])).toList();
-    if (activeCustomers.isEmpty || activeVehicles.isEmpty) {
-      _message('Add an active customer and register their vehicle before opening a job card.');
-      return;
-    }
     final concern = TextEditingController(text: job?['customer_concern'] as String? ?? '');
     final diagnosis = TextEditingController(text: job?['diagnosis'] as String? ?? '');
     final workPerformed = TextEditingController(text: job?['work_performed'] as String? ?? '');
     final odometer = TextEditingController(text: job?['odometer_km']?.toString() ?? '');
     final form = GlobalKey<FormState>();
-    String customerId = job?['customer_id'] as String? ?? activeVehicles.first['customer_id'] as String;
-    String vehicleId = job?['vehicle_id'] as String? ??
-        activeVehicles.firstWhere((v) => v['customer_id'] == customerId, orElse: () => activeVehicles.first)['id'] as String;
+    String? customerId = job?['customer_id'] as String? ?? (activeVehicles.isEmpty ? null : activeVehicles.first['customer_id'] as String);
+    String? vehicleId = job?['vehicle_id'] as String?;
     String? technicianId = job?['assigned_technician_id'] as String?;
     String? fuel = job?['fuel_level'] as String?;
     DateTime? promised = job?['promised_at'] == null ? null : DateTime.tryParse(job!['promised_at'].toString());
@@ -182,6 +178,22 @@ class _WorkshopPageState extends State<WorkshopPage> with SingleTickerProviderSt
         final customerVehicles = activeVehicles.where((v) => v['customer_id'] == customerId).toList();
         if (customerVehicles.isNotEmpty && !customerVehicles.any((v) => v['id'] == vehicleId)) {
           vehicleId = customerVehicles.first['id'] as String;
+        }
+        Future<void> quickAdd({String? forCustomer}) async {
+          final added = await showQuickAdd(ctx, organisationId: widget.organisationId, customerId: forCustomer, withVehicle: true);
+          if (added == null || !ctx.mounted) return;
+          refresh(() {
+            final customer = added.customer;
+            final vehicle = added.vehicle;
+            if (customer != null) {
+              activeCustomers.add(customer);
+              customerId = customer['id'] as String;
+            }
+            if (vehicle != null) {
+              activeVehicles.add(vehicle);
+              vehicleId = vehicle['id'] as String;
+            }
+          });
         }
         return AlertDialog(
           title: Text(job == null ? 'Open workshop job card' : 'Edit job card'),
@@ -195,6 +207,11 @@ class _WorkshopPageState extends State<WorkshopPage> with SingleTickerProviderSt
                 items: activeCustomers.map((c) => DropdownMenuItem(value: c['id'] as String, child: Text(c['name'] as String? ?? 'Customer'))).toList(),
                 onChanged: (v) => refresh(() { customerId = v ?? customerId; }),
               ),
+              Wrap(children: [
+                TextButton.icon(onPressed: () => quickAdd(), icon: const Icon(Icons.person_add_alt), label: const Text('New customer')),
+                if (customerId != null)
+                  TextButton.icon(onPressed: () => quickAdd(forCustomer: customerId), icon: const Icon(Icons.directions_car_outlined), label: const Text('New vehicle')),
+              ]),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 value: customerVehicles.any((v) => v['id'] == vehicleId) ? vehicleId : null,

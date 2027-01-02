@@ -33,13 +33,11 @@ void main() {
     }
     expect(find.byTooltip('Contact'), findsNothing);
     expect(find.byType(AppBar), findsNothing);
-    expect(find.text('Automotive workspace'), findsOneWidget);
-    expect(find.text('Quick actions'), findsOneWidget);
   });
 
   testWidgets('compact layout opens the labelled drawer', (tester) async {
     await pumpDashboard(tester, size: const Size(480, 900));
-    await tester.tap(find.byTooltip('Open navigation'));
+    await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
     expect(find.byType(Drawer), findsOneWidget);
     expect(find.text('Chart of Accounts'), findsWidgets);

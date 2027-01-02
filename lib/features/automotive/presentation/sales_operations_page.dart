@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 import '../../../core/friendly_error.dart';
+import 'quick_add.dart';
 
 class SalesOperationsPage extends StatefulWidget {
   const SalesOperationsPage({super.key,required this.organisationId,required this.currencyCode,required this.permissions,required this.onOpenInvoices,this.initialTab=0});
@@ -72,6 +73,7 @@ class _SalesOperationsPageState extends State<SalesOperationsPage> with SingleTi
     }
     if(!mounted)return;
     final result=await showDialog<_QuoteResult>(context:context,barrierDismissible:false,builder:(_)=>_QuoteEditor(
+      organisationId:widget.organisationId,
       currency:widget.currencyCode,customers:d.customers,jobs:d.jobs.where((j)=>!['cancelled','collected'].contains(j['status'])).toList(),
       products:d.products,income:_accounts(d,'income',false),tax:_accounts(d,'liability',false),quote:quote,lines:lines,
     ));
@@ -399,10 +401,11 @@ class _SalesOperationsPageState extends State<SalesOperationsPage> with SingleTi
 }
 
 class _QuoteEditor extends StatefulWidget {
-  const _QuoteEditor({required this.currency,required this.customers,required this.jobs,required this.products,required this.income,required this.tax,required this.lines,this.quote});
+  const _QuoteEditor({required this.organisationId,required this.currency,required this.customers,required this.jobs,required this.products,required this.income,required this.tax,required this.lines,this.quote});
   final String currency;
   final List<Map<String,dynamic>> customers,jobs,products,income,tax,lines;
   final Map<String,dynamic>? quote;
+  final String organisationId;
   @override State<_QuoteEditor> createState()=>_QuoteEditorState();
 }
 class _QuoteEditorState extends State<_QuoteEditor>{
@@ -447,6 +450,12 @@ class _QuoteEditorState extends State<_QuoteEditor>{
     content:SizedBox(width:560,child:Form(key:_form,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
       DropdownButtonFormField<String>(value:_customer,isExpanded:true,decoration:const InputDecoration(labelText:'Customer'),
         items:widget.customers.map((c)=>DropdownMenuItem(value:c['id'] as String,child:Text(c['name'] as String))).toList(),onChanged:(v)=>setState((){_customer=v;if(_job!=null&&!widget.jobs.any((j)=>j['id']==_job&&j['customer_id']==v)){_job=null;}})),
+      Align(alignment:Alignment.centerLeft,child:TextButton.icon(icon:const Icon(Icons.person_add_alt),label:const Text('New customer'),onPressed:()async{
+        final added=await showQuickAdd(context,organisationId:widget.organisationId);
+        final customer=added?.customer;
+        if(customer==null||!mounted)return;
+        setState((){widget.customers.add(customer);_customer=customer['id'] as String;_job=null;});
+      })),
       const SizedBox(height:8),
       DropdownButtonFormField<String?>(value:_job,isExpanded:true,decoration:const InputDecoration(labelText:'Workshop job card (optional)'),
         items:[const DropdownMenuItem<String?>(value:null,child:Text('No linked job card')),
