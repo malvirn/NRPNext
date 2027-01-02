@@ -1,6 +1,6 @@
-# BizFlo implementation TODO
+# BizFlo Automotive ERP implementation TODO
 
-Last updated: 2026-12-31
+Last updated: 2027-01-02
 
 ## Current checkpoint on main
 
@@ -9,6 +9,10 @@ Last updated: 2026-12-31
 - Contact opens the existing About page and its developer contact details.
 - Notifications reads real `public.notifications` rows for the signed-in recipient and active organisation. Existing RLS restricts recipients to their own notifications. The screen has loading, error, unread/read and empty states. No sample data is created.
 - The sidebar is collapsible on desktop and opens as a drawer on phones. Organisation switching and Sign out are inside it.
+- Automotive Phase 1 is integrated on main: the Home dashboard now shows organisation-scoped customer, vehicle, parts and stock-record counts with quick actions.
+- Sales exposes Customers and Vehicles. Vehicles supports customer-linked registration, make, model, year, VIN, engine number, search, edit and deactivate/reactivate.
+- Stock exposes Parts Catalogue alongside Products, Warehouses, Stock On Hand and Stock Movements. Parts Catalogue searches SKU, barcode, name, description and recorded vehicle compatibility; inventory-authorised users can add/remove make, model, year-range and engine fitments.
+- Phase 1 schema migration `20270102090000_automotive_phase1_vehicles_and_fitments.sql` creates tenant-scoped customer vehicles and product fitments with RLS and permission checks. It is committed for review only and has not been applied to production. Vehicles and fitment search require that migration to be approved and applied.
 - Currently exposed workspace groups: Overview, Sales, Purchases, Stock, Accounting, Budgeting and Setup. Banking, Taxes and HR & Payroll remain hidden until their workflows are complete.
 - Customers and Suppliers remain available with list, debounced search, add, edit, deactivate/reactivate and invoice selection.
 - Budgeting uses the existing `budgets` and `budget_lines` tables. It supports draft creation, account/period lines, line edits, approval and closing. Writes require `accounting.manage`. No database schema change was needed.
@@ -24,40 +28,45 @@ Last updated: 2026-12-31
 
 ## Remaining implementation order
 
-1. Finish and verify the shell
+1. Approve and apply the Phase 1 automotive migration
+   - Review `supabase/migrations/20270102090000_automotive_phase1_vehicles_and_fitments.sql` against the target Supabase schema.
+   - Apply only after owner approval, then test vehicle and fitment CRUD with real organisation-scoped accounts.
+
+2. Finish and verify the shell
    - Confirm all Flutter tests, Dart analysis, Linux/Windows CI and Android APK build pass on the latest `main` commit.
    - Verify footer actions, notification empty/error states, drawer navigation, sidebar collapse, tutorials and scrolling on a Samsung A24.
    - Verify explicit sign-out on the device, including reopening after clearing recent apps.
 
-2. Point of Sale
+3. Point of Sale
    - Build a dedicated POS terminal. The existing Sales Invoice page is an accounting invoice workflow, not a finished POS terminal.
    - The current `submit_sales_invoice` RPC posts the accounting journal but does not deduct stock. POS needs a reviewed database change so invoice posting and stock deduction happen atomically, with warehouse selection, stock availability checks, idempotency and an appropriate cashier permission model.
    - Do not expose the POS link or post invoice and stock in separate non-atomic client requests.
    - No POS migration has been applied.
 
-3. Finish Stock
+4. Finish Stock
    - Add stock adjustments only after correcting the three tenant-isolation RLS policies on `stock_adjustment_items` and implementing a verified draft/request/approval/post flow.
    - Inspect adjustment status constraints, triggers and posting rules before proposing the migration.
    - Do not directly insert into `stock_movements` or update `stock_balances`.
 
-4. Banking and Taxes
+5. Banking and Taxes
    - Inspect existing bank, journal, tax, account and RLS models.
    - Implement real bank accounts, transactions, reconciliation and tax workflows only where supported by existing schema and verified rules.
    - Do not create fake transactions, rates or balances.
 
-5. HR
+6. HR
    - Inspect employee, contract, department, leave and permission models.
    - Implement employee workflows with restricted handling of personal information.
 
-6. Payroll
+7. Payroll
    - Do not calculate or post payroll until the product owner confirms Zimbabwe statutory rules and effective dates, pay frequencies, overtime, allowances, deductions and currencies.
    - Never invent statutory rates or deductions.
 
-7. Remaining Setup
+8. Remaining Setup
    - Add organisation profile, branches, currencies, tax configuration and other setup screens only after confirming the live schema, permissions and RLS.
 
 ## Schema change approval
 
+- The automotive Phase 1 migration is proposed in the repository for owner review only. It has not been applied.
 - No migration is proposed for the current shell, Budgeting, Products, Warehouses or Stock On Hand screens.
 - Before any future schema change, show the exact SQL migration, constraints, indexes, triggers and RLS policy changes for approval. Do not apply it until approved.
 - The stock adjustment RLS defect and POS stock-posting requirements are recorded for review only. Neither has been changed.
