@@ -22,6 +22,7 @@ import '../../automotive/presentation/automotive_pages.dart';
 import '../../automotive/presentation/workshop_page.dart';
 import '../../automotive/presentation/sales_operations_page.dart';
 import '../../procurement/presentation/procurement_page.dart';
+import '../../back_office/presentation/back_office_page.dart';
 
 class _NavItem {
   const _NavItem(this.label, this.icon);
@@ -68,6 +69,16 @@ const _categories = <String, List<_NavItem>>{
     _NavItem('Trial Balance', CupertinoIcons.equal_square),
     _NavItem('Profit and Loss', CupertinoIcons.graph_square),
     _NavItem('Balance Sheet', CupertinoIcons.chart_bar_square),
+  ],
+  'Banking': [
+    _NavItem('Bank Accounts', CupertinoIcons.building_2_fill),
+  ],
+  'Taxes': [
+    _NavItem('Tax Codes', CupertinoIcons.percent),
+  ],
+  'HR & People': [
+    _NavItem('Employees', CupertinoIcons.person_3),
+    _NavItem('Leave', CupertinoIcons.calendar_badge_clock),
   ],
   'Budgeting': [
     _NavItem('Budget', CupertinoIcons.chart_pie),
@@ -253,6 +264,8 @@ class _DashboardPageState extends State<DashboardPage> {
                             permissions: widget.permissions,
                             initialSection: _page,
                           )
+                    : ['Bank Accounts','Tax Codes','Employees','Leave'].contains(_page)
+                        ? BackOfficePage(organisationId: widget.organisation['id'] as String, permissions: widget.permissions, initialSection: _page)
                     : _page == 'Budget'
                         ? BudgetPage(
                             organisationId: widget.organisation['id'] as String,
@@ -331,6 +344,10 @@ class _DashboardPageState extends State<DashboardPage> {
 
   void _showTutorial() {
     const guides = <String, String>{
+      'Bank Accounts': 'Maintain organisation bank accounts and review recorded transactions and reconciliation history.',
+      'Tax Codes': 'Maintain the organisation tax-code register. Configure rates only from approved tax guidance.',
+      'Employees': 'Maintain employee directory records and employment status. Sensitive payroll data is not shown in this register.',
+      'Leave': 'Review and approve employee leave requests.',
       'Accounting': 'Start with Chart of Accounts. Record sales and purchases through their invoice pages. Use Journal Entry for approved adjustments, then review the General Ledger, Trial Balance, Profit and Loss and Balance Sheet.',
       'Home': 'Use the shortcuts to open the accounting workflows available to your organisation. The setup checklist links to the key first steps.',
       'Customers': 'Search by customer name or code. Add a customer before creating a sales invoice, edit their contact details, and deactivate records you no longer use.',
