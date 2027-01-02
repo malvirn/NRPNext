@@ -57,6 +57,12 @@ flutter run
 - Business operations must be sent through their authorised domain RPCs.
 - Do not mark an outbox item as applied until its domain RPC succeeds.
 
+## Automotive Phase 1
+
+The Flutter workspace now includes an automotive dashboard, customer vehicle register and parts catalogue with vehicle-fitment search. The existing Products workflow remains the source for part SKU, barcode, pricing and stock details.
+
+The migration at `supabase/migrations/20270102090000_automotive_phase1_vehicles_and_fitments.sql` adds tenant-scoped customer vehicle and product vehicle-fitment tables, indexes and RLS policies. It is committed for owner review and must be approved and applied manually before vehicle registration and compatibility search can be used against Supabase. No production schema change has been applied by this commit.
+
 ## Current limitations
 
 Automatic offline synchronisation is not available yet. The app stores queued changes locally but does not upload or apply them. The `syncPendingItems` entry point explicitly reports that sync is unavailable, so no pending item is silently marked as applied.
