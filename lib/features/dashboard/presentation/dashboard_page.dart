@@ -52,7 +52,7 @@ const _categories = <String, List<_NavItem>>{
     _NavItem('Goods Receipts', CupertinoIcons.archivebox),
     _NavItem('Stock Adjustments', CupertinoIcons.slider_horizontal_3),
     _NavItem('Customer Returns', CupertinoIcons.arrow_left),
-    _NavItem('Supplier Returns', CupertinoIcons.arrow_uturn_left),
+    _NavItem('Supplier Returns', CupertinoIcons.arrow_left),
     _NavItem('Purchase Invoice', CupertinoIcons.cart),
   ],
   'Stock': [
