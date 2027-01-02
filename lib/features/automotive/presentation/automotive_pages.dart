@@ -204,7 +204,7 @@ class _DashboardChart extends StatelessWidget {
         SizedBox(height: 48, child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: List.generate(values.length, (i) {
-            final height = maxValue == 0 ? 3.0 : (values[i].abs() / maxValue * 36).clamp(3.0, 36.0);
+            final height = maxValue == 0 ? 3.0 : (values[i].abs() / maxValue * 36).clamp(3.0, 36.0).toDouble();
             return Expanded(child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 3),
               child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
