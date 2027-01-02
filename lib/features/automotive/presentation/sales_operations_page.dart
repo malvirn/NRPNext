@@ -138,7 +138,7 @@ class _SalesOperationsPageState extends State<SalesOperationsPage> with SingleTi
     if(!mounted)return;
     final customer=d.customers.where((c)=>c['id']==q['customer_id']).firstOrNull;
     await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-      title:Text(q['quotation_number'] as String???'Quotation'),
+      title:Text(q['quotation_number'] as String? ??'Quotation'),
       content:SizedBox(width:520,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(customer?['name'] as String? ?? 'Walk-in customer'),
         Text('Issued '+q['issue_date'].toString()+' · Valid until '+(q['valid_until']?.toString()??'No expiry')),
@@ -171,9 +171,9 @@ class _SalesOperationsPageState extends State<SalesOperationsPage> with SingleTi
       if(d.quotes.isEmpty)const _Empty(title:'No quotations yet',message:'Create a quotation for a customer or workshop job card.')
       else ...d.quotes.map((q)=>Card(child:ListTile(
         leading:const CircleAvatar(child:Icon(Icons.request_quote_outlined)),
-        title:Text(q['quotation_number'] as String???'Quotation'),
+        title:Text(q['quotation_number'] as String? ??'Quotation'),
         subtitle:Text((customers[q['customer_id']]?['name']??'Walk-in customer').toString()+' · '+q['issue_date'].toString()+'\n'+widget.currencyCode+' '+_money(q['grand_total'])),
-        isThreeLine:true,trailing:_Status(q['status'] as String???'draft'),onTap:()=>_showQuote(d,q),
+        isThreeLine:true,trailing:_Status(q['status'] as String? ??'draft'),onTap:()=>_showQuote(d,q),
       ))),
     ]));
   }
@@ -327,7 +327,7 @@ class _SalesOperationsPageState extends State<SalesOperationsPage> with SingleTi
       itemCount:d.receipts.length,separatorBuilder:(_,__)=>const SizedBox(height:8),itemBuilder:(ctx,i){
         final r=d.receipts[i],invoice=invoices[d.receipts[i]['invoice_id']];
         return Card(child:ListTile(leading:const CircleAvatar(child:Icon(Icons.receipt_long_outlined)),
-          title:Text(r['payment_number'] as String???'Receipt'),
+          title:Text(r['payment_number'] as String? ??'Receipt'),
           subtitle:Text((invoice?['invoice_number']??'Invoice').toString()+' · '+r['paid_at'].toString()+'\n'+r['payment_method'].toString()+' · '+(r['reference_number']??'No reference').toString()),
           isThreeLine:true,trailing:Text(r['currency_code'].toString()+' '+_money(r['amount'])),onTap:()=>_showReceipt(r,invoice),
         ));
@@ -391,14 +391,14 @@ class _QuoteEditorState extends State<_QuoteEditor>{
   String? _customer,_job,_sales,_tax;
   @override void initState(){
     super.initState();
-    _notes=TextEditingController(text:widget.quote?['notes'] as String???'');
+    _notes=TextEditingController(text:widget.quote?['notes'] as String? ??'');
     _issue=DateTime.tryParse(widget.quote?['issue_date'] as String? ?? '')??DateTime.now();
     _valid=DateTime.tryParse(widget.quote?['valid_until'] as String? ?? '')??DateTime.now().add(const Duration(days:7));
     _customer=widget.quote?['customer_id'] as String?;
     _job=widget.quote?['job_card_id'] as String?;
     _sales=widget.income.firstOrNull?['id'] as String?;
     _lines=widget.lines.isEmpty?[_QuoteLine()]:widget.lines.map((x)=>_QuoteLine(
-      product:x['product_id'] as String?,description:x['description'] as String???'',
+      product:x['product_id'] as String?,description:x['description'] as String? ??'',
       quantity:x['quantity'].toString(),price:x['unit_price'].toString(),
       discount:x['discount_amount'].toString(),rate:x['tax_rate'].toString(),
     )).toList();
