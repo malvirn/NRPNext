@@ -202,7 +202,7 @@ create or replace function public.post_sales_return(p_organization_id uuid,p_ret
 returns jsonb language plpgsql security definer set search_path=''
 as $$
 declare v_user uuid:=auth.uid(); v_return public.sales_returns%rowtype; v_invoice public.sales_invoices%rowtype;
- v_item record; v_already numeric(20,4); v_total numeric(20,4):=0; v_count integer:=0;
+ v_item record; v_already numeric(20,4); v_total numeric(20,4):=0; v_count integer:=0; v_line_no integer:=0; v_period uuid;
 begin
  if v_user is null then raise exception 'Authentication required' using errcode='28000'; end if;
  if not private.has_org_permission(p_organization_id,'sales.write') or not private.has_org_permission(p_organization_id,'inventory.write') then
@@ -218,11 +218,11 @@ begin
   from public.sales_return_items sri join public.sales_invoice_items sii on sii.id=sri.invoice_item_id and sii.invoice_id=v_invoice.id and sii.organization_id=p_organization_id
   where sri.return_id=p_return_id and sri.organization_id=p_organization_id order by sri.id
  loop
-  if v_item.product_id is not null then
-   select coalesce(sum(other.quantity),0) into v_already from public.sales_return_items other
+  select coalesce(sum(other.quantity),0) into v_already from public.sales_return_items other
     join public.sales_returns sr on sr.id=other.return_id and sr.organization_id=other.organization_id
     where other.invoice_item_id=v_item.invoice_item_id and other.organization_id=p_organization_id and sr.status='posted' and sr.id<>p_return_id;
-   if v_already+v_item.quantity>v_item.sold_quantity then raise exception 'Return quantity exceeds quantity sold'; end if;
+  if v_already+v_item.quantity>v_item.sold_quantity then raise exception 'Return quantity exceeds quantity sold'; end if;
+  if v_item.product_id is not null then
    perform public.apply_stock_movement(p_organization_id,v_return.warehouse_id,v_item.product_id,'sale_return',v_item.quantity,
     md5(p_return_id::text||':'||v_item.id::text)::uuid,v_item.unit_refund,'sales_return',p_return_id,'Customer return '||v_return.return_number);
   end if;
@@ -233,8 +233,10 @@ begin
  if v_invoice.receivable_account_id is null then raise exception 'Invoice has no receivable account'; end if;
  -- Create a balanced draft credit journal. Accounting approval and posting remain
  -- under the existing journal approval workflow.
- insert into public.journals(organization_id,branch_id,journal_number,journal_type,status,journal_date,reference,description,total_debit,total_credit,idempotency_key,created_by)
- values(p_organization_id,v_invoice.branch_id,'CR-'||v_return.return_number,'sales','draft',current_date,v_return.return_number,'Customer return credit note',v_total,v_total,
+ select id into v_period from public.accounting_periods where organization_id=p_organization_id and status='open' and current_date between starts_on and ends_on limit 1;
+ if v_period is null then raise exception 'An open accounting period is required to create the customer credit note'; end if;
+ insert into public.journals(organization_id,branch_id,period_id,journal_number,journal_type,status,journal_date,reference,description,total_debit,total_credit,idempotency_key,created_by)
+ values(p_organization_id,v_invoice.branch_id,v_period,'CR-'||v_return.return_number,'sales','draft',current_date,v_return.return_number,'Customer return credit note',v_total,v_total,
   md5(p_return_id::text||':credit')::uuid,v_user)
  returning id into v_return.journal_id;
  for v_item in select sii.account_id,sum(sri.line_total) amount from public.sales_return_items sri
@@ -242,11 +244,12 @@ begin
   where sri.return_id=p_return_id and sri.organization_id=p_organization_id group by sii.account_id
  loop
   if v_item.account_id is null then raise exception 'Invoice line is missing its income account'; end if;
+  v_line_no:=v_line_no+1;
   insert into public.journal_lines(organization_id,journal_id,line_number,account_id,description,debit,credit)
-   values(p_organization_id,v_return.journal_id,v_count,v_item.account_id,'Sales return',v_item.amount,0);
+   values(p_organization_id,v_return.journal_id,v_line_no,v_item.account_id,'Sales return',v_item.amount,0);
  end loop;
  insert into public.journal_lines(organization_id,journal_id,line_number,account_id,description,debit,credit,party_type,party_id)
- values(p_organization_id,v_return.journal_id,v_count+1,v_invoice.receivable_account_id,'Customer credit note',0,v_total,'customer',v_invoice.customer_id);
+ values(p_organization_id,v_return.journal_id,v_line_no+1,v_invoice.receivable_account_id,'Customer credit note',0,v_total,'customer',v_invoice.customer_id);
  update public.sales_returns set status='posted',journal_id=v_return.journal_id,return_total=v_total,posted_at=now(),updated_at=now()
  where id=p_return_id and organization_id=p_organization_id;
  return jsonb_build_object('return_id',p_return_id,'journal_id',v_return.journal_id,'return_total',v_total,'posted_items',v_count);
@@ -256,7 +259,7 @@ create or replace function public.post_supplier_return(p_organization_id uuid,p_
 returns jsonb language plpgsql security definer set search_path=''
 as $$
 declare v_user uuid:=auth.uid(); v_return public.supplier_returns%rowtype; v_bill public.supplier_bills%rowtype;
- v_item record; v_already numeric(20,4); v_total numeric(20,4):=0; v_count integer:=0; v_ap uuid; v_inventory uuid;
+ v_item record; v_already numeric(20,4); v_total numeric(20,4):=0; v_count integer:=0; v_ap uuid; v_inventory uuid; v_period uuid;
 begin
  if v_user is null then raise exception 'Authentication required' using errcode='28000'; end if;
  if not private.has_org_permission(p_organization_id,'procurement.write') or not private.has_org_permission(p_organization_id,'inventory.write') then
@@ -283,8 +286,10 @@ begin
   v_total:=v_total+v_item.line_total; v_count:=v_count+1;
  end loop;
  if v_count=0 or v_total<=0 then raise exception 'Supplier return has no value-bearing items'; end if;
- insert into public.journals(organization_id,branch_id,journal_number,journal_type,status,journal_date,reference,description,total_debit,total_credit,idempotency_key,created_by)
- values(p_organization_id,v_bill.branch_id,'SR-'||v_return.return_number,'purchase','draft',current_date,v_return.return_number,'Supplier return debit note',v_total,v_total,
+ select id into v_period from public.accounting_periods where organization_id=p_organization_id and status='open' and current_date between starts_on and ends_on limit 1;
+ if v_period is null then raise exception 'An open accounting period is required to create the supplier debit note'; end if;
+ insert into public.journals(organization_id,branch_id,period_id,journal_number,journal_type,status,journal_date,reference,description,total_debit,total_credit,idempotency_key,created_by)
+ values(p_organization_id,v_bill.branch_id,v_period,'SR-'||v_return.return_number,'purchase','draft',current_date,v_return.return_number,'Supplier return debit note',v_total,v_total,
   md5(p_return_id::text||':debit')::uuid,v_user) returning id into v_return.journal_id;
  insert into public.journal_lines(organization_id,journal_id,line_number,account_id,description,debit,credit,party_type,party_id)
  values(p_organization_id,v_return.journal_id,1,v_ap,'Supplier payable reduction',v_total,0,'supplier',v_bill.supplier_id),
