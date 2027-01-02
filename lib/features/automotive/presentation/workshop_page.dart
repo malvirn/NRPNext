@@ -356,8 +356,8 @@ class _WorkshopPageState extends State<WorkshopPage> with SingleTickerProviderSt
               const Divider(height: 24),
               Row(children: [
                 Expanded(child: Text('Vehicle inspection', style: Theme.of(ctx).textTheme.titleMedium)),
-                if (_canWrite && job['status'] != 'collected' && job['status'] != 'cancelled')
-                  TextButton.icon(onPressed: () => _addInspectionChecklist(job), icon: const Icon(Icons.playlist_add), label: Text(inspections.isEmpty ? 'Add checklist' : 'Add items')),
+                if (_canWrite && inspections.isEmpty && job['status'] != 'completed' && job['status'] != 'collected' && job['status'] != 'cancelled')
+                  TextButton.icon(onPressed: () => _addInspectionChecklist(job), icon: const Icon(Icons.playlist_add), label: const Text('Add checklist')),
               ]),
               if (inspections.isEmpty) const Text('No inspection items recorded yet. Add the standard checklist to start the vehicle inspection.'),
               ...inspections.map((item) => ListTile(
@@ -365,7 +365,7 @@ class _WorkshopPageState extends State<WorkshopPage> with SingleTickerProviderSt
                 contentPadding: EdgeInsets.zero,
                 title: Text(item['inspection_item'] as String),
                 subtitle: Text('${item['inspection_area']} · ${item['notes'] ?? ''}'),
-                trailing: _canWrite ? PopupMenuButton<String>(
+                trailing: _canWrite && job['status'] != 'completed' && job['status'] != 'collected' && job['status'] != 'cancelled' ? PopupMenuButton<String>(
                   tooltip: 'Update inspection result',
                   onSelected: (value) => _updateInspection(item, value),
                   itemBuilder: (_) => const [
