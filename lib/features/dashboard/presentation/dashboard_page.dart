@@ -7,7 +7,6 @@ import '../../../core/friendly_error.dart';
 
 import '../../auth/data/auth_repository.dart';
 import '../../../core/widgets/bizflo_mark.dart';
-import '../../../core/widgets/about_page.dart';
 import '../../../core/theme/bizflo_theme.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../accounting/presentation/accounting_calendar_page.dart';
@@ -152,12 +151,9 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
             )
           : null,
-      bottomNavigationBar: _GlassFooterBar(
+      bottomNavigationBar: _FloatingActions(
         atHome: _page == 'Home',
         onHome: () => _selectPage('Home'),
-        onContact: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const AboutPage()),
-        ),
         onSearch: () => _showSearch(context),
         onNotifications: () => _showNotifications(context),
         onTheme: _toggleTheme,
@@ -485,11 +481,10 @@ class _Backdrop extends StatelessWidget {
   }
 }
 
-class _GlassFooterBar extends StatelessWidget {
-  const _GlassFooterBar({
+class _FloatingActions extends StatelessWidget {
+  const _FloatingActions({
     required this.atHome,
     required this.onHome,
-    required this.onContact,
     required this.onSearch,
     required this.onNotifications,
     required this.onTheme,
@@ -497,7 +492,6 @@ class _GlassFooterBar extends StatelessWidget {
 
   final bool atHome;
   final VoidCallback onHome;
-  final VoidCallback onContact;
   final VoidCallback onSearch;
   final VoidCallback onNotifications;
   final VoidCallback onTheme;
@@ -507,12 +501,11 @@ class _GlassFooterBar extends StatelessWidget {
         top: false,
         minimum: const EdgeInsets.fromLTRB(8, 0, 8, 8),
         child: SizedBox(
-          height: 58,
+          height: 60,
           child: Material(
             type: MaterialType.transparency,
             child: Row(children: [
               _FooterAction(icon: atHome ? CupertinoIcons.house_fill : CupertinoIcons.house, label: 'Home', onTap: onHome),
-              _FooterAction(icon: CupertinoIcons.person_crop_circle, label: 'Contact', onTap: onContact),
               _FooterAction(icon: CupertinoIcons.search, label: 'Search', onTap: onSearch),
               _FooterAction(icon: CupertinoIcons.bell, label: 'Notifications', onTap: onNotifications),
               ValueListenableBuilder<ThemeMode>(
@@ -540,22 +533,31 @@ class _FooterAction extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Expanded(
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Center(
         child: Semantics(
           button: true,
           label: label,
           child: Tooltip(
             message: label,
-            child: InkWell(
-              onTap: onTap,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 7),
-                child: Center(child: Icon(icon, size: 27, color: Theme.of(context).colorScheme.onSurface)),
+            child: Material(
+              color: scheme.surface,
+              shape: const CircleBorder(),
+              elevation: 6,
+              shadowColor: Colors.black45,
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onTap,
+                child: SizedBox.square(dimension: 52, child: Icon(icon, size: 26, color: scheme.onSurface)),
               ),
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _NotificationsSheet extends StatefulWidget {
