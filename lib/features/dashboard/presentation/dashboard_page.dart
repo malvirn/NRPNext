@@ -163,7 +163,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 child: _page == 'Customers'
                 ? CustomerSupplierPage(organisationId: widget.organisation['id'] as String, purchase: false, permissions: widget.permissions)
                 : _page == 'Job Cards' || _page == 'Technicians'
-                    ? WorkshopPage(organisationId: widget.organisation['id'] as String, permissions: widget.permissions)
+                    ? WorkshopPage(organisationId: widget.organisation['id'] as String, permissions: widget.permissions, initialTab: _page == 'Technicians' ? 1 : 0)
                 : _page == 'Vehicles'
                     ? AutomotiveVehiclesPage(organisationId: widget.organisation['id'] as String, permissions: widget.permissions)
                 : _page == 'Parts Catalogue'
