@@ -132,6 +132,13 @@ class _SalesOperationsPageState extends State<SalesOperationsPage> with SingleTi
     finally{if(mounted)setState(()=>_busy=false);}
   }
 
+  bool _quoteExpired(Object? value){
+    final date=DateTime.tryParse(value?.toString()??'');
+    if(date==null)return false;
+    final today=DateTime.now();
+    return DateTime(date.year,date.month,date.day).isBefore(DateTime(today.year,today.month,today.day));
+  }
+
   Future<void> _showQuote(_SalesData d,Map<String,dynamic> q)async{
     List<Map<String,dynamic>> lines=[];
     try{
@@ -156,6 +163,7 @@ class _SalesOperationsPageState extends State<SalesOperationsPage> with SingleTi
         if(_canQuote&&q['status']=='draft')TextButton(onPressed:(){Navigator.pop(ctx);_editQuote(d,quote:q);},child:const Text('Edit')),
         if(_canQuote&&q['status']=='draft')TextButton(onPressed:(){Navigator.pop(ctx);_quoteStatus(q,'sent');},child:const Text('Mark sent')),
         if(_canQuote&&q['status']=='sent')TextButton(onPressed:(){Navigator.pop(ctx);_quoteStatus(q,'rejected');},child:const Text('Reject')),
+        if(_canQuote&&q['status']=='sent'&&_quoteExpired(q['valid_until']))TextButton(onPressed:(){Navigator.pop(ctx);_quoteStatus(q,'expired');},child:const Text('Mark expired')),
         if(_canQuote&&q['status']=='sent')FilledButton(onPressed:(){Navigator.pop(ctx);_quoteStatus(q,'accepted');},child:const Text('Accept')),
         if(_canQuote&&q['status']=='accepted')FilledButton(onPressed:(){Navigator.pop(ctx);_convertQuote(d,q);},child:const Text('Convert to invoice')),
         if(_canQuote&&['draft','sent','accepted'].contains(q['status']))TextButton(onPressed:(){Navigator.pop(ctx);_quoteStatus(q,'cancelled');},child:const Text('Cancel quote')),
