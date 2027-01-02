@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:uuid/uuid.dart';
 import '../../../core/friendly_error.dart';
 
 class BackOfficePage extends StatefulWidget {
@@ -25,7 +24,7 @@ class _BackOfficePageState extends State<BackOfficePage> {
 
   @override void initState() { super.initState(); section = sections.contains(widget.initialSection) ? widget.initialSection : sections.first; data = load(); }
   Future<List<dynamic>> load() => Future.wait<dynamic>([
-    db.from('bank_accounts').select('id,name,bank_name,account_number_masked,currency_code,opening_balance,is_active').eq('organization_id',widget.organisationId).order('name'),
+    db.from('bank_accounts').select('id,name,bank_name,account_number_masked,currency_code,opening_balance,is_active,account_id').eq('organization_id',widget.organisationId).order('name'),
     db.from('bank_transactions').select('id,bank_account_id,transaction_number,transaction_date,direction,amount,description,reconciliation_status').eq('organization_id',widget.organisationId).order('transaction_date',ascending:false).limit(100),
     db.from('bank_reconciliations').select('id,bank_account_id,statement_start,statement_end,difference,status').eq('organization_id',widget.organisationId).order('created_at',ascending:false).limit(50),
     db.from('tax_codes').select('id,code,name,rate,tax_type,is_inclusive,is_active').eq('organization_id',widget.organisationId).order('code'),
@@ -91,13 +90,36 @@ class _BackOfficePageState extends State<BackOfficePage> {
     await run(()async{await db.from('employees').insert({'organization_id':widget.organisationId,'employee_number':values[0].trim(),'first_name':values[1].trim(),'last_name':values[2].trim(),'email':values[3].trim().isEmpty?null:values[3].trim(),'phone':values[4].trim().isEmpty?null:values[4].trim(),'job_title':values[5].trim().isEmpty?null:values[5].trim(),'employment_type':values[6],'employment_status':'active','hire_date':DateTime.now().toIso8601String().substring(0,10)});},'Employee saved.');
   }
 
+  Future<void> reconcileBank(List<Map<String,dynamic>> banks) async {
+    if(!canAccounting)return;
+    if(banks.isEmpty){message('Add a bank account first.');return;}
+    String bankId=banks.first['id'] as String;
+    final closing=TextEditingController();
+    final form=GlobalKey<FormState>();
+    final values=await showDialog<List<String>>(context:context,builder:(c)=>AlertDialog(title:const Text('Compare bank statement'),content:Form(key:form,child:Column(mainAxisSize:MainAxisSize.min,children:[
+      DropdownButtonFormField<String>(initialValue:bankId,decoration:const InputDecoration(labelText:'Bank account'),items:banks.map((b)=>DropdownMenuItem(value:b['id'] as String,child:Text(b['name'].toString()))).toList(),onChanged:(v)=>bankId=v??bankId),
+      TextFormField(controller:closing,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Statement closing balance'),validator:(v)=>double.tryParse(v??'')!=null?null:'Enter a valid balance'),
+    ])),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),FilledButton(onPressed:()=>form.currentState!.validate()?Navigator.pop(c,[bankId,closing.text]):null,child:const Text('Compare'))]));
+    closing.dispose();
+    if(values==null)return;
+    await run(()async{
+      final bank=banks.firstWhere((b)=>b['id']==values[0]);
+      final end=DateTime.now().toIso8601String().substring(0,10);
+      final start=DateTime(DateTime.now().year,DateTime.now().month,1).toIso8601String().substring(0,10);
+      final rows=await db.from('journal_lines').select('debit,credit,journals!inner(journal_date,status)').eq('organization_id',widget.organisationId).eq('account_id',bank['account_id']).eq('journals.status','posted').lte('journals.journal_date',end);
+      final book=number(bank['opening_balance'])+(rows as List).fold<double>(0,(sum,row)=>sum+number(row['debit'])-number(row['credit']));
+      final statement=number(values[1]);
+      await db.from('bank_reconciliations').insert({'organization_id':widget.organisationId,'bank_account_id':values[0],'statement_start':start,'statement_end':end,'statement_closing_balance':statement,'book_closing_balance':book,'difference':statement-book,'status':'draft','prepared_by':db.auth.currentUser?.id});
+    },'Statement comparison saved as a draft. Match and review transactions before completing reconciliation.');
+  }
+
   Future<void> decideLeave(Map<String,dynamic> item,bool approve) async {
     if(!canPeople)return;
     await run(()async{await db.from('leave_requests').update({'status':approve?'approved':'rejected','decided_by':db.auth.currentUser?.id,'decided_at':DateTime.now().toUtc().toIso8601String()}).eq('id',item['id']).eq('organization_id',widget.organisationId).eq('status','pending');},approve?'Leave approved.':'Leave rejected.');
   }
 
   @override Widget build(BuildContext context)=>FutureBuilder<List<dynamic>>(future:data,builder:(context,s)=>Column(children:[
-    Padding(padding:const EdgeInsets.fromLTRB(20,24,20,10),child:Row(children:[Expanded(child:Text(section,style:Theme.of(context).textTheme.headlineMedium)),if(s.hasData&&section=='Bank Accounts'&&canAccounting)FilledButton.icon(onPressed:busy?null:addBank,icon:const Icon(Icons.add),label:const Text('Add account')),if(s.hasData&&section=='Tax Codes'&&canAccounting)FilledButton.icon(onPressed:busy?null:addTax,icon:const Icon(Icons.add),label:const Text('Add tax code')),if(s.hasData&&section=='Employees'&&canPeople)FilledButton.icon(onPressed:busy?null:addEmployee,icon:const Icon(Icons.add),label:const Text('Add employee'))])),
+    Padding(padding:const EdgeInsets.fromLTRB(20,24,20,10),child:Row(children:[Expanded(child:Text(section,style:Theme.of(context).textTheme.headlineMedium)),if(s.hasData&&section=='Bank Accounts'&&canAccounting)FilledButton.icon(onPressed:busy?null:addBank,icon:const Icon(Icons.add),label:const Text('Add account')),if(s.hasData&&section=='Bank Accounts'&&canAccounting)IconButton(tooltip:'Compare statement',onPressed:busy?null:()=>reconcileBank(maps(s.data![0])),icon:const Icon(Icons.fact_check_outlined)),if(s.hasData&&section=='Tax Codes'&&canAccounting)FilledButton.icon(onPressed:busy?null:addTax,icon:const Icon(Icons.add),label:const Text('Add tax code')),if(s.hasData&&section=='Employees'&&canPeople)FilledButton.icon(onPressed:busy?null:addEmployee,icon:const Icon(Icons.add),label:const Text('Add employee'))])),
     SingleChildScrollView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:16),child:Row(children:[for(final x in sections)Padding(padding:const EdgeInsets.only(right:8),child:ChoiceChip(label:Text(x),selected:section==x,onSelected:(_)=>setState(()=>section=x)))])),
     Expanded(child:s.connectionState!=ConnectionState.done?const Center(child:CircularProgressIndicator()):s.hasError?Center(child:Text(friendlyErrorMessage(s.error!))):body(s.data!)),
     if(busy)const LinearProgressIndicator(),
