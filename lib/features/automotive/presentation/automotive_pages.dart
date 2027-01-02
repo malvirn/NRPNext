@@ -730,5 +730,5 @@ class _EmptyPanel extends StatelessWidget {
 }
 
 String? _required(String? value) => value == null || value.trim().isEmpty ? 'This field is required' : null;
-String? _clean(String value) => value.trim().isEmpty ? null : value.trim();
+String? _clean(String? value) => value == null || value.trim().isEmpty ? null : value.trim();
 double _amount(dynamic value) => value is num ? value.toDouble() : double.tryParse('$value') ?? 0;
