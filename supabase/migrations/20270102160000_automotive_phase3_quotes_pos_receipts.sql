@@ -81,8 +81,12 @@ begin
       foreign key (pos_warehouse_id, organization_id)
       references public.warehouses (id, organization_id) on delete restrict;
   end if;
+  if not exists (select 1 from pg_constraint where conrelid='public.sales_invoices'::regclass and conname='sales_invoices_pos_fields_check') then
+    alter table public.sales_invoices add constraint sales_invoices_pos_fields_check
+      check (not is_pos_sale or (pos_warehouse_id is not null and pos_request_hash is not null));
+  end if;
 end;
-$$;
+$;
 
 create unique index if not exists quotations_org_idempotency_uq
   on public.quotations (organization_id, idempotency_key) where idempotency_key is not null;
