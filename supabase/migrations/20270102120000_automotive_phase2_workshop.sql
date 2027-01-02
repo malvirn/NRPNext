@@ -12,6 +12,35 @@ on conflict (code) do update
 set name = excluded.name,
     description = excluded.description;
 
+-- Make tenant identity explicit for composite foreign keys used by workshop records.
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.customer_vehicles'::regclass
+      and conname = 'customer_vehicles_org_id_uq'
+  ) then
+    alter table public.customer_vehicles
+      add constraint customer_vehicles_org_id_uq unique (organization_id, id);
+  end if;
+end;
+$;
+
+-- Grant workshop management to existing organisation administrators.
+insert into public.role_permissions (organization_id, role_id, permission_id)
+select r.organization_id, r.id, p.id
+from public.roles r
+join public.permissions p on p.code = 'workshop.write'
+where exists (
+  select 1
+  from public.role_permissions rp
+  join public.permissions existing_permission on existing_permission.id = rp.permission_id
+  where rp.organization_id = r.organization_id
+    and rp.role_id = r.id
+    and existing_permission.code = 'members.manage'
+)
+on conflict do nothing;
+
 create table if not exists public.workshop_technicians (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id) on delete cascade,
