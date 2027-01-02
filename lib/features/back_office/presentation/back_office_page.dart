@@ -30,6 +30,7 @@ class _BackOfficePageState extends State<BackOfficePage> {
     db.from('tax_codes').select('id,code,name,rate,tax_type,is_inclusive,is_active').eq('organization_id',widget.organisationId).order('code'),
     db.from('employees').select('id,employee_number,first_name,last_name,email,phone,job_title,employment_type,employment_status').eq('organization_id',widget.organisationId).order('last_name'),
     db.from('leave_requests').select('id,employee_id,starts_on,ends_on,days_requested,reason,status').eq('organization_id',widget.organisationId).order('requested_at',ascending:false).limit(100),
+    db.from('leave_types').select('id,name,annual_allowance,is_paid').eq('organization_id',widget.organisationId).eq('is_active',true).order('name'),
   ]);
   Future<void> refresh() async { setState(() => data = load()); await data; }
   void message(String value) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value))); }
@@ -113,13 +114,35 @@ class _BackOfficePageState extends State<BackOfficePage> {
     },'Statement comparison saved as a draft. Match and review transactions before completing reconciliation.');
   }
 
+  Future<void> createLeaveRequest(List<Map<String,dynamic>> employees,List<Map<String,dynamic>> types) async {
+    if(!canPeople)return;
+    final active=employees.where((e)=>e['employment_status']=='active').toList();
+    if(active.isEmpty||types.isEmpty){message('Add an active employee and an active leave type first.');return;}
+    String employeeId=active.first['id'] as String;
+    String typeId=types.first['id'] as String;
+    final reason=TextEditingController();
+    final chosen=await showDialog<List<String>>(context:context,builder:(c)=>AlertDialog(title:const Text('New leave request'),content:Column(mainAxisSize:MainAxisSize.min,children:[
+      DropdownButtonFormField<String>(initialValue:employeeId,isExpanded:true,decoration:const InputDecoration(labelText:'Employee'),items:active.map((e)=>DropdownMenuItem(value:e['id'] as String,child:Text(e['first_name'].toString()+' '+e['last_name'].toString()))).toList(),onChanged:(v)=>employeeId=v??employeeId),
+      DropdownButtonFormField<String>(initialValue:typeId,isExpanded:true,decoration:const InputDecoration(labelText:'Leave type'),items:types.map((e)=>DropdownMenuItem(value:e['id'] as String,child:Text(e['name'].toString()))).toList(),onChanged:(v)=>typeId=v??typeId),
+      TextField(controller:reason,decoration:const InputDecoration(labelText:'Reason')),
+    ]),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,[employeeId,typeId,reason.text]),child:const Text('Choose dates'))]));
+    reason.dispose();if(chosen==null)return;
+    final today=DateTime.now();
+    final start=await showDatePicker(context:context,initialDate:today,firstDate:DateTime(today.year-1),lastDate:DateTime(today.year+3));
+    if(start==null||!mounted)return;
+    final end=await showDatePicker(context:context,initialDate:start,firstDate:start,lastDate:DateTime(start.year+1));
+    if(end==null||!mounted)return;
+    final days=end.difference(start).inDays+1;
+    await run(()async{await db.from('leave_requests').insert({'organization_id':widget.organisationId,'employee_id':chosen[0],'leave_type_id':chosen[1],'starts_on':start.toIso8601String().substring(0,10),'ends_on':end.toIso8601String().substring(0,10),'days_requested':days,'reason':chosen[2].trim().isEmpty?null:chosen[2].trim(),'status':'pending'});},'Leave request submitted.');
+  }
+
   Future<void> decideLeave(Map<String,dynamic> item,bool approve) async {
     if(!canPeople)return;
     await run(()async{await db.from('leave_requests').update({'status':approve?'approved':'rejected','decided_by':db.auth.currentUser?.id,'decided_at':DateTime.now().toUtc().toIso8601String()}).eq('id',item['id']).eq('organization_id',widget.organisationId).eq('status','pending');},approve?'Leave approved.':'Leave rejected.');
   }
 
   @override Widget build(BuildContext context)=>FutureBuilder<List<dynamic>>(future:data,builder:(context,s)=>Column(children:[
-    Padding(padding:const EdgeInsets.fromLTRB(20,24,20,10),child:Row(children:[Expanded(child:Text(section,style:Theme.of(context).textTheme.headlineMedium)),if(s.hasData&&section=='Bank Accounts'&&canAccounting)FilledButton.icon(onPressed:busy?null:addBank,icon:const Icon(Icons.add),label:const Text('Add account')),if(s.hasData&&section=='Bank Accounts'&&canAccounting)IconButton(tooltip:'Compare statement',onPressed:busy?null:()=>reconcileBank(maps(s.data![0])),icon:const Icon(Icons.fact_check_outlined)),if(s.hasData&&section=='Tax Codes'&&canAccounting)FilledButton.icon(onPressed:busy?null:addTax,icon:const Icon(Icons.add),label:const Text('Add tax code')),if(s.hasData&&section=='Employees'&&canPeople)FilledButton.icon(onPressed:busy?null:addEmployee,icon:const Icon(Icons.add),label:const Text('Add employee'))])),
+    Padding(padding:const EdgeInsets.fromLTRB(20,24,20,10),child:Row(children:[Expanded(child:Text(section,style:Theme.of(context).textTheme.headlineMedium)),if(s.hasData&&section=='Bank Accounts'&&canAccounting)FilledButton.icon(onPressed:busy?null:addBank,icon:const Icon(Icons.add),label:const Text('Add account')),if(s.hasData&&section=='Bank Accounts'&&canAccounting)IconButton(tooltip:'Compare statement',onPressed:busy?null:()=>reconcileBank(maps(s.data![0])),icon:const Icon(Icons.fact_check_outlined)),if(s.hasData&&section=='Tax Codes'&&canAccounting)FilledButton.icon(onPressed:busy?null:addTax,icon:const Icon(Icons.add),label:const Text('Add tax code')),if(s.hasData&&section=='Employees'&&canPeople)FilledButton.icon(onPressed:busy?null:addEmployee,icon:const Icon(Icons.add),label:const Text('Add employee')),if(s.hasData&&section=='Leave'&&canPeople)FilledButton.icon(onPressed:busy?null:()=>createLeaveRequest(maps(s.data![4]),maps(s.data![6])),icon:const Icon(Icons.add),label:const Text('New request'))])),
     SingleChildScrollView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:16),child:Row(children:[for(final x in sections)Padding(padding:const EdgeInsets.only(right:8),child:ChoiceChip(label:Text(x),selected:section==x,onSelected:(_)=>setState(()=>section=x)))])),
     Expanded(child:s.connectionState!=ConnectionState.done?const Center(child:CircularProgressIndicator()):s.hasError?Center(child:Text(friendlyErrorMessage(s.error!))):body(s.data!)),
     if(busy)const LinearProgressIndicator(),
