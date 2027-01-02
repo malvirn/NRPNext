@@ -15,7 +15,10 @@ Last updated: 2027-01-02
 - Phase 1 schema migration `20270102090000_automotive_phase1_vehicles_and_fitments.sql` creates tenant-scoped customer vehicles and product fitments with RLS and permission checks. It is committed for review only and has not been applied to production. Vehicles and fitment search require that migration to be approved and applied.
 - Automotive Phase 2 is implemented on main: Workshop exposes Job Cards and Technicians. Job cards link customers and vehicles, capture reported faults, odometer and arrival fuel level, support technician assignment and promised dates, and track controlled workflow states from received through diagnosis, authorisation, repair, completion and collection. Each job card supports a standard multi-area vehicle inspection checklist with good, attention, failed and not-checked results.
 - Phase 2 migration `20270102120000_automotive_phase2_workshop.sql` adds the workshop technician, job card and inspection tables, tenant-scoped foreign keys, status-transition validation, RLS and the `workshop.write` permission. It depends on the Phase 1 vehicle migration and is committed for review only. Neither migration has been applied to production. Existing organisation owners receive the new permission when the migration is applied; they can grant it to other staff through Users & Access.
-- Currently exposed workspace groups: Overview, Sales, Purchases, Stock, Accounting, Budgeting and Setup. Banking, Taxes and HR & Payroll remain hidden until their workflows are complete.
+- Automotive Phase 3 is implemented on main: Sales now exposes Quotations, Point of Sale and Receipts. Quotations support multiple parts/labour lines, customer and job-card linking, validity dates, discount/tax calculations, sent/accepted/rejected/cancelled workflow and conversion to a draft sales invoice.
+- Point of Sale supports barcode/SKU search, warehouse selection, customer selection, cart quantity checks against available stock, income/receivable/payment account selection, cash/card/mobile-money/bank/wallet tenders, full or partial payment and walk-in sales. Checkout creates the invoice, posts its balanced sales journal, deducts tracked stock and records any receipt inside one atomic database RPC. Idempotency protects invoice, stock and payment creation on retries. Cashiers receive a dedicated `sales.pos` permission through roles that already have `sales.write`; POS stock deduction does not grant inventory-management access.
+- Receipts lists customer payments and opens a copyable receipt detail. Quotations and POS require the Phase 3 migration `20270102160000_automotive_phase3_quotes_pos_receipts.sql`, which depends on Phase 1 and Phase 2. All three automotive migrations are committed for owner review only and have not been applied to production.
+- Currently exposed workspace groups: Overview, Sales (including Quotations, Point of Sale and Receipts), Workshop, Purchases, Stock, Accounting, Budgeting and Setup. Banking, Taxes and HR & Payroll remain hidden until their workflows are complete.
 - Customers and Suppliers remain available with list, debounced search, add, edit, deactivate/reactivate and invoice selection.
 - Budgeting uses the existing `budgets` and `budget_lines` tables. It supports draft creation, account/period lines, line edits, approval and closing. Writes require `accounting.manage`. No database schema change was needed.
 - Setup exposes the existing Users & Access, Fiscal Year and Accounting Period workflows.
@@ -30,22 +33,16 @@ Last updated: 2027-01-02
 
 ## Remaining implementation order
 
-1. Approve and apply the automotive Phase 1 and Phase 2 migrations in order
-   - Review `supabase/migrations/20270102090000_automotive_phase1_vehicles_and_fitments.sql` and `supabase/migrations/20270102120000_automotive_phase2_workshop.sql` against the target Supabase schema.
-   - Apply Phase 1 first, then Phase 2, only after owner approval. Test vehicle, fitment, technician, job-card and inspection CRUD with real organisation-scoped accounts.
+1. Approve and apply the automotive Phase 1, Phase 2 and Phase 3 migrations in order
+   - Review `supabase/migrations/20270102090000_automotive_phase1_vehicles_and_fitments.sql`, `supabase/migrations/20270102120000_automotive_phase2_workshop.sql` and `supabase/migrations/20270102160000_automotive_phase3_quotes_pos_receipts.sql` against the target Supabase schema.
+   - Apply Phase 1, then Phase 2, then Phase 3 only after owner approval. Test vehicles, fitments, technicians, job cards, quotations, invoice conversion, POS stock deduction and receipts with real organisation-scoped accounts.
 
 2. Finish and verify the shell
    - Confirm all Flutter tests, Dart analysis, Linux/Windows CI and Android APK build pass on the latest `main` commit.
    - Verify footer actions, notification empty/error states, drawer navigation, sidebar collapse, tutorials and scrolling on a Samsung A24.
    - Verify explicit sign-out on the device, including reopening after clearing recent apps.
 
-3. Point of Sale
-   - Build a dedicated POS terminal. The existing Sales Invoice page is an accounting invoice workflow, not a finished POS terminal.
-   - The current `submit_sales_invoice` RPC posts the accounting journal but does not deduct stock. POS needs a reviewed database change so invoice posting and stock deduction happen atomically, with warehouse selection, stock availability checks, idempotency and an appropriate cashier permission model.
-   - Do not expose the POS link or post invoice and stock in separate non-atomic client requests.
-   - No POS migration has been applied.
-
-4. Finish Stock
+3. Finish Stock
    - Add stock adjustments only after correcting the three tenant-isolation RLS policies on `stock_adjustment_items` and implementing a verified draft/request/approval/post flow.
    - Inspect adjustment status constraints, triggers and posting rules before proposing the migration.
    - Do not directly insert into `stock_movements` or update `stock_balances`.
@@ -68,10 +65,10 @@ Last updated: 2027-01-02
 
 ## Schema change approval
 
-- The automotive Phase 1 and Phase 2 migrations are proposed in the repository for owner review only. Neither has been applied.
+- The automotive Phase 1, Phase 2 and Phase 3 migrations are proposed in the repository for owner review only. None has been applied.
 - No migration is proposed for the current shell, Budgeting, Products, Warehouses or Stock On Hand screens.
 - Before any future schema change, show the exact SQL migration, constraints, indexes, triggers and RLS policy changes for approval. Do not apply it until approved.
-- The stock adjustment RLS defect and POS stock-posting requirements are recorded for review only. Neither has been changed.
+- The stock adjustment RLS defect remains recorded for review only. No stock-adjustment policy or workflow change has been applied.
 - Use existing records and organisation-scoped queries. Do not seed fake operational data.
 
 ## External deployment and release
