@@ -185,6 +185,7 @@ class _SalesOperationsPageState extends State<SalesOperationsPage> with SingleTi
   });
   Map<String,Map<String,dynamic>> _productCache={};
   void _changeCart(_SalesData d,Map<String,dynamic> p,int delta,String warehouse){
+    if(_posRequestKey!=null){_message('A checkout retry is pending. Retry the same cart before changing it.');return;}
     final id=p['id'] as String,old=_cartTotal,next=(_cart[id]??0)+delta;
     if(next<0)return;
     if(p['track_stock']==true&&next>_available(d,id,warehouse)){_message('Insufficient stock for '+p['name'].toString()+'.');return;}
@@ -264,12 +265,12 @@ class _SalesOperationsPageState extends State<SalesOperationsPage> with SingleTi
       const SizedBox(height:10),
       DropdownButtonFormField<String>(value:warehouse,isExpanded:true,decoration:const InputDecoration(labelText:'Warehouse'),
         items:d.warehouses.map((w)=>DropdownMenuItem(value:w['id'] as String,child:Text(w['code'].toString()+' · '+w['name'].toString()))).toList(),
-        onChanged:_busy?null:(v)=>setState(()=>_warehouseId=v)),
+        onChanged:_busy||_posRequestKey!=null?null:(v)=>setState(()=>_warehouseId=v)),
       const SizedBox(height:8),
       DropdownButtonFormField<String?>(value:_customerId,isExpanded:true,decoration:const InputDecoration(labelText:'Customer'),
         items:[const DropdownMenuItem<String?>(value:null,child:Text('Walk-in customer')),
           ...d.customers.map((c)=>DropdownMenuItem<String?>(value:c['id'] as String,child:Text(c['name'] as String)))],
-        onChanged:_busy?null:(v)=>setState(()=>_customerId=v)),
+        onChanged:_busy||_posRequestKey!=null?null:(v)=>setState(()=>_customerId=v)),
       const SizedBox(height:10),
       TextField(controller:_search,onChanged:(v)=>setState(()=>_query=v.trim().toLowerCase()),onSubmitted:(value){final code=value.trim().toLowerCase();final match=d.products.where((p)=>(p['barcode']?.toString().toLowerCase()==code)||(p['sku']?.toString().toLowerCase()==code)).firstOrNull;if(match!=null){_changeCart(d,match,1,warehouse);_search.clear();setState(()=>_query='');}},decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Search or scan barcode / SKU and press Enter')),
       const SizedBox(height:8),
@@ -299,27 +300,36 @@ class _SalesOperationsPageState extends State<SalesOperationsPage> with SingleTi
       }),
       const Divider(height:26),
       DropdownButtonFormField<String>(value:sales,isExpanded:true,decoration:const InputDecoration(labelText:'Sales income account'),
-        items:income.map((a)=>DropdownMenuItem(value:a['id'] as String,child:Text(_accountName(a)))).toList(),onChanged:_busy?null:(v)=>setState(()=>_salesAccountId=v)),
+        items:income.map((a)=>DropdownMenuItem(value:a['id'] as String,child:Text(_accountName(a)))).toList(),onChanged:_busy||_posRequestKey!=null?null:(v)=>setState(()=>_salesAccountId=v)),
       const SizedBox(height:8),
       DropdownButtonFormField<String>(value:recv,isExpanded:true,decoration:const InputDecoration(labelText:'Receivable account'),
-        items:receivable.map((a)=>DropdownMenuItem(value:a['id'] as String,child:Text(_accountName(a)))).toList(),onChanged:_busy?null:(v)=>setState(()=>_receivableAccountId=v)),
+        items:receivable.map((a)=>DropdownMenuItem(value:a['id'] as String,child:Text(_accountName(a)))).toList(),onChanged:_busy||_posRequestKey!=null?null:(v)=>setState(()=>_receivableAccountId=v)),
       const SizedBox(height:8),
-      TextField(controller:_payment,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Amount received')),
+      TextField(controller:_payment,enabled:_posRequestKey==null,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Amount received')),
       const SizedBox(height:8),
       DropdownButtonFormField<String>(value:_method,decoration:const InputDecoration(labelText:'Payment method'),
         items:const [DropdownMenuItem(value:'cash',child:Text('Cash')),DropdownMenuItem(value:'card',child:Text('Card')),
           DropdownMenuItem(value:'mobile_money',child:Text('EcoCash / OneMoney')),DropdownMenuItem(value:'bank_transfer',child:Text('Bank transfer')),
           DropdownMenuItem(value:'wallet',child:Text('Wallet')),DropdownMenuItem(value:'other',child:Text('Other'))],
-        onChanged:_busy?null:(v)=>setState(()=>_method=v??'cash')),
+        onChanged:_busy||_posRequestKey!=null?null:(v)=>setState(()=>_method=v??'cash')),
       if(payAccounts.isNotEmpty)...[
         const SizedBox(height:8),
         DropdownButtonFormField<String>(value:paymentAccount.isEmpty?null:paymentAccount,isExpanded:true,decoration:const InputDecoration(labelText:'Receive into account'),
           items:payAccounts.map((a)=>DropdownMenuItem(value:a['id'] as String,child:Text(_accountName(a)))).toList(),
-          onChanged:_busy?null:(v)=>setState(()=>_paymentAccountId=v)),
+          onChanged:_busy||_posRequestKey!=null?null:(v)=>setState(()=>_paymentAccountId=v)),
       ],
       const SizedBox(height:14),
       FilledButton.icon(onPressed:_busy||_cart.isEmpty||(_n(_payment.text)>0&&paymentAccount.isEmpty)?null:()=>_checkout(d,warehouse,sales,recv,paymentAccount),
         icon:const Icon(Icons.point_of_sale),label:Text('Complete sale · '+widget.currencyCode+' '+_cartTotal.toStringAsFixed(2))),
+      if(_posRequestKey!=null)
+        TextButton(onPressed:_busy?null:()async{
+          final confirmed=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+            title:const Text('Discard pending checkout retry?'),
+            content:const Text('If the previous checkout succeeded but its response was lost, the sale may already exist. Check Receipts before discarding this retry and starting another sale.'),
+            actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Keep retry')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Discard retry and clear cart'))],
+          ));
+          if(confirmed==true&&mounted){setState((){_posRequestKey=null;_cart.clear();_payment.text='0';});}
+        },child:const Text('Discard pending retry and clear cart')),
     ]));
   }
 
