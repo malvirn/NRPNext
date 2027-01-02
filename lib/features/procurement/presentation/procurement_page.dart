@@ -22,7 +22,6 @@ class _ProcurementPageState extends State<ProcurementPage> {
   SupabaseClient get _db => Supabase.instance.client;
   bool get _canProcure => widget.permissions.contains('procurement.write');
   bool get _canStock => widget.permissions.contains('inventory.write');
-  bool get _canSales => widget.permissions.contains('sales.write');
 
   @override void initState() { super.initState(); _section = _sections.contains(widget.initialSection) ? widget.initialSection : _sections.first; _data = _load(); }
   Future<_ProcurementData> _load() async {
@@ -45,7 +44,6 @@ class _ProcurementPageState extends State<ProcurementPage> {
   void _message(String v) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(v))); }
   String _label(List<Map<String,dynamic>> rows,String id,String field) => rows.where((e)=>e['id']==id).map((e)=>e[field]?.toString()??'').isEmpty ? 'Unknown' : rows.firstWhere((e)=>e['id']==id)[field]?.toString() ?? 'Unknown';
   double _num(dynamic v) => double.tryParse(v?.toString() ?? '') ?? 0;
-  Future<bool> _confirm(String title,String message) async => await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(title),content:Text(message),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Confirm'))])) ?? false;
 
   Future<void> _run(Future<dynamic> Function() action,String success) async {
     if (_busy) return; setState(()=>_busy=true);
@@ -65,7 +63,7 @@ class _ProcurementPageState extends State<ProcurementPage> {
     final result=await showDialog<List<String>>(context:context,builder:(c)=>AlertDialog(
       title:const Text('New purchase order'),
       content:Form(key:form,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        DropdownButtonFormField<String>(value:supplier,isExpanded:true,decoration:const InputDecoration(labelText:'Supplier'),items:d.suppliers.map((s)=>DropdownMenuItem(value:s['id'] as String,child:Text('${s['name']} · ${s['code']??''}'))).toList(),onChanged:(v)=>supplier=v??supplier),
+        DropdownButtonFormField<String>(initialValue:supplier,isExpanded:true,decoration:const InputDecoration(labelText:'Supplier'),items:d.suppliers.map((s)=>DropdownMenuItem(value:s['id'] as String,child:Text('${s['name']} · ${s['code']??''}'))).toList(),onChanged:(v)=>supplier=v??supplier),
         const SizedBox(height:10),
         DropdownButtonFormField<String>(value:selectedProduct,isExpanded:true,decoration:const InputDecoration(labelText:'First product line'),items:d.products.map((p)=>DropdownMenuItem(value:p['id'] as String,child:Text('${p['sku']} · ${p['name']}',overflow:TextOverflow.ellipsis))).toList(),onChanged:(v){selectedProduct=v??selectedProduct;cost.text=_num(d.products.firstWhere((p)=>p['id']==selectedProduct)['cost_price']).toStringAsFixed(2);}),
         const SizedBox(height:10),
@@ -176,7 +174,7 @@ class _ProcurementPageState extends State<ProcurementPage> {
     final List<Map<String,dynamic>> rows=switch(_section){'Purchase Orders'=>d.orders,'Goods Receipts'=>d.receipts,'Stock Adjustments'=>d.adjustments,_=>d.returns};
     if(rows.isEmpty)return Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.inbox_outlined,size:44),const SizedBox(height:8),Text('No ${_section.toLowerCase()} yet'),const SizedBox(height:4),const Text('New records will appear here.')]));
     return RefreshIndicator(onRefresh:_refresh,child:ListView.builder(padding:const EdgeInsets.fromLTRB(16,8,16,28),itemCount:rows.length,itemBuilder:(c,i){
-      final r=rows[i]; final status=r['status']?.toString()??'draft'; final id=r['id'] as String;
+      final r=rows[i]; final status=r['status']?.toString()??'draft';
       String title,sub;
       if(_section=='Purchase Orders'){title=r['order_number']?.toString()??'Purchase order';sub='${_label(d.suppliers,r['supplier_id'] as String? ?? '', 'name')} · ${widget.currencyCode} ${_num(r['grand_total']).toStringAsFixed(2)}';}
       else if(_section=='Goods Receipts'){title=r['receipt_number']?.toString()??'Goods receipt';sub='Order: ${_label(d.orders,r['purchase_order_id'] as String? ?? '', 'order_number')}';}
