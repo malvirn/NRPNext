@@ -449,21 +449,28 @@ class _AutomotivePartsCataloguePageState extends State<AutomotivePartsCatalogueP
 
   Future<_PartsData> _load() async {
     final db = Supabase.instance.client;
-    final results = await Future.wait<dynamic>([
-      db.from('products')
-          .select('id,sku,barcode,name,description,product_type,cost_price,selling_price,track_stock,is_active,category_id')
-          .eq('organization_id', widget.organisationId)
-          .eq('is_active', true)
-          .order('name'),
-      db.from('product_vehicle_fitments')
+    final products = await db.from('products')
+        .select('id,sku,barcode,name,description,product_type,cost_price,selling_price,track_stock,is_active,category_id')
+        .eq('organization_id', widget.organisationId)
+        .eq('is_active', true)
+        .order('name');
+    try {
+      final fitments = await db.from('product_vehicle_fitments')
           .select('id,product_id,make,model,year_from,year_to,engine,notes')
           .eq('organization_id', widget.organisationId)
-          .order('make'),
-    ]);
-    return _PartsData(
-      products: List<Map<String, dynamic>>.from(results[0]),
-      fitments: List<Map<String, dynamic>>.from(results[1]),
-    );
+          .order('make');
+      return _PartsData(
+        products: List<Map<String, dynamic>>.from(products),
+        fitments: List<Map<String, dynamic>>.from(fitments),
+        fitmentsAvailable: true,
+      );
+    } catch (_) {
+      return _PartsData(
+        products: List<Map<String, dynamic>>.from(products),
+        fitments: const [],
+        fitmentsAvailable: false,
+      );
+    }
   }
 
   Future<void> _refresh() async {
@@ -620,10 +627,17 @@ class _AutomotivePartsCataloguePageState extends State<AutomotivePartsCatalogueP
           if (visible.isEmpty) return _EmptyPanel(title: 'No matching parts', message: term.isEmpty ? 'Add products to your stock catalogue first.' : 'Try a part number, barcode, vehicle make or model.');
           return RefreshIndicator(onRefresh: _refresh, child: ListView.separated(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-            itemCount: visible.length,
+            itemCount: visible.length + (data.fitmentsAvailable ? 0 : 1),
             separatorBuilder: (_, __) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
-              final p = visible[index];
+              if (!data.fitmentsAvailable && index == 0) {
+                return const Card(child: ListTile(
+                  leading: Icon(Icons.info_outline),
+                  title: Text('Vehicle compatibility setup pending'),
+                  subtitle: Text('Parts search is available. Apply the Phase 1 database migration to enable vehicle fitment records.'),
+                ));
+              }
+              final p = visible[index - (data.fitmentsAvailable ? 0 : 1)];
               final fits = data.fitments.where((f) => f['product_id'] == p['id']).toList();
               return Card(child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -637,7 +651,7 @@ class _AutomotivePartsCataloguePageState extends State<AutomotivePartsCatalogueP
                       Text('SKU ${p['sku']} · ${p['product_type']} · ${widget.currencyCode} ${_amount(p['selling_price']).toStringAsFixed(2)}'),
                       if ((p['barcode'] as String? ?? '').isNotEmpty) Text('Barcode ${p['barcode']}', style: Theme.of(context).textTheme.bodySmall),
                     ])),
-                    if (_canWrite) IconButton(tooltip: 'Add vehicle compatibility', onPressed: _busy ? null : () => _addFitment(p), icon: const Icon(Icons.add_link)),
+                    if (_canWrite && data.fitmentsAvailable) IconButton(tooltip: 'Add vehicle compatibility', onPressed: _busy ? null : () => _addFitment(p), icon: const Icon(Icons.add_link)),
                   ]),
                   const SizedBox(height: 10),
                   if (fits.isEmpty)
@@ -690,9 +704,10 @@ class _VehicleData {
 }
 
 class _PartsData {
-  const _PartsData({required this.products, required this.fitments});
+  const _PartsData({required this.products, required this.fitments, required this.fitmentsAvailable});
   final List<Map<String, dynamic>> products;
   final List<Map<String, dynamic>> fitments;
+  final bool fitmentsAvailable;
 }
 
 class _EmptyPanel extends StatelessWidget {
