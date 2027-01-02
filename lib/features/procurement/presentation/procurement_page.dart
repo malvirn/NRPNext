@@ -129,12 +129,13 @@ class _ProcurementPageState extends State<ProcurementPage> {
 
   Future<void> _newAdjustment(_ProcurementData d) async {
     if(!_canStock)return;
-    if(d.products.isEmpty||d.warehouses.isEmpty){_message('Add an active stock product and warehouse first.');return;}
-    String productId=d.products.first['id'] as String, warehouseId=d.warehouses.first['id'] as String;
+    final stockProducts=d.products.where((p)=>p['track_stock']==true).toList();
+    if(stockProducts.isEmpty||d.warehouses.isEmpty){_message('Add an active stock product and warehouse first.');return;}
+    String productId=stockProducts.first['id'] as String, warehouseId=d.warehouses.first['id'] as String;
     final counted=TextEditingController(), reason=TextEditingController();
     final form=GlobalKey<FormState>();
     final result=await showDialog<List<String>>(context:context,builder:(c)=>AlertDialog(title:const Text('Physical stock count'),content:Form(key:form,child:Column(mainAxisSize:MainAxisSize.min,children:[
-      DropdownButtonFormField<String>(value:productId,isExpanded:true,decoration:const InputDecoration(labelText:'Product'),items:d.products.where((p)=>p['track_stock']==true).map((p)=>DropdownMenuItem(value:p['id'] as String,child:Text('${p['sku']} · ${p['name']}',overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>productId=v??productId),
+      DropdownButtonFormField<String>(value:productId,isExpanded:true,decoration:const InputDecoration(labelText:'Product'),items:stockProducts.map((p)=>DropdownMenuItem(value:p['id'] as String,child:Text('${p['sku']} · ${p['name']}',overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>productId=v??productId),
       const SizedBox(height:10),
       DropdownButtonFormField<String>(value:warehouseId,isExpanded:true,decoration:const InputDecoration(labelText:'Warehouse'),items:d.warehouses.map((w)=>DropdownMenuItem(value:w['id'] as String,child:Text(w['name'] as String))).toList(),onChanged:(v)=>warehouseId=v??warehouseId),
       const SizedBox(height:10),
