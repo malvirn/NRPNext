@@ -14,7 +14,7 @@ class ProcurementPage extends StatefulWidget {
 }
 
 class _ProcurementPageState extends State<ProcurementPage> {
-  static const _sections = ['Purchase Orders', 'Goods Receipts', 'Stock Adjustments', 'Customer Returns'];
+  static const _sections = ['Purchase Orders', 'Goods Receipts', 'Stock Adjustments', 'Customer Returns', 'Supplier Returns'];
   late String _section;
   late Future<_ProcurementData> _data;
   bool _busy = false;
@@ -22,6 +22,7 @@ class _ProcurementPageState extends State<ProcurementPage> {
   SupabaseClient get _db => Supabase.instance.client;
   bool get _canProcure => widget.permissions.contains('procurement.write');
   bool get _canStock => widget.permissions.contains('inventory.write');
+  bool get _canSales => widget.permissions.contains('sales.write');
 
   @override void initState() { super.initState(); _section = _sections.contains(widget.initialSection) ? widget.initialSection : _sections.first; _data = _load(); }
   Future<_ProcurementData> _load() async {
@@ -29,14 +30,18 @@ class _ProcurementPageState extends State<ProcurementPage> {
       _db.from('purchase_orders').select('id,order_number,status,order_date,expected_date,grand_total,supplier_id,notes').eq('organization_id',widget.organisationId).order('created_at',ascending:false).limit(150),
       _db.from('goods_receipts').select('id,receipt_number,status,received_at,purchase_order_id,warehouse_id').eq('organization_id',widget.organisationId).order('created_at',ascending:false).limit(150),
       _db.from('stock_adjustments').select('id,adjustment_number,status,reason,notes,warehouse_id,requested_by,created_at').eq('organization_id',widget.organisationId).order('created_at',ascending:false).limit(150),
-      _db.from('sales_returns').select('id,return_number,status,reason,return_total,invoice_id,created_at').eq('organization_id',widget.organisationId).order('created_at',ascending:false).limit(150),
+      _db.from('sales_returns').select('id,return_number,status,reason,return_total,invoice_id,created_at,warehouse_id,journal_id').eq('organization_id',widget.organisationId).order('created_at',ascending:false).limit(150),
+      _db.from('supplier_returns').select('id,return_number,status,reason,return_total,supplier_bill_id,created_at,journal_id').eq('organization_id',widget.organisationId).order('created_at',ascending:false).limit(150),
+      _db.from('sales_invoices').select('id,invoice_number,status,customer_id,grand_total').eq('organization_id',widget.organisationId).inFilter('status',['posted','partially_paid','paid']).order('created_at',ascending:false).limit(150),
+      _db.from('supplier_bills').select('id,bill_number,status,supplier_id,grand_total').eq('organization_id',widget.organisationId).inFilter('status',['posted','partially_paid','paid']).order('created_at',ascending:false).limit(150),
       _db.from('suppliers').select('id,code,name').eq('organization_id',widget.organisationId).eq('is_active',true).order('name'),
       _db.from('products').select('id,sku,name,cost_price,track_stock,is_active').eq('organization_id',widget.organisationId).eq('is_active',true).order('name'),
       _db.from('warehouses').select('id,code,name,is_active').eq('organization_id',widget.organisationId).eq('is_active',true).order('name'),
     ]);
     return _ProcurementData(
       orders: _maps(rows[0]), receipts: _maps(rows[1]), adjustments: _maps(rows[2]), returns: _maps(rows[3]),
-      suppliers: _maps(rows[4]), products: _maps(rows[5]), warehouses: _maps(rows[6]),
+      supplierReturns: _maps(rows[4]), invoices: _maps(rows[5]), supplierBills: _maps(rows[6]),
+      suppliers: _maps(rows[7]), products: _maps(rows[8]), warehouses: _maps(rows[9]),
     );
   }
   List<Map<String,dynamic>> _maps(dynamic v) => List<Map<String,dynamic>>.from(v as List);
@@ -165,14 +170,14 @@ class _ProcurementPageState extends State<ProcurementPage> {
 
   @override Widget build(BuildContext context)=>FutureBuilder<_ProcurementData>(future:_data,builder:(context,s)=>Stack(children:[
     Column(children:[
-      Padding(padding:const EdgeInsets.fromLTRB(20,24,20,10),child:Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(_section,style:Theme.of(context).textTheme.headlineMedium),const SizedBox(height:4),const Text('Purchasing, receiving and controlled stock adjustments.') ])),if(s.hasData&&_section=='Purchase Orders'&&_canProcure)FilledButton.icon(onPressed:_busy?null:()=>_newOrder(s.data!),icon:const Icon(Icons.add),label:const Text('New order')),if(s.hasData&&_section=='Goods Receipts'&&_canProcure&&_canStock)FilledButton.icon(onPressed:_busy?null:()=>_newReceipt(s.data!),icon:const Icon(Icons.add),label:const Text('Receive order')),if(s.hasData&&_section=='Stock Adjustments'&&_canStock)FilledButton.icon(onPressed:_busy?null:()=>_newAdjustment(s.data!),icon:const Icon(Icons.add),label:const Text('New count'))])),
+      Padding(padding:const EdgeInsets.fromLTRB(20,24,20,10),child:Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(_section,style:Theme.of(context).textTheme.headlineMedium),const SizedBox(height:4),const Text('Purchasing, receiving and controlled stock adjustments.') ])),if(s.hasData&&_section=='Purchase Orders'&&_canProcure)FilledButton.icon(onPressed:_busy?null:()=>_newOrder(s.data!),icon:const Icon(Icons.add),label:const Text('New order')),if(s.hasData&&_section=='Goods Receipts'&&_canProcure&&_canStock)FilledButton.icon(onPressed:_busy?null:()=>_newReceipt(s.data!),icon:const Icon(Icons.add),label:const Text('Receive order')),if(s.hasData&&_section=='Stock Adjustments'&&_canStock)FilledButton.icon(onPressed:_busy?null:()=>_newAdjustment(s.data!),icon:const Icon(Icons.add),label:const Text('New count')),if(s.hasData&&_section=='Customer Returns'&&_canSales&&_canStock)FilledButton.icon(onPressed:_busy?null:()=>_newCustomerReturn(s.data!),icon:const Icon(Icons.add),label:const Text('New return')),if(s.hasData&&_section=='Supplier Returns'&&_canProcure&&_canStock)FilledButton.icon(onPressed:_busy?null:()=>_newSupplierReturn(s.data!),icon:const Icon(Icons.add),label:const Text('New return'))])),
       SingleChildScrollView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:16),child:Row(children:[for(final section in _sections)Padding(padding:const EdgeInsets.only(right:8),child:ChoiceChip(label:Text(section),selected:_section==section,onSelected:(_)=>setState(()=>_section=section)))])),
       Expanded(child:s.connectionState!=ConnectionState.done?const Center(child:CircularProgressIndicator()):s.hasError?Center(child:Text('Could not load records: ${friendlyErrorMessage(s.error!)}')):_body(s.data!)),
     ]),
     if(_busy)const Positioned.fill(child:ColoredBox(color:Color(0x22000000),child:Center(child:CircularProgressIndicator()))),
   ]));
   Widget _body(_ProcurementData d) {
-    final List<Map<String,dynamic>> rows=switch(_section){'Purchase Orders'=>d.orders,'Goods Receipts'=>d.receipts,'Stock Adjustments'=>d.adjustments,_=>d.returns};
+    final List<Map<String,dynamic>> rows=switch(_section){'Purchase Orders'=>d.orders,'Goods Receipts'=>d.receipts,'Stock Adjustments'=>d.adjustments,'Customer Returns'=>d.returns,_=>d.supplierReturns};
     if(rows.isEmpty)return Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.inbox_outlined,size:44),const SizedBox(height:8),Text('No ${_section.toLowerCase()} yet'),const SizedBox(height:4),const Text('New records will appear here.')]));
     return RefreshIndicator(onRefresh:_refresh,child:ListView.builder(padding:const EdgeInsets.fromLTRB(16,8,16,28),itemCount:rows.length,itemBuilder:(c,i){
       final r=rows[i]; final status=r['status']?.toString()??'draft';
@@ -180,23 +185,29 @@ class _ProcurementPageState extends State<ProcurementPage> {
       if(_section=='Purchase Orders'){title=r['order_number']?.toString()??'Purchase order';sub='${_label(d.suppliers,r['supplier_id'] as String? ?? '', 'name')} · ${widget.currencyCode} ${_num(r['grand_total']).toStringAsFixed(2)}';}
       else if(_section=='Goods Receipts'){title=r['receipt_number']?.toString()??'Goods receipt';sub='Order: ${_label(d.orders,r['purchase_order_id'] as String? ?? '', 'order_number')}';}
       else if(_section=='Stock Adjustments'){title=r['adjustment_number']?.toString()??'Stock adjustment';sub=r['reason']?.toString()??'';}
-      else{title=r['return_number']?.toString()??'Customer return';sub=r['reason']?.toString()??'Return record';}
+      else if(_section=='Customer Returns'){title=r['return_number']?.toString()??'Customer return';sub=_label(d.invoices,r['invoice_id'] as String? ?? '', 'invoice_number')+' · '+widget.currencyCode+' '+_num(r['return_total']).toStringAsFixed(2)+' · '+(r['reason']?.toString()??'');}else{title=r['return_number']?.toString()??'Supplier return';sub=_label(d.supplierBills,r['supplier_bill_id'] as String? ?? '', 'bill_number')+' · '+widget.currencyCode+' '+_num(r['return_total']).toStringAsFixed(2)+' · '+(r['reason']?.toString()??'');}
       return Card(margin:const EdgeInsets.only(bottom:9),child:ListTile(leading:CircleAvatar(child:Icon(_section=='Purchase Orders'?Icons.shopping_cart_outlined:_section=='Goods Receipts'?Icons.move_to_inbox_outlined:_section=='Stock Adjustments'?Icons.fact_check_outlined:Icons.assignment_return_outlined)),title:Text(title,style:const TextStyle(fontWeight:FontWeight.w600)),subtitle:Text('$sub\nStatus: $status'),isThreeLine:true,trailing:PopupMenuButton<String>(onSelected:(v){
         if(_section=='Purchase Orders'){if(v=='submit')_submitOrder(r);if(v=='approve')_decideOrder(r,true);if(v=='reject')_decideOrder(r,false);}
         if(_section=='Goods Receipts'&&v=='post')_postReceipt(r);
         if(_section=='Stock Adjustments'){if(v=='approve')_decideAdjustment(r,true);if(v=='reject')_decideAdjustment(r,false);if(v=='post')_postAdjustment(r);}
+        if(_section=='Customer Returns'){if(v=='approve')_decideCustomerReturn(r,true);if(v=='reject')_decideCustomerReturn(r,false);if(v=='post')_postCustomerReturn(r);}
+        if(_section=='Supplier Returns'){if(v=='approve')_decideSupplierReturn(r,true);if(v=='reject')_decideSupplierReturn(r,false);if(v=='post')_postSupplierReturn(r);}
       },itemBuilder:(_)=>[
         if(_section=='Purchase Orders'&&status=='draft'&&_canProcure)const PopupMenuItem(value:'submit',child:Text('Submit for approval')),
         if(_section=='Purchase Orders'&&status=='pending_approval'&&_canProcure)...const [PopupMenuItem(value:'approve',child:Text('Approve')),PopupMenuItem(value:'reject',child:Text('Reject'))],
         if(_section=='Goods Receipts'&&status=='draft'&&_canProcure&&_canStock)const PopupMenuItem(value:'post',child:Text('Post receipt')),
         if(_section=='Stock Adjustments'&&status=='pending_approval'&&_canStock)...const [PopupMenuItem(value:'approve',child:Text('Approve')),PopupMenuItem(value:'reject',child:Text('Reject'))],
         if(_section=='Stock Adjustments'&&status=='approved'&&_canStock)const PopupMenuItem(value:'post',child:Text('Post adjustment')),
+        if(_section=='Customer Returns'&&status=='pending_approval'&&_canSales)...const [PopupMenuItem(value:'approve',child:Text('Approve')),PopupMenuItem(value:'reject',child:Text('Reject'))],
+        if(_section=='Customer Returns'&&status=='approved'&&_canSales&&_canStock)const PopupMenuItem(value:'post',child:Text('Post return')),
+        if(_section=='Supplier Returns'&&status=='pending_approval'&&_canProcure)...const [PopupMenuItem(value:'approve',child:Text('Approve')),PopupMenuItem(value:'reject',child:Text('Reject'))],
+        if(_section=='Supplier Returns'&&status=='approved'&&_canProcure&&_canStock)const PopupMenuItem(value:'post',child:Text('Post return')),
       ],),));
     }));
   }
 }
 
 class _ProcurementData {
-  const _ProcurementData({required this.orders,required this.receipts,required this.adjustments,required this.returns,required this.suppliers,required this.products,required this.warehouses});
-  final List<Map<String,dynamic>> orders,receipts,adjustments,returns,suppliers,products,warehouses;
+  const _ProcurementData({required this.orders,required this.receipts,required this.adjustments,required this.returns,required this.supplierReturns,required this.invoices,required this.supplierBills,required this.suppliers,required this.products,required this.warehouses});
+  final List<Map<String,dynamic>> orders,receipts,adjustments,returns,supplierReturns,invoices,supplierBills,suppliers,products,warehouses;
 }
