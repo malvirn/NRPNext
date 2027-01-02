@@ -125,6 +125,14 @@ language plpgsql
 set search_path = ''
 as $$
 begin
+  if tg_op = 'INSERT' and new.status <> 'received' then
+    raise exception 'New workshop job cards must start in the received state.';
+  end if;
+
+  if tg_op = 'UPDATE' and new.organization_id is distinct from old.organization_id then
+    raise exception 'A workshop job card cannot be moved between organisations.';
+  end if;
+
   if not exists (
     select 1 from public.customer_vehicles v
     where v.id = new.vehicle_id
@@ -240,5 +248,33 @@ create policy workshop_inspections_delete_manager
   using (private.has_org_permission(organization_id, 'workshop.write'));
 grant select, insert, update, delete on public.workshop_job_card_inspections to authenticated;
 revoke all on public.workshop_job_card_inspections from anon;
+
+create or replace function public.prevent_workshop_tenant_move()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if new.organization_id is distinct from old.organization_id then
+    raise exception 'Workshop records cannot be moved between organisations.';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists workshop_technicians_tenant_immutable on public.workshop_technicians;
+create trigger workshop_technicians_tenant_immutable
+before update of organization_id on public.workshop_technicians
+for each row execute function public.prevent_workshop_tenant_move();
+
+drop trigger if exists workshop_job_cards_tenant_immutable on public.workshop_job_cards;
+create trigger workshop_job_cards_tenant_immutable
+before update of organization_id on public.workshop_job_cards
+for each row execute function public.prevent_workshop_tenant_move();
+
+drop trigger if exists workshop_inspections_tenant_immutable on public.workshop_job_card_inspections;
+create trigger workshop_inspections_tenant_immutable
+before update of organization_id on public.workshop_job_card_inspections
+for each row execute function public.prevent_workshop_tenant_move();
 
 commit;
