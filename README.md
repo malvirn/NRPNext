@@ -69,6 +69,14 @@ The Workshop workspace provides job-card and technician management. Job cards ar
 
 The migration at `supabase/migrations/20270102120000_automotive_phase2_workshop.sql` adds technician, job-card and inspection tables, organisation-scoped foreign keys, row-level security, workflow transition validation and the `workshop.write` permission. It depends on the Phase 1 automotive vehicle migration. Both migrations are committed for owner review and must be approved and applied in order before these workflows can connect to the live database. No production schema changes have been applied by these commits.
 
+## Automotive Phase 3: Quotations, Point of Sale and Receipts
+
+The Sales workspace now includes quotation management, a POS terminal and customer receipts. Quotations support multiple parts and labour lines, customer and workshop job-card links, validity dates, discount and tax totals, controlled sent/accepted/rejected/cancelled statuses, and conversion to a draft sales invoice.
+
+Point of Sale supports barcode/SKU search, warehouse and customer selection, cart quantity checks against available stock, account selection and cash, card, mobile-money, bank-transfer, wallet or other tenders. Checkout is handled by one atomic database RPC: it creates and posts the invoice, deducts tracked stock and records any payment receipt together. A retry uses the same idempotency key to prevent duplicate invoices, stock movements or payments. POS uses the dedicated `sales.pos` permission and does not grant inventory-management access.
+
+The Receipts tab lists customer payments and provides copyable receipt details. The migration at `supabase/migrations/20270102160000_automotive_phase3_quotes_pos_receipts.sql` depends on the Phase 1 vehicle and Phase 2 workshop migrations. Review and apply all three migrations in order only after owner approval. None has been applied to production by these commits.
+
 ## Current limitations
 
 Automatic offline synchronisation is not available yet. The app stores queued changes locally but does not upload or apply them. The `syncPendingItems` entry point explicitly reports that sync is unavailable, so no pending item is silently marked as applied.
