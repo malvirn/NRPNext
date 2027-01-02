@@ -74,10 +74,10 @@ const _categories = <String, List<_NavItem>>{
     _NavItem('Bank Accounts', CupertinoIcons.building_2_fill),
   ],
   'Taxes': [
-    _NavItem('Tax Codes', CupertinoIcons.percent),
+    _NavItem('Tax Codes', CupertinoIcons.chart_pie),
   ],
   'HR & People': [
-    _NavItem('Employees', CupertinoIcons.person_3),
+    _NavItem('Employees', CupertinoIcons.person_2),
     _NavItem('Leave', CupertinoIcons.calendar),
   ],
   'Budgeting': [
@@ -265,7 +265,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             initialSection: _page,
                           )
                     : ['Bank Accounts','Tax Codes','Employees','Leave'].contains(_page)
-                        ? BackOfficePage(organisationId: widget.organisation['id'] as String, permissions: widget.permissions, initialSection: _page)
+                        ? BackOfficePage(organisationId: widget.organisation['id'] as String, currencyCode: widget.organisation['base_currency'] as String? ?? 'USD', permissions: widget.permissions, initialSection: _page)
                     : _page == 'Budget'
                         ? BudgetPage(
                             organisationId: widget.organisation['id'] as String,
