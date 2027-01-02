@@ -148,7 +148,7 @@ class _SalesOperationsPageState extends State<SalesOperationsPage> with SingleTi
           Text(widget.currencyCode+' '+_money(l['line_total'])),
         ]))),
         const Divider(),_row('Total',widget.currencyCode+' '+_money(q['grand_total']),strong:true),
-      ])))),
+      ]))),
       actions:[
         if(_canQuote&&q['status']=='draft')TextButton(onPressed:(){Navigator.pop(ctx);_editQuote(d,quote:q);},child:const Text('Edit')),
         if(_canQuote&&q['status']=='draft')TextButton(onPressed:(){Navigator.pop(ctx);_quoteStatus(q,'sent');},child:const Text('Mark sent')),
@@ -450,7 +450,6 @@ class _QuoteEditorState extends State<_QuoteEditor>{
               l.product=v==null||v.isEmpty?null:v;
               if(l.product!=null){final p=widget.products.firstWhere((p)=>p['id']==l.product);l.description.text=p['name'].toString();l.price.text=p['selling_price'].toString();}
             })),
-          ),
           TextFormField(controller:l.description,decoration:const InputDecoration(labelText:'Description'),validator:(v)=>(v??'').trim().isEmpty?'Description required':null),
           Row(children:[
             Expanded(child:TextFormField(controller:l.quantity,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Quantity'))),
