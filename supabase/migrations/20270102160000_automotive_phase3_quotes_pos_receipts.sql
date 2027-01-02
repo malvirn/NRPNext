@@ -86,7 +86,7 @@ begin
       check (not is_pos_sale or (pos_warehouse_id is not null and pos_request_hash is not null));
   end if;
 end;
-$;
+$$;
 
 create unique index if not exists quotations_org_idempotency_uq
   on public.quotations (organization_id, idempotency_key) where idempotency_key is not null;
