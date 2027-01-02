@@ -121,7 +121,7 @@ class _ProcurementPageState extends State<ProcurementPage> {
     for(final line in lines){
       final prior=await _db.from('goods_receipt_items').select('quantity_received,goods_receipts!inner(status)').eq('organization_id',widget.organisationId).eq('purchase_order_item_id',line['id']).eq('goods_receipts.status','posted');
       final received=prior.fold<double>(0,(sum,e)=>sum+_num(e['quantity_received']));
-      final left=(_num(line['quantity_ordered'])-received).clamp(0,double.infinity);
+      final left=(_num(line['quantity_ordered'])-received).clamp(0,double.infinity).toDouble();
       remaining.add(left);
       controllers.add(TextEditingController(text:left.toString()));
     }
